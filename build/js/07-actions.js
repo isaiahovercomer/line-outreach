@@ -145,24 +145,29 @@ document.addEventListener('focusin', e => { if (e.target.matches('[data-cnt]')) 
 /* ================= 使用教學（金框導覽） =================
    之後加功能時：新步驟標上 since: 新版本號，並把 TOUR_VERSION 加 1 */
 const TOUR_KEY = 'outreach.tour';
-const TOUR_VERSION = 6;
+const TOUR_VERSION = 7;
 const q1 = sel => document.querySelector(sel);
 const TOUR_STEPS = [
+  // ---- 首頁 ----
   { since: 1, where: 'home', target: () => q1('#new-team'), title: '建立開展隊', text: '任何人都能建立開展隊（例如一次福音開展活動），建立的人就是負責人，可以發邀請連結給大家加入。' },
-  { since: 1, where: 'home', target: () => q1('.team-card'), title: '我的開展隊', text: '加入的開展隊都在這裡，點進去就能記錄和看彙整。' },
-  { since: 2, where: 'home', target: () => q1('#to-admin'), title: '後台管理', text: '建立開展隊的人可以在後台一次管理自己建立的開展隊：選取、修改、開放或關閉加入、刪除。平台管理員看得到所有開展隊。' },
-  { since: 5, where: 'team', tab: 'rec', target: () => q1('#gospel-card'), title: '人生的奧秘 傳講版', text: '出去開展時，打開「人生的奧秘」1 分鐘或 3 分鐘版，跟對方一起看，最後帶他禱告；也可以按「傳給對方」把連結傳給他。' },
-  { since: 6, where: 'team', tab: 'rec', target: () => q1('[data-act=myQr]'), title: '加 LINE 好友', text: '按「加 LINE 好友」顯示你的 LINE QR 碼給對方掃。第一次要貼上 LINE「我的 QR 碼」的連結，之後一按就出現。' },
-  { since: 1, where: 'team', tab: 'rec', target: () => q1('#new-ses') || q1('.ses-card'), title: '開展時段', text: '每次出去開展，先建立一個時段（時間、地點、要計數的項目），其他人點進去就能加入一起記錄。' },
-  { since: 3, where: 'team', tab: 'rec', target: () => q1('#new-ses'), title: '時段範本', text: '建立過的開展時段會自動變成範本。建立新時段時，點一下範本就帶入名稱、時間、地點和計數項目，只要確認日期。' },
-  { since: 4, where: 'team', tab: 'rec', target: () => q1('#new-ses'), title: '一次建立多個時段', text: '像設定鬧鐘一樣：可以加好幾組時間（預設和第一組一樣），選「每天」「每週」或自訂星期（週一～主日），再選重複到哪一天，一次建好整段期間的時段。' },
-  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#counters'), title: '計數器', text: '按＋－記錄接觸人數、叩訪戶數、發單張數…，也可以直接點數字輸入，會自動儲存。' },
-  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#new-card'), title: '記名卡片', text: '遇到願意留資料的人就新增一張記名卡片，欄位都可以不填；勾「福、家、排、區」和「迫切代禱」，名字會出現在代禱牆。' },
-  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#my-rec .tools'), title: '一鍵複製、存成圖片', text: '每個頁面和卡片右上角都有「複製」和「存圖」，可以貼到 LINE 或存到手機相簿。' },
-  { since: 1, where: 'team', tab: 'ses', target: () => q1('#sum-ses'), title: '時段彙整', text: '每個時段所有人的計數和名單彙整，點名單的一列可以展開完整的記名卡片。' },
-  { since: 1, where: 'team', tab: 'all', target: () => q1('#sum-all'), title: '累積彙整', text: '整個開展期間累積的計數、每個時段、每位隊員的數字，和所有名單。' },
-  { since: 1, where: 'team', tab: 'pray', target: () => q1('.blocks'), title: '代禱牆', text: '依福（受浸）、家（家聚會）、排（小排）、區（主日）分區，名字後面是接觸的人；迫切代禱的名字最顯眼。' },
-  { since: 1, where: 'team', tab: 'mem', target: () => q1('#invite'), title: '邀請與管理隊員', text: '發邀請連結到 LINE 群組；負責人可以幫每位隊員設定職稱和權限。' },
+  { since: 1, where: 'home', target: () => q1('.team-card'), title: '我的開展隊', text: '加入的開展隊都在這裡，點進去就能記錄、看彙整和代禱牆。' },
+  { since: 2, where: 'home', target: () => q1('#to-admin'), title: '後台管理', text: '建立開展隊的人可以在後台一次管理自己建立的開展隊：搜尋、勾選、修改、開放或關閉加入、刪除。平台管理員看得到所有開展隊。' },
+  { since: 1, where: 'home', target: () => q1('header.top .help'), title: '隨時重看教學', text: '之後想再看一次，按右上角的「？」就可以。' },
+  // ---- 開展隊 ----
+  { since: 1, where: 'team', tab: 'rec', target: () => q1('#bnav .bn-inner'), title: '五個分頁', text: '下面切換：開展紀錄（出去記錄）、時段彙整、累積彙整、代禱牆、隊員。' },
+  { since: 1, where: 'team', tab: 'rec', target: () => q1('#new-ses') || q1('.ses-card'), title: '建立開展時段', text: '每次出去開展先建立一個時段：名稱、日期時間、地點、分類色調、要計數的項目。可以一次建立多個（像設定鬧鐘：每天／每週／自訂星期），建立過的時段也會變成範本，點一下就帶入。' },
+  { since: 7, where: 'team', tab: 'rec', target: () => q1('.ses-filter'), title: '依分類看時段', text: '時段卡片的顏色是分類色調；點上面的分類，只看那一類的時段。' },
+  { since: 5, where: 'team', tab: 'rec', target: () => q1('#gospel-card'), title: '人生的奧秘 傳講版', text: '跟人說話時，打開「人生的奧秘」1 分鐘或 3 分鐘版一起看，最後帶他禱告；按「傳給對方」可以把連結傳給他。' },
+  { since: 6, where: 'team', tab: 'rec', target: () => q1('[data-act=myQr]'), title: '加 LINE 好友', text: '顯示你的 LINE QR 碼給對方掃。第一次要貼上 LINE「我的 QR 碼」的連結，之後一按就出現。' },
+  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#counters') || q1('#join-ses'), title: '加入時段、計數', text: '點進一個時段，按「加入這個時段」就有自己的計數器：按＋－記錄接觸、叩訪、發單、傳講、呼求、有效名單，也可以直接點數字輸入，會自動儲存。' },
+  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#new-card'), title: '記名卡片', text: '遇到願意留資料的人，就新增一張記名卡片，每一欄都可以不填，可以隨時再新增一張。' },
+  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#my-cards .pcard .pc-flags'), title: '福、家、排、區', text: '在卡片上勾這個人目前的狀態（可複選），名字就會出現在代禱牆相應的區塊；勾「迫切代禱」，名字會特別顯眼。' },
+  { since: 1, where: 'team', tab: 'rec', sub: true, target: () => q1('#my-rec .tools') || q1('#ses-head .tools'), title: '一鍵複製、存成圖片', text: '每個頁面和卡片右上角都有「複製」和「存圖」，可以貼到 LINE 或存到手機相簿。' },
+  { since: 1, where: 'team', tab: 'ses', target: () => q1('#sum-ses .tiles'), title: '時段彙整', text: '選一個時段，看所有人的計數合計、每人的計數表和名單表；點名單的一列可以展開完整的記名卡片，也能把彙整發到 LINE。' },
+  { since: 1, where: 'team', tab: 'all', target: () => q1('#sum-all .tiles'), title: '累積彙整', text: '整個開展期間的總數，下面還有每個時段、每位隊員的計數，和可以篩選的累積名單。' },
+  { since: 1, where: 'team', tab: 'pray', target: () => q1('.pblock'), title: '代禱牆', text: '依福（受浸）、家（家聚會）、排（小排）、區（主日）分區，名字後面括號是接觸的人；點名字可以看記名卡片。' },
+  { since: 1, where: 'team', tab: 'mem', target: () => q1('#invite'), title: '邀請與管理隊員', text: '把邀請連結發到 LINE 群組讓大家加入；負責人可以幫每位隊員設定職稱和權限，也可以修改開展隊設定。' },
+  { since: 1, where: 'team', tab: 'rec', target: () => q1('.team-top .help'), title: '隨時重看教學', text: '之後想再看一次，按右上角的「？」就可以。' },
 ];
 /** 首頁和開展隊頁各有一段教學，第一次進去時各看一次 */
 const whereNow = () => TEAM && $app.querySelector('.team-wrap') ? 'team' : 'home';
@@ -209,6 +214,12 @@ function startTour(steps) {
   tourGo(0, 1);
 }
 function tourKey(e) { if (TOUR && e.key === 'Escape') { e.preventDefault(); endTour(); } }
+/** 教學示範用的時段：自己加入的優先，其次是已開始的，最後是任何一個 */
+function tourSession() {
+  const list = sortSes(TEAM.sessions);
+  const x = list.find(s => partOf(s, TEAM.me.userId)) || list.find(s => sesState(s) !== '即將') || list[0];
+  return x ? x.id : '';
+}
 async function tourGo(i, dir) {
   const t = TOUR;
   if (!t || t.busy || i < 0) return;
@@ -216,7 +227,7 @@ async function tourGo(i, dir) {
   const s = t.steps[i];
   t.busy = true;
   if (s.where === 'team' && TEAM) {
-    const wantSub = s.sub ? (SUB && s.tab === 'rec' ? SUB : (sortSes(TEAM.sessions).find(x => partOf(x, TEAM.me.userId)) || {}).id || '') : (s.tab === 'ses' ? SUB : '');
+    const wantSub = s.sub ? (SUB && s.tab === 'rec' ? SUB : tourSession()) : (s.tab === 'ses' ? SUB : '');
     if (TAB !== s.tab || (s.tab === 'rec' && SUB !== wantSub)) { TAB = s.tab; SUB = wantSub; renderTeam(); }
   }
   let el = null;
@@ -225,7 +236,8 @@ async function tourGo(i, dir) {
   if (TOUR !== t) return;
   if (!el) return tourGo(i + dir, dir);
   t.i = i; t.target = el;
-  el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  const tall = el.getBoundingClientRect().height > innerHeight * 0.45;
+  if (!el.closest('#bnav')) el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
   t.el.querySelector('#tour-title').textContent = s.title;
   t.el.querySelector('#tour-text').textContent = s.text;
   t.el.querySelector('.tour-count').textContent = `${i + 1} / ${t.steps.length}`;
@@ -240,7 +252,9 @@ function placeTour() {
   const t = TOUR; if (!t || !t.target) return;
   const PAD = 6, GAP = 14, EDGE = 12, r = t.target.getBoundingClientRect();
   const x = Math.max(r.left - PAD, 4), y = Math.max(r.top - PAD, 4);
-  const w = Math.min(r.right + PAD, innerWidth - 4) - x, h = Math.min(r.bottom + PAD, innerHeight - 4) - y;
+  const w = Math.min(r.right + PAD, innerWidth - 4) - x;
+  // 太高的區塊只框住上半部，留位置給說明
+  const h = Math.min(Math.min(r.bottom + PAD, innerHeight - 4) - y, Math.round(innerHeight * 0.45));
   const hole = t.el.querySelector('.tour-hole');
   hole.style.width = `${Math.max(0, w)}px`; hole.style.height = `${Math.max(0, h)}px`; hole.style.transform = `translate(${x}px, ${y}px)`;
   const b = t.el.querySelector('.tour-bubble'), bw = b.offsetWidth, bh = b.offsetHeight;

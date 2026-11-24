@@ -4,7 +4,7 @@ let TAB = 'rec';   // rec 開展紀錄｜ses 時段彙整｜all 累積彙整｜p
 let SUB = '';      // 開展紀錄裡打開的時段；時段彙整選的時段
 const EDIT = {};   // 正在編輯的記名卡片：{ key: 草稿 }
 let NEWN = 0;
-const busy = () => Object.keys(EDIT).length > 0 || !!CNT.timer || !!document.querySelector('.modal, .member-edit');
+const busy = () => Object.keys(EDIT).length > 0 || !!CNT.timer || !!TOUR || !!document.querySelector('.modal, .member-edit');
 
 const TABS = [
   { k: 'rec', label: '開展紀錄', icon: 'rec' },

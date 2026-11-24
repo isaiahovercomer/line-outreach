@@ -43,7 +43,7 @@ async function homeFlow() {
   history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : ''));
   if (!HOME) view(`${brandHeader()}${loading()}`);
   const nav = NAV;
-  const r = await apiCached('home', {}, fresh => { HOME = fresh; ME = fresh.me; if (nav === NAV) renderHome(); });
+  const r = await apiCached('home', {}, fresh => { HOME = fresh; ME = fresh.me; if (nav === NAV && !TOUR) renderHome(); });
   HOME = r; ME = r.me;
   renderHome();
   // 背景先抓前幾個開展隊的資料，點進去就不用等
