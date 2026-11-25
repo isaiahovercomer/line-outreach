@@ -233,12 +233,17 @@ async function pickAndSend(msg, done = '已發送') {
 /** LINE 登入回來後：剛剛要發送的內容還在，就問一次（按按鈕才能打開 LINE 的選單） */
 async function resumePendingShare() {
   let p = null;
-  try { p = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
-  if (!p || Date.now() - p.at > 15 * 60000) return;
+  try { p = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
+  if (!p) return;
+  const clear = () => { try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {} };
+  if (Date.now() - p.at > 15 * 60000) return clear();
   try { await LIFF_READY; } catch (e) { return; }
-  if (!liff.isLoggedIn()) { toast('LINE 登入沒有完成，請再試一次'); return; }
-  await sleep(600);
-  if (await confirmBox({ title: '已登入 LINE', text: '要把剛剛的內容發到 LINE 嗎？', ok: '選群組發送', danger: false })) pickAndSend(p.msg, p.done);
+  // LINE 登入回來時網頁可能會再自動重新整理一次，等穩定了再問（問完才清掉，才不會在重新整理時弄丟）
+  await sleep(900);
+  if (!liff.isLoggedIn()) { clear(); toast('LINE 登入沒有完成，請再試一次'); return; }
+  const ok = await confirmBox({ title: '已登入 LINE', text: '要把剛剛的內容發到 LINE 嗎？', ok: '選群組發送', danger: false });
+  clear();
+  if (ok) pickAndSend(p.msg, p.done);
 }
 if (!DEMO) resumePendingShare();
 const liffUrl = q => DEMO ? `${location.origin}${location.pathname}?demo&${q}` : `https://liff.line.me/${LIFF_ID}?${q}`;
