@@ -70,7 +70,7 @@ function renderTeam(keepScroll) {
   const t = TEAM.team, me = TEAM.me, th = themeOf(t);
   if (SUB && !sesById(SUB)) SUB = '';
   document.title = t.title;
-  history.replaceState(null, '', urlFor(TAB, SUB));
+  setUrl(urlFor(TAB, SUB));
   const myTitle = (TEAM.members.find(m => m.userId === me.userId) || {}).title || '';
   const body = { rec: renderRec, ses: renderSesSum, all: renderAll, pray: renderPray, mem: renderMembers }[TAB]();
   view(`<div class="team-wrap" style="${themeVars(th)}">

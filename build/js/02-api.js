@@ -138,6 +138,14 @@ const LIFF_READY = DEMO ? Promise.resolve() : new Promise((ok, bad) => {
   document.head.append(sc);
 }).then(() => liff.init({ liffId: LIFF_ID })).then(() => { LIFF_OK = true; });
 LIFF_READY.catch(() => {});
+/** 改網址列：LINE 登入剛回來時網址上帶著登入碼（code、liffClientId…），要等 LINE 程式庫讀完才能改，否則登入會失敗 */
+let URL_WANT = null;
+const LOGIN_PARAMS = /[?&](code|state|liffClientId|liffRedirectUri|liff\.state|error)=/;
+function setUrl(u) {
+  if (!LOGIN_PARAMS.test(location.search)) { history.replaceState(null, '', u); return; }
+  const first = URL_WANT === null; URL_WANT = u;
+  if (first) LIFF_READY.catch(() => {}).then(() => { history.replaceState(null, '', URL_WANT); URL_WANT = null; });
+}
 const inClient = () => DEMO ? false : LIFF_OK ? liff.isInClient() : /\bLine\//i.test(navigator.userAgent);
 async function closeLine() { await LIFF_READY.catch(() => {}); if (LIFF_OK) liff.closeWindow(); }
 
@@ -207,12 +215,30 @@ function apiCached(action, data = {}, onFresh) {
 }
 
 /* ---------- 發到 LINE ---------- */
+const PENDING_KEY = 'outreach.pendingShare';
 async function pickAndSend(msg, done = '已發送') {
   if (DEMO) { toast('預覽模式：正式版會在這裡跳出 LINE 的群組、好友選單'); return false; }
   try { await LIFF_READY; } catch (e) { toast(e.message); return false; }
-  if (!liff.isLoggedIn()) { toast('發到 LINE 前需要登入一次'); setTimeout(() => liff.login({ redirectUri: location.href }), 600); return false; }
+  if (!liff.isLoggedIn()) {
+    // 不是從 LINE 裡打開（例如瀏覽器、桌面捷徑）：先登入 LINE，回來後自動問要不要發送
+    if (!await confirmBox({ title: '先登入 LINE', text: '在 LINE 以外的地方打開時，要先登入 LINE 才能選群組發送。登入完回到這裡，會再問你一次要不要發送。', ok: '登入 LINE', danger: false })) return false;
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify({ msg, done, at: Date.now() })); } catch (e) {}
+    liff.login({ redirectUri: location.href });
+    return false;
+  }
   if (!liff.isApiAvailable('shareTargetPicker')) { toast('無法開啟 LINE 選單，請確認 LIFF 已開啟 Share target picker'); return false; }
   try { const res = await liff.shareTargetPicker([msg], { isMultiple: true }); toast(res ? done : '已取消'); return !!res; }
   catch (e) { toast('發送失敗：' + e.message); return false; }
 }
+/** LINE 登入回來後：剛剛要發送的內容還在，就問一次（按按鈕才能打開 LINE 的選單） */
+async function resumePendingShare() {
+  let p = null;
+  try { p = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
+  if (!p || Date.now() - p.at > 15 * 60000) return;
+  try { await LIFF_READY; } catch (e) { return; }
+  if (!liff.isLoggedIn()) { toast('LINE 登入沒有完成，請再試一次'); return; }
+  await sleep(600);
+  if (await confirmBox({ title: '已登入 LINE', text: '要把剛剛的內容發到 LINE 嗎？', ok: '選群組發送', danger: false })) pickAndSend(p.msg, p.done);
+}
+if (!DEMO) resumePendingShare();
 const liffUrl = q => DEMO ? `${location.origin}${location.pathname}?demo&${q}` : `https://liff.line.me/${LIFF_ID}?${q}`;

@@ -40,7 +40,7 @@ const subbar = (label, title, act = 'home') => `<div class="subbar"><button clas
 async function homeFlow() {
   setNav(null);
   document.title = '開展隊記錄彙整代禱平台';
-  history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : ''));
+  setUrl(location.pathname + (DEMO ? '?demo' : ''));
   if (!HOME) view(`${brandHeader()}${loading()}`);
   const nav = NAV;
   const r = await apiCached('home', {}, fresh => { HOME = fresh; ME = fresh.me; if (nav === NAV && !TOUR) renderHome(); });

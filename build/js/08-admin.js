@@ -6,7 +6,7 @@ let ADM_Q = '', ADM_SCOPE = 'all', ADM_EDIT = '';
 async function adminFlow() {
   setNav(null); TEAM = null;
   document.title = '後台管理';
-  history.replaceState(null, '', location.pathname + (DEMO ? '?demo=admin' : '?admin'));
+  setUrl(location.pathname + (DEMO ? '?demo=admin' : '?admin'));
   if (!ADM) view(`${subbar('我的開展隊', '後台管理')}${loading()}`);
   const nav = NAV;
   const r = await apiCached('adminTeams', {}, fresh => { ADM = fresh; if (nav === NAV && !ADM_EDIT) renderAdmin(true); });
