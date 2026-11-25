@@ -222,7 +222,7 @@ async function pickAndSend(msg, done = '已發送') {
   if (!liff.isLoggedIn()) {
     // 不是從 LINE 裡打開（例如瀏覽器、桌面捷徑）：先登入 LINE，回來後自動問要不要發送
     if (!await confirmBox({ title: '先登入 LINE', text: '在 LINE 以外的地方打開時，要先登入 LINE 才能選群組發送。登入完回到這裡，會再問你一次要不要發送。', ok: '登入 LINE', danger: false })) return false;
-    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify({ msg, done, at: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ msg, done, at: Date.now() })); } catch (e) {}
     liff.login({ redirectUri: location.href });
     return false;
   }
@@ -233,9 +233,9 @@ async function pickAndSend(msg, done = '已發送') {
 /** LINE 登入回來後：剛剛要發送的內容還在，就問一次（按按鈕才能打開 LINE 的選單） */
 async function resumePendingShare() {
   let p = null;
-  try { p = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
+  try { p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
   if (!p) return;
-  const clear = () => { try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {} };
+  const clear = () => { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} };
   if (Date.now() - p.at > 15 * 60000) return clear();
   try { await LIFF_READY; } catch (e) { return; }
   // LINE 登入回來時網頁可能會再自動重新整理一次，等穩定了再問（問完才清掉，才不會在重新整理時弄丟）
