@@ -65,7 +65,7 @@
 
 ## 版本號
 
-- 每頁最下面顯示「開展隊記錄彙整代禱平台 v1.N・日期 更新」；`build/build.sh` 自動產生：N＝目前 commit 數＋1，日期為台北時間的建置日
+- 每頁最下面顯示「開展隊記錄彙整代禱平台 v1.N・日期 更新」，版本號存在 `VERSION`。每次改版（commit 前）執行 `sh scripts/bump-version.sh`：版本號 +1、日期改成今天，並重新產生 index.html
 
 ## 速度
 

@@ -4,9 +4,8 @@ cd "$(dirname "$0")/.."
 # 有 esbuild 就壓縮樣式和程式（讀取更快）；沒有就原樣放進去
 ESB=$(command -v esbuild || ls /opt/npm-tools/node_modules/.bin/esbuild 2>/dev/null || ls node_modules/.bin/esbuild 2>/dev/null)
 css() { if [ -n "$ESB" ]; then cat build/base.css build/extra.css | "$ESB" --loader=css --minify --charset=utf8 --log-level=error; else cat build/base.css build/extra.css; fi; }
-# 版本號：每次改版（commit）自動加一，顯示在每頁最下面
-VER="v1.$(( $(git rev-list --count HEAD 2>/dev/null || echo 0) + 1 ))"
-VDATE=$(TZ=Asia/Taipei date +%Y/%m/%d)
+# 版本號：改版時用 scripts/bump-version.sh 更新 VERSION，這裡讀進來顯示在頁面最下面
+VER=$(sed -n 1p VERSION 2>/dev/null); VDATE=$(sed -n 2p VERSION 2>/dev/null)
 js() { if [ -n "$ESB" ]; then cat build/js/*.js | "$ESB" --loader=js --minify --charset=utf8 --target=es2019 --legal-comments=none --log-level=error; else cat build/js/*.js; fi; }
 {
 cat <<'H'
