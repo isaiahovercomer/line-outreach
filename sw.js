@@ -1,7 +1,7 @@
 // 安裝到手機桌面用的 Service Worker。
 // 網頁本身：先抓網路上的最新版（最多等 3 秒），抓不到或太慢才用上次存下來的，所以更新後不會卡在舊版。
 // 圖示、程式庫：直接用存下來的（很快），同時在背景更新。
-const CACHE = 'outreach-v4';
+const CACHE = 'outreach-v1.27.1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg', './img/logo.svg', './lib/modern-screenshot.js', './lib/qrcode-generator.js'];
 
 self.addEventListener('install', e => {

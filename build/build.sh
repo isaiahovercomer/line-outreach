@@ -41,7 +41,7 @@ cat <<'H'
 <body>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
 H
-echo "<footer class=\"app-ver\" id=\"app-ver\">開展隊記錄彙整代禱平台 $VER・$VDATE 更新</footer>"
+echo "<footer class=\"app-ver\" id=\"app-ver\">開展隊記錄彙整代禱平台 $VER（$VDATE）</footer>"
 cat <<'H'
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
