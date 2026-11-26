@@ -4,6 +4,9 @@ cd "$(dirname "$0")/.."
 # 有 esbuild 就壓縮樣式和程式（讀取更快）；沒有就原樣放進去
 ESB=$(command -v esbuild || ls /opt/npm-tools/node_modules/.bin/esbuild 2>/dev/null || ls node_modules/.bin/esbuild 2>/dev/null)
 css() { if [ -n "$ESB" ]; then cat build/base.css build/extra.css | "$ESB" --loader=css --minify --charset=utf8 --log-level=error; else cat build/base.css build/extra.css; fi; }
+# 版本號：每次改版（commit）自動加一，顯示在每頁最下面
+VER="v1.$(( $(git rev-list --count HEAD 2>/dev/null || echo 0) + 1 ))"
+VDATE=$(TZ=Asia/Taipei date +%Y/%m/%d)
 js() { if [ -n "$ESB" ]; then cat build/js/*.js | "$ESB" --loader=js --minify --charset=utf8 --target=es2019 --legal-comments=none --log-level=error; else cat build/js/*.js; fi; }
 {
 cat <<'H'
@@ -38,6 +41,9 @@ cat <<'H'
 </head>
 <body>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
+H
+echo "<footer class=\"app-ver\" id=\"app-ver\">開展隊記錄彙整代禱平台 $VER・$VDATE 更新</footer>"
+cat <<'H'
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
 <div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉">×</button></div>

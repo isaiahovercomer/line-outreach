@@ -364,3 +364,8 @@
   .cchip i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--sc); margin-right: 5px; }
   .cchip.on { background: var(--sc) !important; border-color: var(--sc) !important; color: #fff; }
   .cchip.on i { background: #fff; }
+
+  /* ---------- 最下面的版本號 ---------- */
+  #app { padding-bottom: 20px !important; }
+  .app-ver { max-width: 480px; margin: 0 auto; text-align: center; font-size: 12px; color: var(--ink-2); opacity: .8; padding: 4px 16px calc(40px + env(safe-area-inset-bottom)); }
+  body.has-nav .app-ver { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
