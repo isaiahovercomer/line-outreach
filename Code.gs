@@ -98,11 +98,11 @@ function doPost(e) {
       case 'leaveTeam':     leaveTeam(T()); out = { ok: true }; break;
       // 開展時段
       case 'createSession': need(T(), 'session'); out = { ok: true, sessionId: createSessionRow(T(), req.ses || {}) }; break;
-      case 'createSessions': need(T(), 'session'); out = { ok: true, ids: createSessionRows(T(), req.ses || {}, req.slots) }; break;
-      case 'updateSession': updateSession(T(), req.sessionId, req.ses || {}); out = { ok: true }; break;
-      case 'deleteSession': deleteSessionRow(T(), req.sessionId); out = { ok: true }; break;
+      case 'createSessions': need(T(), 'session'); out = { ok: true, ids: createSessionRows(T(), req.ses || {}, req.slots) }; Object.assign(out, teamPayload(user, T())); break;
+      case 'updateSession': updateSession(T(), req.sessionId, req.ses || {}); out = { ok: true, ...teamPayload(user, T()) }; break;
+      case 'deleteSession': deleteSessionRow(T(), req.sessionId); out = { ok: true, ...teamPayload(user, T()) }; break;
       case 'joinSession':   joinSession(T(), req.sessionId); out = { ok: true }; break;
-      case 'leaveSession':  leaveSession(T(), req.sessionId); out = { ok: true }; break;
+      case 'leaveSession':  leaveSession(T(), req.sessionId); out = { ok: true, ...teamPayload(user, T()) }; break;
       case 'saveCounts':    out = { ok: true, counts: saveCounts(T(), req.sessionId, req.counts) }; break;
       // 記名卡片
       case 'saveCard':      out = { ok: true, card: saveCard(T(), req.card || {}) }; break;
@@ -214,20 +214,22 @@ function cacheGet(name) {
     return unpackCells(JSON.parse(text));
   } catch (e) { return null; }
 }
+/** 快取保留 6 小時（上限）：平台上的修改會立刻換版本號，不會看到舊資料 */
+const CACHE_TTL = 21600;
 function cachePut(name, values) {
   const ver = vers()[name];
   if (!ver) return;
   try {
     const text = JSON.stringify(packCells(values)), cache = CacheService.getScriptCache();
-    if (text.length <= CHUNK) { cache.put(CK + name, JSON.stringify({ v: ver, n: 0, d: text }), 1800); return; }
+    if (text.length <= CHUNK) { cache.put(CK + name, JSON.stringify({ v: ver, n: 0, d: text }), CACHE_TTL); return; }
     const parts = {}; let n = 0;
     for (let i = 0; i < text.length; i += CHUNK) parts[CK + name + ':' + ver + ':' + (n++)] = text.slice(i, i + CHUNK);
     if (n > 40) return; // 太大就不快取
-    cache.putAll(parts, 1800);
-    cache.put(CK + name, JSON.stringify({ v: ver, n: n }), 1800);
+    cache.putAll(parts, CACHE_TTL);
+    cache.put(CK + name, JSON.stringify({ v: ver, n: n }), CACHE_TTL);
   } catch (e) { /* 快取失敗不影響功能 */ }
 }
-/** 有人直接在試算表上修改（例如加管理員、改資料）時，讓那張表的快取作廢；刪列這類改動最多 30 分鐘後也會自動更新 */
+/** 有人直接在試算表上修改（例如加管理員、改資料）時，讓那張表的快取作廢；直接在試算表上刪列這類改動最多 6 小時後才會更新，急的話在編輯器執行一次 setup */
 function onEdit(e) { try { bumpVersions([e.range.getSheet().getName()]); } catch (err) {} }
 /** 寫入後（在鎖裡）：換掉寫過的表的版本號 */
 function bumpVersions(names) {

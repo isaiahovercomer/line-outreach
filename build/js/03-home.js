@@ -46,8 +46,8 @@ async function homeFlow() {
   const r = await apiCached('home', {}, fresh => { HOME = fresh; ME = fresh.me; if (nav === NAV && !TOUR) renderHome(); });
   HOME = r; ME = r.me;
   renderHome();
-  // 背景先抓前幾個開展隊的資料，點進去就不用等
-  setTimeout(() => (HOME.teams || []).slice(0, 3).forEach(t => prefetch('team', { teamId: t.id })), 300);
+  // 背景先抓每個開展隊的資料（最多 12 隊），點進去就不用等
+  setTimeout(() => (HOME.teams || []).slice(0, 12).forEach(t => prefetch('team', { teamId: t.id })), 50);
   maybeStartTour();
 }
 function renderHome() {
@@ -198,4 +198,12 @@ function installFlow() {
     toast(r && r.outcome === 'accepted' ? '安裝完成，可以從桌面打開了' : '已取消安裝');
   };
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // 網頁是先用手機裡存的版本打開（比較快）；背景發現有新版時，提示使用者點一下更新
+  let updShown = false;
+  const askUpdate = () => { if (updShown || DEMO) return; updShown = true; notice('平台有新版本', '更新', () => location.reload()); };
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'page-updated') askUpdate(); });
+  const hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl) askUpdate(); });
+}

@@ -47,7 +47,7 @@ async function teamFlow(tid, tab, sub, joinCode) {
   const nav = NAV;
   let r;
   try {
-    r = await apiCached('team', { teamId: tid }, fresh => { if (nav === NAV || (TEAM && TEAM.team.id === tid && !busy())) { TEAM = fresh; if (!busy()) renderTeam(true); } });
+    r = await apiCached('team', { teamId: tid }, fresh => { if (nav === NAV || (PAGE === 'team' && TEAM && TEAM.team.id === tid && !busy())) { TEAM = fresh; if (!busy()) renderTeam(true); } else if (TEAM && TEAM.team.id === tid && !busy()) TEAM = fresh; });
   } catch (e) {
     if (e.message === 'NOT_MEMBER') {
       if (joinCode) return joinFlow(joinCode);
@@ -64,6 +64,13 @@ async function reloadTeam(keep = true) {
   cachePut('team', { teamId: TEAM.team.id }, r);
   TEAM = r; renderTeam(keep);
 }
+/** 修改後端回傳的就是最新的整隊資料：直接用，不用再多問一次後端（舊版後端沒回傳時才重抓） */
+function applyTeam(r, keep = false, force = false) {
+  if (!r || !r.sessions || !r.team) return force || PAGE === 'team' ? reloadTeam(keep) : null;
+  const { ids, ...data } = r;
+  cachePut('team', { teamId: data.team.id }, data);
+  TEAM = data; if (force || (PAGE === 'team' && !busy())) renderTeam(keep);
+}
 
 function renderTeam(keepScroll) {
   syncDrafts();
@@ -79,6 +86,7 @@ function renderTeam(keepScroll) {
       <button class="help" type="button" data-act="tour" aria-label="使用教學">?</button></header>
     ${DEMO ? `<p class="demo-note">預覽模式：目前使用範例資料。</p>` : ''}
     ${body}</div>`, keepScroll);
+  PAGE = 'team';
   setNav(TAB);
   if (TAB === 'mem' && TEAM_EDIT) bindTeamForm(async team => { const r = await api('updateTeam', { teamId: t.id, team }); TEAM.team = { ...TEAM.team, ...r.team }; TEAM_EDIT = false; HOME = null; toast('已儲存'); renderTeam(); });
   maybeStartTour();
@@ -278,13 +286,14 @@ function sesFormFlow(s) {
       if (slots.length > 1 && !await confirmBox({ title: `一次建立 ${slots.length} 個時段？`, text: `${dayLabel(slots[0].date)} ～ ${dayLabel(slots[slots.length - 1].date)}。之後每個時段都可以個別修改或刪除。`, ok: '建立', danger: false })) return;
     }
     const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = '建立中…';
+    let r;
     try {
       if (isNew) {
-        const r = await api('createSessions', { teamId: TEAM.team.id, ses: base, slots });
+        r = await api('createSessions', { teamId: TEAM.team.id, ses: base, slots });
         SUB = r.ids.length === 1 ? r.ids[0] : '';
         toast(r.ids.length === 1 ? '時段建立好了，可以邀請大家加入' : `已建立 ${r.ids.length} 個時段`);
-      } else { await api('updateSession', { teamId: TEAM.team.id, sessionId: s.id, ses: { ...base, date: v('date'), start: v('start'), end: v('end') } }); toast('已儲存'); }
-      TAB = 'rec'; await reloadTeam(false);
+      } else { r = await api('updateSession', { teamId: TEAM.team.id, sessionId: s.id, ses: { ...base, date: v('date'), start: v('start'), end: v('end') } }); toast('已儲存'); }
+      TAB = 'rec'; await applyTeam(r, false, true);
     } catch (err) { toast(err.message); btn.disabled = false; btn.textContent = isNew ? '建立時段' : '儲存'; }
   };
 }
