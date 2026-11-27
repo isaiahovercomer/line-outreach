@@ -57,8 +57,17 @@ const ACTS = {
   editCard: b => { syncDrafts(); const c = TEAM.cards.find(x => x.id === b.dataset.id); EDIT[c.id] = JSON.parse(JSON.stringify(c)); rerenderCard(c.id); },
   cancelCard: b => { delete EDIT[b.dataset.key]; b.dataset.key.startsWith('new') ? ($(`card-${b.dataset.key}`) || {}).remove?.() : rerenderCard(b.dataset.key); },
   saveCard: b => saveCardDraft(b.dataset.key, b),
+  // 代禱牆跳出的卡片上按「編輯」：關掉小視窗，到那個時段的頁面直接打開編輯
+  editCardGo: b => {
+    const c = TEAM.cards.find(x => x.id === b.dataset.id); if (!c) return;
+    document.querySelectorAll('.modal.on').forEach(m => m.remove());
+    syncDrafts(); EDIT[c.id] = JSON.parse(JSON.stringify(c)); TAB = 'rec'; SUB = c.sessionId; renderTeam();
+    const el = $(`card-${c.id}`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  },
   delCard: async b => {
     const c = TEAM.cards.find(x => x.id === b.dataset.id);
+    if (!c) return;
+    b.closest('.modal.on') && b.closest('.modal.on').remove();
     if (!await confirmBox({ title: `刪除「${c.name || '這張記名卡片'}」？`, text: '刪除後無法復原，代禱牆上的名字也會一起移除。', ok: '刪除' })) return;
     try { await api('deleteCard', { teamId: TEAM.team.id, cardId: c.id }); TEAM.cards = TEAM.cards.filter(x => x.id !== c.id); toast('已刪除'); renderTeam(true); } catch (e) { toast(e.message); }
   },

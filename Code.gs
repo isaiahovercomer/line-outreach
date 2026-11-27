@@ -560,13 +560,13 @@ function saveCard(ctx, c) {
       if (!canEditCard(ctx, f.r)) throw new Error('只能修改自己記的名單');
       sh.getRange(f.row, CD.NAME + 1, 1, v.length).setValues([v]);
       sh.getRange(f.row, CD.UPDATED + 1).setValue(now);
-      return rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);
+      return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
     }
     findSession(ctx, c.sessionId);
     if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === c.sessionId && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow([c.sessionId, ctx.tid, ctx.uid, '{}', now, now]);
     const row = [newId('C'), ctx.tid, c.sessionId, ctx.uid, ctx.name].concat(v, [now, now]);
     sh.appendRow(row);
-    return rowToCard(row);
+    return Object.assign(rowToCard(row), { canEdit: true }); // 建立者可以繼續編輯、刪除
   });
 }
 function setCardFlags(ctx, id, flags) {
@@ -577,7 +577,7 @@ function setCardFlags(ctx, id, flags) {
     FLAGS.forEach(k => { if (flags[k] != null) sh.getRange(f.row, FLAG_COL[k] + 1).setValue(!!flags[k]); });
     if (flags.urgent != null) sh.getRange(f.row, CD.URGENT + 1).setValue(!!flags.urgent);
     sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
-    return rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);
+    return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
   });
 }
 function deleteCard(ctx, id) {

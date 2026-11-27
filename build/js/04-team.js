@@ -373,7 +373,7 @@ addEventListener('pagehide', () => { if (CNT.timer) flushCounts(); });
 const blankCard = sid => ({ sessionId: sid, name: '', gender: '', age: '', phone: '', lineId: '', address: '', open: '', photos: [], fu: false, jia: false, pai: false, qu: false, urgent: false, note: '' });
 const cardTags = c => [c.gender, c.age].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('') + (c.open ? `<span class="tag open-${c.open}">${esc(openLabel(c.open))}</span>` : '');
 function cardHtml(c, opt = {}) {
-  const s = sesById(c.sessionId) || {}, can = c.canEdit && !opt.readonly;
+  const s = sesById(c.sessionId) || {}, can = c.canEdit && !opt.readonly, sheetCan = c.canEdit && opt.readonly;
   const info = [['手機', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : ''], ['LINE ID', esc(c.lineId)], ['地址', esc(c.address)], ['備註', esc(c.note)]].filter(x => x[1]);
   return `<article class="pcard ${c.urgent ? 'urgent' : ''}" id="card-${esc(c.id)}">
     <div class="pc-head"><div class="pc-name"><b>${esc(c.name) || '<span class="muted">（未填姓名）</span>'}</b>${c.urgent ? `<span class="urgent-mark">${ICON.star}迫切代禱</span>` : ''}<div class="tags">${cardTags(c)}</div></div>
@@ -384,7 +384,7 @@ function cardHtml(c, opt = {}) {
     ${c.hidden ? '<p class="muted small">手機、LINE ID、地址只有記名的人和有權限的人看得到。</p>' : ''}
     ${c.photos && c.photos.length ? `<div class="pc-photos">${c.photos.map(u => `<img src="${esc(u)}" alt="${esc(c.name)}的照片" loading="lazy" crossorigin="anonymous">`).join('')}</div>` : ''}
     <div class="pc-foot"><span>開展者 ${esc(c.owner)}${opt.showSes && s.date ? `・${esc(dayLabel(s.date))} ${esc(s.place || '')}` : ''}</span>
-      ${can ? `<span class="no-shot"><button class="link-btn" type="button" data-act="editCard" data-id="${esc(c.id)}">編輯</button><button class="link-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">刪除</button></span>` : ''}</div>
+      ${can || sheetCan ? `<span class="pc-acts no-shot"><button class="pc-btn" type="button" data-act="${sheetCan ? 'editCardGo' : 'editCard'}" data-id="${esc(c.id)}">${ICON.edit}編輯</button><button class="pc-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">${ICON.trash}刪除</button></span>` : ''}</div>
   </article>`;
 }
 function cardEditHtml(key, d) {
@@ -457,7 +457,9 @@ async function saveCardDraft(key, btn) {
   try {
     const r = await api('saveCard', { teamId: TEAM.team.id, card });
     const i = TEAM.cards.findIndex(x => x.id === r.card.id);
-    if (i >= 0) TEAM.cards[i] = { ...TEAM.cards[i], ...r.card }; else TEAM.cards.push(r.card);
+    const saved = { ...r.card, canEdit: true, owner: r.card.owner || TEAM.me.name }; // 剛存好的卡片：建立者可以繼續編輯、刪除
+    if (i >= 0) TEAM.cards[i] = { ...TEAM.cards[i], ...saved }; else TEAM.cards.push(saved);
+    cachePut('team', { teamId: TEAM.team.id }, TEAM);
     const s = sesById(r.card.sessionId);
     if (s && !partOf(s, TEAM.me.userId)) s.parts.push({ userId: TEAM.me.userId, name: TEAM.me.name, counts: {} });
     delete EDIT[key];

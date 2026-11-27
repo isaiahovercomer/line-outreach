@@ -20,6 +20,11 @@
   .kicker { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--line); letter-spacing: .04em; }
   .link-btn { background: none; border: 0; padding: 4px 6px; font-size: 14px; color: var(--line); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .link-btn.danger { color: var(--stamp); }
+  .pc-acts { display: inline-flex; gap: 8px; margin-left: auto; }
+  .pc-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--sky-2); border-radius: 999px; background: var(--paper, #fff); color: var(--line); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .pc-btn svg { width: 15px; height: 15px; }
+  .pc-btn.danger { color: var(--stamp); }
+  .pc-btn:active { transform: scale(.97); }
   .leave { text-align: center; font-size: 13px; margin: 18px 0; }
   .leave a { color: var(--ink-2); }
   .empty p { margin: 4px 0; }
