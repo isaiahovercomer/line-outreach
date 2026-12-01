@@ -313,9 +313,10 @@ function renderSession(s) {
       <button class="btn plain small" type="button" data-act="toSum" data-id="${esc(s.id)}">時段彙整 ›</button>
       ${editable ? `<button class="btn plain small" type="button" data-act="editSes" data-id="${esc(s.id)}">修改</button><button class="btn cancel small" type="button" data-act="delSes" data-id="${esc(s.id)}">刪除時段</button>` : ''}
     </div></section>`;
+  const otherEditing = TEAM.cards.filter(c => c.sessionId === s.id && c.ownerId !== me && EDIT[c.id]);
   if (!part) return `${subbar('開展紀錄', '', 'backRec')}${head}
-    <div class="join-box"><p>你還沒加入這個時段。加入後就能記錄計數和有效名單。</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">加入這個時段</button></div>`;
-  const mine = cardsIn(s.id, me), missing = ITEMS.filter(x => !s.items.includes(x.k));
+    <div class="join-box"><p>你還沒加入這個時段。加入後就能記錄計數和有效名單。</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">加入這個時段</button></div>${otherEditing.map(c => cardEditHtml(c.id, EDIT[c.id])).join('')}`;
+  const mine = cardsIn(s.id, me).concat(otherEditing), missing = ITEMS.filter(x => !s.items.includes(x.k));
   const editing = Object.entries(EDIT).filter(([k, d]) => k.startsWith('new') && d.sessionId === s.id);
   return `${subbar('開展紀錄', '', 'backRec')}${head}${gospelCard(true)}
     <section class="panel" id="my-rec">
@@ -324,7 +325,7 @@ function renderSession(s) {
       <div class="counters" id="counters">${s.items.map(k => counterHtml(s, part, k, editable)).join('')}</div>
       ${editable && missing.length ? `<div class="add-items no-shot"><span>加回項目：</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${x.label}</button>`).join('')}</div>` : ''}
       <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || '數字會自動儲存'}</p>
-      <div class="sec-h cards-h"><h2>有效名單記名卡片<span class="n">${mine.length}</span></h2></div>
+      <div class="sec-h cards-h"><h2>有效名單記名卡片<span class="n">${cardsIn(s.id, me).length}</span></h2></div>
       <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
         ${!mine.length && !editing.length ? '<p class="muted empty-cards">還沒有記名卡片。遇到願意留資料的人，按下面的按鈕記下來。</p>' : ''}</div>
       <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} 新增記名卡片</button>
@@ -394,15 +395,16 @@ function cardEditHtml(key, d) {
     <p class="pc-edit-h">${isNew ? '新的記名卡片' : '編輯記名卡片'}<small>每一欄都可以不填</small></p>
     <label class="field"><span>姓名</span><input data-f="name" maxlength="30" value="${esc(d.name)}"></label>
     <div class="row2">${sel('gender', GENDERS, '身分')}${sel('age', AGES, '年齡段')}</div>
-    <div class="row2"><label class="field"><span>手機</span><input data-f="phone" type="tel" inputmode="tel" maxlength="30" value="${esc(d.phone)}"></label>
+    ${d.hidden ? '<p class="muted small">聯絡資料、照片與備註因權限限制而隱藏，儲存時會保留原值。</p>' : `<div class="row2"><label class="field"><span>手機</span><input data-f="phone" type="tel" inputmode="tel" maxlength="30" value="${esc(d.phone)}"></label>
       <label class="field"><span>LINE ID</span><input data-f="lineId" maxlength="40" autocapitalize="off" value="${esc(d.lineId)}"></label></div>
     <label class="field"><span>地址</span><input data-f="address" maxlength="120" value="${esc(d.address)}"></label>
+    `}
     ${sel('open', OPENS, '敞開程度')}
-    <div class="field"><span>照片</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="移除照片">×</button></div>`).join('')}
-      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="上傳照片">${ICON.image}<span>上傳</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}"></p></div>
+    ${d.hidden ? '' : `<div class="field"><span>照片</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="移除照片">×</button></div>`).join('')}
+      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="上傳照片">${ICON.image}<span>上傳</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}"></p></div>`}
     <div class="field"><span>目前狀態（可複選，勾選後會出現在代禱牆）</span><div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!d[f.k]}" data-act="flagDraft" data-key="${esc(key)}" data-k="${f.k}">${f.label}</button>`).join('')}</div></div>
     <div class="pc-flags"><button class="flag star" type="button" aria-pressed="${!!d.urgent}" data-act="flagDraft" data-key="${esc(key)}" data-k="urgent">${ICON.star}<span>迫切代禱（名字在代禱牆上會特別顯眼）</span></button></div>
-    <label class="field"><span>備註（選填）</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>
+    ${d.hidden ? '' : `<label class="field"><span>備註（選填）</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>`}
     <div class="btn-row"><button class="btn plain" type="button" data-act="cancelCard" data-key="${esc(key)}">取消</button><button class="btn send" type="button" data-act="saveCard" data-key="${esc(key)}">儲存</button></div>
   </article>`;
 }
@@ -451,7 +453,7 @@ async function saveCardDraft(key, btn) {
   syncDrafts();
   const d = EDIT[key];
   const card = { ...d, id: key.startsWith('new') ? '' : key };
-  const filled = ['name', 'gender', 'age', 'phone', 'lineId', 'address', 'open', 'note'].some(f => card[f]) || (card.photos || []).length;
+  const filled = ['name', 'gender', 'age', 'phone', 'lineId', 'address', 'open', 'note'].some(f => card[f]) || (card.photos || []).length || card.hidden;
   if (!filled) { toast('至少填一個欄位再儲存'); return; }
   btn.disabled = true; btn.textContent = '儲存中…';
   try {

@@ -13,7 +13,7 @@ const ACTS = {
   newSes: () => sesFormFlow(null),
   sesFilter: b => { SES_FILTER = b.dataset.k; renderTeam(true); },
   openUrl: b => openUrl(b.dataset.url),
-  copyGospel: () => copyText(`送你一個 1 分鐘的小故事：「人生的奧秘」——人為什麼被造？人生的意義在哪裡？\n${GOSPEL.share}`, '已複製，可以貼給對方'),
+  copyGospel: () => copyText(`送你一個 1 分鐘的小故事：「人生的奧秘」——人為甚麼被造？人生的意義在哪裡？\n${GOSPEL.share}`, '已複製，可以貼給對方'),
   timeMode: b => { TIME24 = b.dataset.v === '1'; try { localStorage.setItem(TIME_KEY, TIME24 ? '1' : '0'); } catch (e) {} redrawTimePicks(); },
   addSlot: () => { readSlots(); const last = SLOTS[SLOTS.length - 1], d = parseYmd(last.date) || now(); SLOTS.push({ date: ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), start: SLOTS[0].start, end: SLOTS[0].end }); drawSlots(); },
   rmSlot: b => { readSlots(); SLOTS.splice(+b.dataset.i, 1); drawSlots(); },

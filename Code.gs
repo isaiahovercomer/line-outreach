@@ -47,7 +47,7 @@ function setup() {
   Object.keys(HEADERS).forEach(name => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     const h = HEADERS[name];
-    sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold');
+    sh.getRange(1, 1, 1, h.length).setValues(safeSheetRows([h])).setFontWeight('bold');
     sh.setFrozenRows(1);
   });
   ['D:D', 'E:E', 'G:G'].forEach(c => sheet(SH.TEAMS).getRange(c).setNumberFormat('@'));
@@ -125,7 +125,7 @@ const SESSION_DAYS = 60;
 function sessionSheet() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(SESSION_SHEET);
-  if (!sh) { sh = ss.insertSheet(SESSION_SHEET); sh.appendRow(['通行證', 'LINE userId', 'LINE名稱', '到期', '建立']); sh.setFrozenRows(1); sh.hideSheet(); }
+  if (!sh) { sh = ss.insertSheet(SESSION_SHEET); sh.appendRow(safeSheetRow(['通行證', 'LINE userId', 'LINE名稱', '到期', '建立'])); sh.setFrozenRows(1); sh.hideSheet(); }
   return sh;
 }
 function createSession(user) {
@@ -134,7 +134,7 @@ function createSession(user) {
   withLock(() => {
     const sh = sessionSheet(), data = sh.getDataRange().getValues();
     for (let i = data.length - 1; i >= 1; i--) if (data[i][3] instanceof Date && data[i][3] < now) sh.deleteRow(i + 1);
-    sh.appendRow([token, user.userId, user.displayName, exp, now]);
+    sh.appendRow(safeSheetRow([token, user.userId, user.displayName, exp, now]));
   });
   return { token, expires: exp.getTime() };
 }
@@ -266,6 +266,10 @@ function withLock(fn) {
     IN_LOCK = false; DIRTY = {}; MEMO = {}; ADMIN_IDS = null; l.releaseLock();
   }
 }
+// 試算表會把特殊開頭視為公式；前置單引號讓儲存格顯示原文字。
+function safeSheetValue(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; }
+function safeSheetRow(row) { return row.map(safeSheetValue); }
+function safeSheetRows(rows) { return rows.map(safeSheetRow); }
 function str(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200); }
 function ymdOf(v) { if (v instanceof Date) return fmt(v, 'yyyy-MM-dd'); const s = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
 function hhmm(v) { const s = v instanceof Date ? fmt(v, 'HH:mm') : str(v, 5); return /^\d{2}:\d{2}$/.test(s) ? s : ''; }
@@ -308,8 +312,8 @@ function saveFriendLink(user, link) {
   const v = cleanFriendLink(link);
   return withLock(() => {
     const f = findPerson(user.userId);
-    if (f) sheet(SH.PEOPLE).getRange(f.row, 5).setValue(v);
-    else sheet(SH.PEOPLE).appendRow([user.userId, user.displayName, user.displayName, new Date(), v]);
+    if (f) sheet(SH.PEOPLE).getRange(f.row, 5).setValue(safeSheetValue(v));
+    else sheet(SH.PEOPLE).appendRow(safeSheetRow([user.userId, user.displayName, user.displayName, new Date(), v]));
     return v;
   });
 }
@@ -318,11 +322,11 @@ function saveProfile(user, name) {
   if (!nm) throw new Error('請填寫姓名');
   return withLock(() => {
     const f = findPerson(user.userId), row = [user.userId, nm, user.displayName, new Date()];
-    if (f) sheet(SH.PEOPLE).getRange(f.row, 1, 1, row.length).setValues([row]);
-    else sheet(SH.PEOPLE).appendRow(row);
+    if (f) sheet(SH.PEOPLE).getRange(f.row, 1, 1, row.length).setValues(safeSheetRows([row]));
+    else sheet(SH.PEOPLE).appendRow(safeSheetRow(row));
     // 隊員名單上的名字一起更新
     const sh = sheet(SH.MEMBERS), data = sh.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) if (String(data[i][MB.UID]) === user.userId) sh.getRange(i + 1, MB.NAME + 1).setValue(nm);
+    for (let i = 1; i < data.length; i++) if (String(data[i][MB.UID]) === user.userId) sh.getRange(i + 1, MB.NAME + 1).setValue(safeSheetValue(nm));
     return { name: nm };
   });
 }
@@ -348,8 +352,8 @@ function createTeam(user, input, myName) {
   const nm = nameOf(user.userId) || user.displayName;
   const v = teamValues(input), id = newId('T');
   withLock(() => {
-    sheet(SH.TEAMS).appendRow([id].concat(v, [inviteCode(), true, nm + ' (' + user.userId + ')', new Date(), cleanImage(input.image)]));
-    sheet(SH.MEMBERS).appendRow([id, user.userId, nm, str(input.myTitle, 12) || '隊長', 'owner', new Date()]);
+    sheet(SH.TEAMS).appendRow(safeSheetRow([id].concat(v, [inviteCode(), true, nm + ' (' + user.userId + ')', new Date(), cleanImage(input.image)])));
+    sheet(SH.MEMBERS).appendRow(safeSheetRow([id, user.userId, nm, str(input.myTitle, 12) || '隊長', 'owner', new Date()]));
   });
   return rowToTeam(findTeam(id).r);
 }
@@ -357,13 +361,13 @@ function updateTeam(id, input) {
   const v = teamValues(input);
   withLock(() => {
     const f = findTeam(id);
-    sheet(SH.TEAMS).getRange(f.row, 2, 1, v.length).setValues([v]);
-    if (input.open != null) sheet(SH.TEAMS).getRange(f.row, TM.OPEN + 1).setValue(!!input.open);
-    if (input.image != null) sheet(SH.TEAMS).getRange(f.row, TM.IMAGE + 1).setValue(cleanImage(input.image));
+    sheet(SH.TEAMS).getRange(f.row, 2, 1, v.length).setValues(safeSheetRows([v]));
+    if (input.open != null) sheet(SH.TEAMS).getRange(f.row, TM.OPEN + 1).setValue(safeSheetValue(!!input.open));
+    if (input.image != null) sheet(SH.TEAMS).getRange(f.row, TM.IMAGE + 1).setValue(safeSheetValue(cleanImage(input.image)));
   });
   return rowToTeam(findTeam(id).r);
 }
-function resetInvite(id) { withLock(() => { const f = findTeam(id); sheet(SH.TEAMS).getRange(f.row, TM.CODE + 1).setValue(inviteCode()); }); return rowToTeam(findTeam(id).r); }
+function resetInvite(id) { withLock(() => { const f = findTeam(id); sheet(SH.TEAMS).getRange(f.row, TM.CODE + 1).setValue(safeSheetValue(inviteCode())); }); return rowToTeam(findTeam(id).r); }
 function deleteTeam(id) {
   withLock(() => {
     sheet(SH.TEAMS).deleteRow(findTeam(id).row);
@@ -416,7 +420,7 @@ function joinTeam(user, code, name) {
   const nm = nameOf(user.userId);
   if (!nm) throw new Error('請填寫姓名');
   withLock(() => {
-    if (!memberRows(pv.team.id).some(r => String(r[MB.UID]) === user.userId)) sheet(SH.MEMBERS).appendRow([pv.team.id, user.userId, nm, '隊員', 'session', new Date()]);
+    if (!memberRows(pv.team.id).some(r => String(r[MB.UID]) === user.userId)) sheet(SH.MEMBERS).appendRow(safeSheetRow([pv.team.id, user.userId, nm, '隊員', 'session', new Date()]));
   });
   return { teamId: pv.team.id };
 }
@@ -425,8 +429,8 @@ function setMember(ctx, uid, title, perms) {
     const sh = sheet(SH.MEMBERS), data = sh.getDataRange().getValues();
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][MB.TID]) !== ctx.tid || String(data[i][MB.UID]) !== String(uid)) continue;
-      if (title != null) sh.getRange(i + 1, MB.TITLE + 1).setValue(str(title, 12));
-      if (perms && String(data[i][MB.PERMS]) !== 'owner') sh.getRange(i + 1, MB.PERMS + 1).setValue(permsStr(perms));
+      if (title != null) sh.getRange(i + 1, MB.TITLE + 1).setValue(safeSheetValue(str(title, 12)));
+      if (perms && String(data[i][MB.PERMS]) !== 'owner') sh.getRange(i + 1, MB.PERMS + 1).setValue(safeSheetValue(permsStr(perms)));
       return;
     }
     throw new Error('找不到這位隊員');
@@ -459,8 +463,8 @@ function canEditSession(ctx, f) { return ctx.perms.manage || String(f.r[SS.CUID]
 function createSessionRow(ctx, input) {
   const v = sessionValues(input), id = newId('S'), now = new Date();
   withLock(() => {
-    sheet(SH.SESSIONS).appendRow([id, ctx.tid].concat(v, [ctx.uid, ctx.name, now, str(input.note, 300), sesColor(input.color)]));
-    sheet(SH.COUNTS).appendRow([id, ctx.tid, ctx.uid, '{}', now, now]); // 建立者自動加入
+    sheet(SH.SESSIONS).appendRow(safeSheetRow([id, ctx.tid].concat(v, [ctx.uid, ctx.name, now, str(input.note, 300), sesColor(input.color)])));
+    sheet(SH.COUNTS).appendRow(safeSheetRow([id, ctx.tid, ctx.uid, '{}', now, now])); // 建立者自動加入
   });
   return id;
 }
@@ -479,8 +483,8 @@ function createSessionRows(ctx, base, slots) {
   });
   withLock(() => {
     const ss = sheet(SH.SESSIONS), cs = sheet(SH.COUNTS);
-    ss.getRange(ss.getLastRow() + 1, 1, rowsS.length, rowsS[0].length).setValues(rowsS);
-    cs.getRange(cs.getLastRow() + 1, 1, rowsC.length, rowsC[0].length).setValues(rowsC);
+    ss.getRange(ss.getLastRow() + 1, 1, rowsS.length, rowsS[0].length).setValues(safeSheetRows(rowsS));
+    cs.getRange(cs.getLastRow() + 1, 1, rowsC.length, rowsC[0].length).setValues(safeSheetRows(rowsC));
   });
   return ids;
 }
@@ -490,8 +494,8 @@ function updateSession(ctx, sid, input) {
   const v = sessionValues(input);
   withLock(() => {
     const g = findSession(ctx, sid);
-    sheet(SH.SESSIONS).getRange(g.row, SS.TITLE + 1, 1, v.length).setValues([v]);
-    sheet(SH.SESSIONS).getRange(g.row, SS.NOTE + 1, 1, 2).setValues([[str(input.note, 300), sesColor(input.color)]]);
+    sheet(SH.SESSIONS).getRange(g.row, SS.TITLE + 1, 1, v.length).setValues(safeSheetRows([v]));
+    sheet(SH.SESSIONS).getRange(g.row, SS.NOTE + 1, 1, 2).setValues(safeSheetRows([[str(input.note, 300), sesColor(input.color)]]));
   });
 }
 function deleteSessionRow(ctx, sid) {
@@ -506,7 +510,7 @@ function deleteSessionRow(ctx, sid) {
 function joinSession(ctx, sid) {
   findSession(ctx, sid);
   withLock(() => {
-    if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === sid && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow([sid, ctx.tid, ctx.uid, '{}', new Date(), new Date()]);
+    if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === sid && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow(safeSheetRow([sid, ctx.tid, ctx.uid, '{}', new Date(), new Date()]));
   });
 }
 function leaveSession(ctx, sid) {
@@ -521,12 +525,12 @@ function saveCounts(ctx, sid, counts) {
     const sh = sheet(SH.COUNTS), data = sh.getDataRange().getValues(), now = new Date();
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][CT.SID]) === sid && String(data[i][CT.UID]) === ctx.uid) {
-        sh.getRange(i + 1, CT.COUNTS + 1).setValue(JSON.stringify(clean));
-        sh.getRange(i + 1, CT.UPDATED + 1).setValue(now);
+        sh.getRange(i + 1, CT.COUNTS + 1).setValue(safeSheetValue(JSON.stringify(clean)));
+        sh.getRange(i + 1, CT.UPDATED + 1).setValue(safeSheetValue(now));
         return clean;
       }
     }
-    sh.appendRow([sid, ctx.tid, ctx.uid, JSON.stringify(clean), now, now]); // 還沒加入就直接加入
+    sh.appendRow(safeSheetRow([sid, ctx.tid, ctx.uid, JSON.stringify(clean), now, now])); // 還沒加入就直接加入
     return clean;
   });
 }
@@ -543,6 +547,13 @@ function rowToCard(r) {
     note: String(r[CD.NOTE] || ''), created: timeStr(r[CD.CREATED]), updated: timeStr(r[CD.UPDATED]) };
 }
 function canEditCard(ctx, r) { return String(r[CD.UID]) === ctx.uid || ctx.perms.editAll || ctx.perms.manage; }
+function canViewContacts(ctx, r) { return String(r[CD.UID]) === ctx.uid || !!ctx.perms.contacts; }
+function cardForViewer(ctx, r) {
+  const c = rowToCard(r);
+  c.canEdit = canEditCard(ctx, r);
+  if (!canViewContacts(ctx, r)) { c.phone = c.lineId = c.address = c.note = ''; c.photos = []; c.hidden = true; }
+  return c;
+}
 function cardValues(c) {
   const pick = (v, list) => list.indexOf(String(v || '')) >= 0 ? String(v) : '';
   const photos = (Array.isArray(c.photos) ? c.photos : []).filter(u => /^https:\/\/lh3\.googleusercontent\.com\//.test(u)).slice(0, 3);
@@ -551,21 +562,23 @@ function cardValues(c) {
 }
 function saveCard(ctx, c) {
   const v = cardValues(c), now = new Date();
-  if (!v.slice(0, 7).some(x => x) && !v[7]) throw new Error('至少填一個欄位再儲存');
   return withLock(() => {
     const sh = sheet(SH.CARDS);
     if (c.id) {
       const f = findRow(SH.CARDS, CD.ID, c.id);
       if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片，可能已經被刪除');
       if (!canEditCard(ctx, f.r)) throw new Error('只能修改自己記的名單');
-      sh.getRange(f.row, CD.NAME + 1, 1, v.length).setValues([v]);
-      sh.getRange(f.row, CD.UPDATED + 1).setValue(now);
-      return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+      if (!canViewContacts(ctx, f.r)) [CD.PHONE, CD.LINEID, CD.ADDR, CD.PHOTOS, CD.NOTE].forEach(col => { v[col - CD.NAME] = f.r[col]; });
+      if (!v.slice(0, 8).some(x => x) && !v[13]) throw new Error('至少填一個欄位再儲存');
+      sh.getRange(f.row, CD.NAME + 1, 1, v.length).setValues(safeSheetRows([v]));
+      sh.getRange(f.row, CD.UPDATED + 1).setValue(safeSheetValue(now));
+      return cardForViewer(ctx, sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);
     }
+    if (!v.slice(0, 8).some(x => x) && !v[13]) throw new Error('至少填一個欄位再儲存');
     findSession(ctx, c.sessionId);
-    if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === c.sessionId && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow([c.sessionId, ctx.tid, ctx.uid, '{}', now, now]);
+    if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === c.sessionId && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow(safeSheetRow([c.sessionId, ctx.tid, ctx.uid, '{}', now, now]));
     const row = [newId('C'), ctx.tid, c.sessionId, ctx.uid, ctx.name].concat(v, [now, now]);
-    sh.appendRow(row);
+    sh.appendRow(safeSheetRow(row));
     return Object.assign(rowToCard(row), { canEdit: true }); // 建立者可以繼續編輯、刪除
   });
 }
@@ -574,10 +587,10 @@ function setCardFlags(ctx, id, flags) {
     const f = findRow(SH.CARDS, CD.ID, id), sh = sheet(SH.CARDS);
     if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片');
     if (!canEditCard(ctx, f.r)) throw new Error('只能修改自己記的名單');
-    FLAGS.forEach(k => { if (flags[k] != null) sh.getRange(f.row, FLAG_COL[k] + 1).setValue(!!flags[k]); });
-    if (flags.urgent != null) sh.getRange(f.row, CD.URGENT + 1).setValue(!!flags.urgent);
-    sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
-    return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+    FLAGS.forEach(k => { if (flags[k] != null) sh.getRange(f.row, FLAG_COL[k] + 1).setValue(safeSheetValue(!!flags[k])); });
+    if (flags.urgent != null) sh.getRange(f.row, CD.URGENT + 1).setValue(safeSheetValue(!!flags.urgent));
+    sh.getRange(f.row, CD.UPDATED + 1).setValue(safeSheetValue(new Date()));
+    return cardForViewer(ctx, sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);
   });
 }
 function deleteCard(ctx, id) {
@@ -607,10 +620,8 @@ function teamPayload(user, ctx) {
   });
   // 沒有「看聯絡資料」權限的人：別人卡片上的手機、LINE ID、地址、照片、備註不送到手機上
   const cards = rows(SH.CARDS).filter(r => String(r[CD.TID]) === ctx.tid).map(r => {
-    const c = rowToCard(r);
+    const c = cardForViewer(ctx, r);
     c.owner = names[c.ownerId] || c.owner;
-    c.canEdit = canEditCard(ctx, r);
-    if (!ctx.perms.contacts && c.ownerId !== ctx.uid) { c.phone = c.lineId = c.address = c.note = ''; c.photos = []; c.hidden = true; }
     return c;
   });
   const team = ctx.team;
@@ -624,7 +635,7 @@ function needTeamAdmin(user, id) {
   if (t.ownerId !== user.userId && !isAdmin(user.userId)) throw new Error('只有建立「' + t.title + '」的人或平台管理員可以管理');
   return t;
 }
-function setTeamOpen(id, open) { withLock(() => { const f = findTeam(id); sheet(SH.TEAMS).getRange(f.row, TM.OPEN + 1).setValue(open); }); }
+function setTeamOpen(id, open) { withLock(() => { const f = findTeam(id); sheet(SH.TEAMS).getRange(f.row, TM.OPEN + 1).setValue(safeSheetValue(open)); }); }
 function adminTeams(user) {
   const admin = isAdmin(user.userId), names = {};
   rows(SH.PEOPLE).forEach(r => { names[String(r[0])] = String(r[1]); });
@@ -692,7 +703,7 @@ function addFirstAdmin() {
   const s = rows(SESSION_SHEET)[0];
   if (!s) throw new Error('還沒有人登入過平台，請先從 LINE 打開平台一次');
   const uid = String(s[1]);
-  adm.appendRow([uid, nameOf(uid) || String(s[2])]);
+  adm.appendRow(safeSheetRow([uid, nameOf(uid) || String(s[2])]));
   bumpVersions(['管理員']);
   Logger.log('已設為管理員：' + uid);
 }
