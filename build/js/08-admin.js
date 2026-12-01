@@ -72,6 +72,7 @@ async function admDelete(ids) {
   const title = list.length === 1 ? `刪除「${list[0].title}」？` : `刪除選取的 ${list.length} 個開展隊？`;
   if (!await confirmBox({ title, text: `${list.length > 1 ? list.map(t => `「${t.title}」`).join('、') + '。' : ''}會一併刪除 ${ses} 個時段、所有計數和 ${cards} 張記名卡片，隊員也看不到了，無法復原。`, ok: '刪除' })) return;
   const r = await api('adminDelete', { teamIds: ids });
+  await clearQueuedCounts(e => ids.includes(e.teamId));
   ids.forEach(id => ADM_SEL.delete(id)); ADM = r; HOME = null; TEAM = null;
   toast(`已刪除 ${list.length} 個開展隊`); renderAdmin(true);
 }

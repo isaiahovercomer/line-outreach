@@ -45,6 +45,7 @@ async function homeFlow() {
   const nav = NAV;
   const r = await apiCached('home', {}, fresh => { HOME = fresh; ME = fresh.me; if (nav === NAV && !TOUR) renderHome(); });
   HOME = r; ME = r.me;
+  restoreCounts(ME.userId);
   renderHome();
   // 背景先抓每個開展隊的資料（最多 12 隊），點進去就不用等
   setTimeout(() => (HOME.teams || []).slice(0, 12).forEach(t => prefetch('team', { teamId: t.id })), 50);
@@ -79,7 +80,7 @@ function teamForm(t, isNew) {
         <div class="img-btns"><label class="btn plain small">${ICON.image} 上傳圖片<input type="file" accept="image/*" id="tf-file" hidden></label>
           ${t.image ? '<button type="button" class="link-btn danger" id="tf-clear">移除圖片</button>' : '<button type="button" class="link-btn danger" id="tf-clear" hidden>移除圖片</button>'}</div></div>
       <input name="image" class="inp" type="text" inputmode="url" autocapitalize="off" placeholder="或貼上圖片網址 https://…" value="${esc(t.image || '')}" style="margin-top:8px">
-      <p class="help" id="tf-st"></p></div>
+      <p class="help" id="tf-st">${PHOTO_HELP}</p></div>
     ${isNew ? `<label class="field"><span>你在這個隊的職稱</span><input name="myTitle" maxlength="12" value="隊長"></label>` : ''}
     <div class="field"><span>色調</span><div class="tones" role="radiogroup">${Object.entries(THEMES).map(([k, th]) => `<button type="button" role="radio" aria-checked="${t.theme === k}" data-tone="${k}" style="--sw:${th.btn};--sw2:${th.notch}"><i></i>${th.name}</button>`).join('')}</div></div>
     ${isNew ? '' : `<label class="switch"><input type="checkbox" name="open" ${t.open ? 'checked' : ''}><span>開放用邀請連結加入</span></label>`}
@@ -97,8 +98,8 @@ function bindTeamForm(onSubmit) {
     const file = e.target.files[0]; e.target.value = '';
     if (!file) return;
     $('tf-st').textContent = '上傳中…';
-    try { f.elements.image.value = (await api('uploadImage', { data: await shrinkImage(file, 800, 0.85), mime: 'image/jpeg' })).url; pv(); $('tf-st').textContent = '已上傳'; }
-    catch (err) { $('tf-st').textContent = ''; toast('上傳失敗：' + err.message); }
+    try { f.elements.image.value = (await api('uploadImage', { data: await shrinkImage(file, 800, 0.85), mime: 'image/jpeg' })).url; pv(); $('tf-st').textContent = '已上傳。' + PHOTO_HELP; }
+    catch (err) { $('tf-st').textContent = PHOTO_HELP; toast('上傳失敗：' + err.message); }
   };
   f.onsubmit = async e => {
     e.preventDefault();
@@ -157,13 +158,13 @@ async function myDataFlow() {
       <button class="btn send" type="button" id="md-save">儲存</button>
       <p class="muted small" style="margin-top:14px">加 LINE 好友的 QR 碼：${d.friendLink ? '已設定' : '還沒設定'}　<a href="#" data-act="friendSetup">${d.friendLink ? '修改' : '設定'}</a></p>
       <p class="muted" style="margin-top:14px">LINE：${esc(d.lineName || '')}・加入 ${d.teams} 個開展隊・記了 ${d.cards} 張名單</p>
-      <p class="muted" style="margin-top:14px">刪除後，你的姓名、計數、你記的名單都會移除，並退出所有開展隊。你建立的開展隊要先刪除。</p>
+      <p class="muted" style="margin-top:14px">刪除後，你的姓名、計數、你記的名單與不再使用的上傳照片都會移除，並退出所有開展隊。你建立的開展隊要先刪除。</p>
       <button class="btn cancel" type="button" id="md-del" style="margin-top:10px">刪除我的資料</button>
     </div>`);
   $('md-save').onclick = async () => { try { const r = await api('saveProfile', { name: $('md-name').value.trim() }); if (ME) ME.name = r.profile.name; HOME = null; toast('已儲存'); } catch (e) { toast(e.message); } };
   $('md-del').onclick = async () => {
-    if (!await confirmBox({ title: '刪除我的資料？', text: '你的姓名、計數和你記的所有名單都會刪除，無法復原。', ok: '刪除' })) return;
-    try { const r = await api('deleteMyData'); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">已刪除你的資料</h2><p>已移除你的資料${r.cards ? `和 ${r.cards} 張名單` : ''}。</p></div></div></section>`); }
+    if (!await confirmBox({ title: '刪除我的資料？', text: '你的姓名、計數、你記的所有名單與不再使用的上傳照片都會刪除，無法復原。', ok: '刪除' })) return;
+    try { const uid = countUid(), r = await api('deleteMyData'); if (uid) await clearQueuedCounts(e => e.uid === uid); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">已刪除你的資料</h2><p>已移除你的資料${r.cards ? `和 ${r.cards} 張名單` : ''}。</p></div></div></section>`); }
     catch (e) { toast(e.message); }
   };
 }

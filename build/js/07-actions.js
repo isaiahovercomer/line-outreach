@@ -24,7 +24,7 @@ const ACTS = {
     const s = sesById(b.dataset.id), n = cardsIn(s.id).length;
     if (!await confirmBox({ title: `刪除「${sesName(s)}」？`, text: `這個時段所有人的計數${n ? `和 ${n} 張記名卡片` : ''}都會一起刪除，無法復原。`, ok: '刪除時段' })) return;
     // 畫面先拿掉，背景再告訴後端；失敗就重抓回來
-    const tid = TEAM.team.id; TEAM.sessions = TEAM.sessions.filter(x => x.id !== s.id); TEAM.cards = TEAM.cards.filter(c => c.sessionId !== s.id); SUB = ''; renderTeam(false); toast('已刪除時段');
+    const tid = TEAM.team.id; clearQueuedCounts(e => e.teamId === tid && e.sessionId === s.id); TEAM.sessions = TEAM.sessions.filter(x => x.id !== s.id); TEAM.cards = TEAM.cards.filter(c => c.sessionId !== s.id); SUB = ''; renderTeam(false); toast('已刪除時段');
     try { const r = await api('deleteSession', { teamId: tid, sessionId: s.id }); if (TEAM && TEAM.team.id === tid) await applyTeam(r, true); } catch (e) { toast(e.message); if (TEAM && TEAM.team.id === tid) reloadTeam(true).catch(() => {}); }
   },
   joinSes: async b => {
@@ -39,11 +39,14 @@ const ACTS = {
     if (cardsIn(b.dataset.id, TEAM.me.userId).length) { toast('你在這個時段還有記名卡片，請先刪除卡片再退出'); return; }
     if (!await confirmBox({ title: '退出這個時段？', text: '你在這個時段記的計數會刪除。', ok: '退出' })) return;
     CNT.timer && clearTimeout(CNT.timer); CNT.timer = 0;
-    const tid = TEAM.team.id, s = sesById(b.dataset.id); if (s) s.parts = s.parts.filter(p => p.userId !== TEAM.me.userId); SUB = ''; renderTeam(false);
+    const tid = TEAM.team.id, sid = b.dataset.id, s = sesById(sid);
+    clearQueuedCounts(e => e.teamId === tid && e.sessionId === sid);
+    if (s) s.parts = s.parts.filter(p => p.userId !== TEAM.me.userId); SUB = ''; renderTeam(false);
     try { const r = await api('leaveSession', { teamId: tid, sessionId: b.dataset.id }); if (TEAM && TEAM.team.id === tid) await applyTeam(r, true); } catch (e) { toast(e.message); if (TEAM && TEAM.team.id === tid) reloadTeam(true).catch(() => {}); }
   },
   sendSes: b => pickAndSend(sesFlex(sesById(b.dataset.id)), '已發出邀請'),
   sendSum: b => pickAndSend(sumFlex(sesById(b.dataset.id)), '已發到 LINE'),
+  resolveCounts: () => resolveCounts(),
   inc: b => { const k = b.dataset.k, s = sesById(SUB); setCount(k, countOf(s, partOf(s, TEAM.me.userId), k) + 1); },
   dec: b => { const k = b.dataset.k, s = sesById(SUB); setCount(k, countOf(s, partOf(s, TEAM.me.userId), k) - 1); },
   rmItem: async b => {
@@ -102,7 +105,7 @@ const ACTS = {
   closeTeamEdit: () => { TEAM_EDIT = false; renderTeam(); },
   delTeam: async () => {
     if (!await confirmBox({ title: `刪除「${TEAM.team.title}」？`, text: '所有時段、計數、記名卡片都會刪除，隊員也看不到了。無法復原。', ok: '刪除開展隊' })) return;
-    try { await api('deleteTeam', { teamId: TEAM.team.id }); TEAM = null; HOME = null; TEAM_EDIT = false; toast('已刪除開展隊'); homeFlow(); } catch (e) { toast(e.message); }
+    try { const tid = TEAM.team.id; await api('deleteTeam', { teamId: tid }); await clearQueuedCounts(e => e.teamId === tid); TEAM = null; HOME = null; TEAM_EDIT = false; toast('已刪除開展隊'); homeFlow(); } catch (e) { toast(e.message); }
   },
   leaveTeam: async () => {
     if (!await confirmBox({ title: '退出這個開展隊？', text: '你記的名單和計數會保留在開展隊裡。之後可以用邀請連結再加入。', ok: '退出' })) return;

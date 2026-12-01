@@ -75,7 +75,7 @@ function demoTeam() {
     team: { ...d.team },
     me: { userId: me, name: nm(me), perms, member: !!myM, isAdmin: false, friendLink: d.friendLink || '' },
     members: d.members.map(m => ({ userId: m.userId, name: nm(m.userId), title: m.title, perms: DPERM(m.perms), joined: m.joined })),
-    sessions: d.sessions.map(s => ({ ...s, creator: nm(s.creatorId), parts: d.counts.filter(c => c.sid === s.id).map(c => ({ userId: c.userId, name: nm(c.userId), counts: { ...c.counts }, updated: c.updated })) })),
+    sessions: d.sessions.map(s => ({ ...s, creator: nm(s.creatorId), parts: d.counts.filter(c => c.sid === s.id).map(c => ({ userId: c.userId, name: nm(c.userId), counts: { ...c.counts }, version: c.version || 0, updated: c.updated })) })),
     cards: d.cards.map(c => {
       const x = { ...c, photos: [...c.photos], owner: nm(c.ownerId), canEdit: c.ownerId === me || perms.editAll || perms.manage };
       if (!perms.contacts && c.ownerId !== me) { x.phone = x.lineId = x.address = x.note = ''; x.photos = []; x.hidden = true; }
@@ -106,7 +106,17 @@ async function demoApi(action, p) {
     case 'deleteSession': d.sessions = d.sessions.filter(x => x.id !== p.sessionId); d.cards = d.cards.filter(c => c.sessionId !== p.sessionId); return { ok: true };
     case 'joinSession': if (!d.counts.some(c => c.sid === p.sessionId && c.userId === me)) d.counts.push({ sid: p.sessionId, userId: me, counts: {} }); return { ok: true };
     case 'leaveSession': d.counts = d.counts.filter(c => !(c.sid === p.sessionId && c.userId === me)); return { ok: true };
-    case 'saveCounts': { let c = d.counts.find(x => x.sid === p.sessionId && x.userId === me); if (!c) d.counts.push(c = { sid: p.sessionId, userId: me }); c.counts = { ...p.counts }; return { ok: true, counts: c.counts }; }
+    case 'saveCounts': {
+      let c = d.counts.find(x => x.sid === p.sessionId && x.userId === me);
+      if (!c) {
+        if ((p.version || 0) !== 0) throw new Error('計數版本不符，請重新整理');
+        d.counts.push(c = { sid: p.sessionId, userId: me, counts: {}, version: 0, op: '' });
+      }
+      if (p.operation && c.op === p.operation) return { ok: true, counts: { counts: { ...c.counts }, version: c.version || 0 } };
+      if (Number(p.version) !== Number(c.version || 0)) throw new Error('計數已在其他地方變更，請重新整理並核對尚未同步的數字');
+      c.counts = { ...p.counts }; c.version = (c.version || 0) + 1; c.op = p.operation || '';
+      return { ok: true, counts: { counts: { ...c.counts }, version: c.version } };
+    }
     case 'saveCard': {
       const c = p.card;
       if (c.id) { const x = d.cards.find(y => y.id === c.id); Object.assign(x, c, { updated: '剛剛' }); return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
@@ -155,17 +165,20 @@ const getSession = () => { try { const s = JSON.parse(localStorage.getItem(SESSI
 const setSession = s => { try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify({ token: s.token, expires: s.expires })) : localStorage.removeItem(SESSION_KEY); } catch (e) {} };
 
 const READS = new Set(['home', 'team', 'invite', 'myData']);
-async function api(action, data = {}) {
+async function api(action, data = {}, opt = {}) {
   if (DEMO) { const r = await demoApi(action, data); afterWrite(action); return JSON.parse(JSON.stringify(r)); }
   const body = { action, ...data };
   const s = action === 'session' ? null : getSession();
   if (s) body.session = s.token; else { await LIFF_READY; body.idToken = liff.getIDToken(); }
-  const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const payload = JSON.stringify(body);
+  const fetchOpt = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload };
+  if (opt.keepalive && payload.length < 60000) fetchOpt.keepalive = true;
+  const r = await fetch(GAS_URL, fetchOpt);
   const j = await r.json();
   if (!j.ok) {
     if (j.error === 'SESSION_EXPIRED') {
       setSession(null); await LIFF_READY;
-      if (liff.isLoggedIn()) return api(action, data);
+      if (liff.isLoggedIn()) return api(action, data, opt);
       liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入');
     }
     if (j.error === 'TOKEN_EXPIRED') { await LIFF_READY; liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入'); }

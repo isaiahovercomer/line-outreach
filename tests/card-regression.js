@@ -21,6 +21,7 @@ vm.runInContext(`
   testRow[CD.PHOTOS] = 'https://lh3.googleusercontent.com/d/photo';
   fmt = () => "date";
   withLock = fn => fn();
+  trashUnusedPhotos = () => {};
   findRow = () => ({row: 2, r: testRow.slice()});
   sheet = () => ({getRange: (row, col) => ({
     setValues: values => values[0].forEach((v, i) => { testRow[col - 1 + i] = v; }),

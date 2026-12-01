@@ -4,7 +4,8 @@ let TAB = 'rec';   // rec 開展紀錄｜ses 時段彙整｜all 累積彙整｜p
 let SUB = '';      // 開展紀錄裡打開的時段；時段彙整選的時段
 const EDIT = {};   // 正在編輯的記名卡片：{ key: 草稿 }
 let NEWN = 0;
-const busy = () => Object.keys(EDIT).length > 0 || !!CNT.timer || !!TOUR || !!document.querySelector('.modal, .member-edit');
+const PHOTO_HELP = '照片持連結者可查看；移除後未被其他資料使用的照片會取消公開並移至垃圾桶，未儲存的上傳照片超過一天後會清理。';
+const busy = () => Object.keys(EDIT).length > 0 || !!CNT.timer || CNT.running.size > 0 || !!TOUR || !!document.querySelector('.modal, .member-edit');
 
 const TABS = [
   { k: 'rec', label: '開展紀錄', icon: 'rec' },
@@ -47,7 +48,12 @@ async function teamFlow(tid, tab, sub, joinCode) {
   const nav = NAV;
   let r;
   try {
-    r = await apiCached('team', { teamId: tid }, fresh => { if (nav === NAV || (PAGE === 'team' && TEAM && TEAM.team.id === tid && !busy())) { TEAM = fresh; if (!busy()) renderTeam(true); } else if (TEAM && TEAM.team.id === tid && !busy()) TEAM = fresh; });
+    r = await apiCached('team', { teamId: tid }, fresh => {
+      if (nav === NAV || (PAGE === 'team' && TEAM && TEAM.team.id === tid && !busy())) {
+        TEAM = fresh; overlayCounts();
+        if (!busy()) renderTeam(true);
+      } else if (TEAM && TEAM.team.id === tid && !busy()) { TEAM = fresh; overlayCounts(); }
+    });
   } catch (e) {
     if (e.message === 'NOT_MEMBER') {
       if (joinCode) return joinFlow(joinCode);
@@ -57,6 +63,7 @@ async function teamFlow(tid, tab, sub, joinCode) {
     throw e;
   }
   TEAM = r;
+  await restoreCounts(TEAM.me.userId); overlayCounts();
   renderTeam();
 }
 async function reloadTeam(keep = true) {
@@ -73,6 +80,7 @@ function applyTeam(r, keep = false, force = false) {
 }
 
 function renderTeam(keepScroll) {
+  overlayCounts();
   syncDrafts();
   const t = TEAM.team, me = TEAM.me, th = themeOf(t);
   if (SUB && !sesById(SUB)) SUB = '';
@@ -133,10 +141,11 @@ function renderRec() {
 }
 function sesCard(s, me) {
   const d = parseYmd(s.date), st = sesState(s), joined = !!partOf(s, me), mine = cardsIn(s.id, me).length, sc = sesColorOf(s);
+  const q = TEAM && TEAM.team ? CNT.entries[countKey(me, TEAM.team.id, s.id)] : null;
   return `<button class="ses-card ${sc ? 'colored' : ''}" type="button" data-act="openSes" data-id="${esc(s.id)}" ${sc ? `style="--sc:${sc.c}"` : ''}>
     <span class="date"><b>${d ? d.getDate() : ''}</b><small>${d ? `${d.getMonth() + 1}月・${WD[d.getDay()]}` : ''}</small></span>
     <span class="info"><b>${esc(sesName(s))}</b><small>${esc([timeRange(s), s.title ? s.place : ''].filter(Boolean).join('・'))}</small>
-      <span class="chips-row">${sc ? `<span class="state cat">${sc.name}</span>` : ''}<span class="state s-${{ 進行中: 'on', 今天: 'on', 即將: 'soon', 已結束: 'end' }[st] || 'end'}">${st}</span><span class="state">${s.parts.length} 人參加</span>${joined ? `<span class="state mine">已加入${mine ? `・名單 ${mine}` : ''}</span>` : ''}</span></span>
+      <span class="chips-row">${sc ? `<span class="state cat">${sc.name}</span>` : ''}<span class="state s-${{ 進行中: 'on', 今天: 'on', 即將: 'soon', 已結束: 'end' }[st] || 'end'}">${st}</span><span class="state">${s.parts.length} 人參加</span>${joined ? `<span class="state mine">已加入${mine ? `・名單 ${mine}` : ''}</span>` : ''}${q ? `<span class="state s-soon">${q.conflict ? '計數衝突' : '尚未同步'}</span>` : ''}</span></span>
     <span class="go" aria-hidden="true">›</span></button>`;
 }
 
@@ -324,7 +333,7 @@ function renderSession(s) {
       <p class="shot-only shot-cap">${esc(TEAM.me.name)}・${esc(sesLabel(s))}</p>
       <div class="counters" id="counters">${s.items.map(k => counterHtml(s, part, k, editable)).join('')}</div>
       ${editable && missing.length ? `<div class="add-items no-shot"><span>加回項目：</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${x.label}</button>`).join('')}</div>` : ''}
-      <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || '數字會自動儲存'}</p>
+      ${countStateHtml(countKey(me, TEAM.team.id, s.id))}
       <div class="sec-h cards-h"><h2>有效名單記名卡片<span class="n">${cardsIn(s.id, me).length}</span></h2></div>
       <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
         ${!mine.length && !editing.length ? '<p class="muted empty-cards">還沒有記名卡片。遇到願意留資料的人，按下面的按鈕記下來。</p>' : ''}</div>
@@ -343,7 +352,94 @@ function counterHtml(s, part, k, editable) {
 }
 
 /* ---------- 計數自動儲存 ---------- */
-const CNT = { timer: 0, sid: '', msg: '' };
+const CNT = { timer: 0, entries: {}, msgs: {}, storageErr: '', chain: Promise.resolve(), running: new Set(), db: null, ready: null };
+const countUid = () => (TEAM && TEAM.me && TEAM.me.userId) || (ME && ME.userId) || '';
+const countKey = (uid, teamId, sessionId) => JSON.stringify([DEMO ? 'demo' : 'live', uid, teamId, sessionId]);
+const currentCountKey = () => PAGE === 'team' && TEAM && TEAM.me && TAB === 'rec' && SUB ? countKey(TEAM.me.userId, TEAM.team.id, SUB) : '';
+function countQueueUpdate(entry, counts, version, operation) {
+  if (!entry) return { inflight: { counts, version, operation }, pending: null, conflict: false };
+  return { ...entry, pending: counts };
+}
+function countQueueAck(entry, version, operation) {
+  if (!entry || entry.inflight.operation !== operation) return entry;
+  return entry.pending ? { ...entry, inflight: { counts: entry.pending, version, operation: countOperation() }, pending: null, conflict: false } : null;
+}
+function countOperation() { return (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)); }
+function countDb() {
+  if (typeof indexedDB === 'undefined') return Promise.reject(new Error('不支援本機儲存'));
+  if (!CNT.ready) CNT.ready = new Promise((resolve, reject) => {
+    const req = indexedDB.open('outreach-count-queue', 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('counts')) req.result.createObjectStore('counts', { keyPath: 'key' }); };
+    req.onsuccess = () => { CNT.db = req.result; resolve(CNT.db); };
+    req.onerror = () => { CNT.ready = null; reject(req.error); };
+  });
+  return CNT.ready;
+}
+async function countStore(method, value) {
+  const db = await countDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('counts', method === 'getAll' ? 'readonly' : 'readwrite');
+    const store = tx.objectStore('counts'), req = method === 'getAll' ? store.getAll() : store[method](value);
+    tx.oncomplete = () => resolve(req.result); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+  });
+}
+function countSerial(fn) {
+  const result = CNT.chain.then(fn); CNT.chain = result.catch(() => {}); return result;
+}
+function countStatus(key) {
+  const entry = key ? CNT.entries[key] : null;
+  if (entry && entry.conflict) return { msg: '計數與其他裝置衝突，尚未同步；請核對衝突', conflict: true, unsynced: true };
+  if (entry) return { msg: CNT.msgs[key] || (CNT.running.has(key) ? '尚未同步，正在儲存…' : '尚未同步，等待重試…'), conflict: false, unsynced: true };
+  if (CNT.storageErr) return { msg: CNT.storageErr, conflict: false, unsynced: true };
+  return { msg: (key && CNT.msgs[key]) || '數字會自動儲存', conflict: false, unsynced: false };
+}
+function countStateHtml(key) {
+  const st = countStatus(key);
+  return `<p class="cnt-state no-shot${st.unsynced ? ' unsynced' : ''}" id="cnt-state" aria-live="polite"><span id="cnt-msg">${esc(st.msg)}</span>${st.conflict ? ' <button type="button" class="link-btn danger" data-act="resolveCounts">核對衝突</button>' : ''}</p>`;
+}
+function setCountMsg(key, msg) {
+  if (key) { if (msg) CNT.msgs[key] = msg; else delete CNT.msgs[key]; }
+  if (!key || key === currentCountKey()) {
+    const el = $('cnt-state');
+    if (el) el.outerHTML = countStateHtml(currentCountKey());
+  }
+}
+function clearQueuedCounts(match) {
+  return countSerial(async () => {
+    const keys = Object.keys(CNT.entries).filter(k => match(CNT.entries[k]));
+    for (const k of keys) {
+      delete CNT.entries[k];
+      delete CNT.msgs[k];
+      try { await countStore('delete', k); } catch (e) {}
+    }
+  });
+}
+async function restoreCounts(uid) {
+  if (!uid) return;
+  const mode = DEMO ? 'demo' : 'live';
+  try {
+    await countSerial(async () => {
+      const saved = await countStore('getAll');
+      saved.filter(e => e.uid === uid && (e.mode || 'live') === mode).forEach(e => { if (!CNT.entries[e.key]) CNT.entries[e.key] = e; });
+    });
+    CNT.storageErr = '';
+    overlayCounts();
+    if (currentCountKey()) setCountMsg(currentCountKey(), CNT.msgs[currentCountKey()] || '');
+    retryCounts();
+  } catch (e) {
+    CNT.storageErr = '無法使用本機儲存，離線時數字無法保留；請保持頁面開啟並檢查儲存空間';
+    setCountMsg(currentCountKey(), '');
+  }
+}
+function overlayCounts() {
+  if (!TEAM || !TEAM.me) return;
+  Object.values(CNT.entries).filter(e => e.uid === TEAM.me.userId && e.teamId === TEAM.team.id).forEach(e => {
+    const s = TEAM.sessions.find(x => x.id === e.sessionId); if (!s) return;
+    const p = partOf(s, e.uid), latest = { ...(e.pending || e.inflight.counts) };
+    if (p) p.counts = latest;
+    else s.parts.push({ userId: e.uid, name: TEAM.me.name, counts: latest, version: e.inflight.version || 0, updated: '' });
+  });
+}
 function setCount(k, val) {
   const s = sesById(SUB), p = partOf(s, TEAM.me.userId);
   const cards = k === 'valid' ? cardsIn(s.id, p.userId).length : 0;
@@ -351,24 +447,128 @@ function setCount(k, val) {
   if (k === 'valid' && v < cards) { v = cards; toast(`有效名單不會少於已記名的 ${cards} 張`); }
   p.counts = { ...p.counts, [k]: v };
   const inp = document.querySelector(`[data-cnt="${k}"]`); if (inp) inp.value = v;
-  CNT.sid = s.id;
-  stateMsg('儲存中…');
-  clearTimeout(CNT.timer);
-  CNT.timer = setTimeout(flushCounts, 700);
+  const uid = TEAM.me.userId, teamId = TEAM.team.id, sessionId = s.id, key = countKey(uid, teamId, sessionId), counts = { ...p.counts }, version = p.version || 0;
+  setCountMsg(key, '尚未同步，正在儲存至本機…');
+  countSerial(async () => {
+    const prior = CNT.entries[key];
+    const next = { ...countQueueUpdate(prior, counts, version, countOperation()), key, mode: DEMO ? 'demo' : 'live', uid, teamId, sessionId };
+    CNT.entries[key] = next;
+    try { await countStore('put', next); CNT.storageErr = ''; }
+    catch (err) { CNT.storageErr = '本機儲存失敗，離線時數字無法保留；正在嘗試直接同步…'; }
+    return next;
+  }).then(next => {
+    if (next.conflict) { setCountMsg(key, ''); return; }
+    setCountMsg(key, CNT.storageErr || '尚未同步，準備儲存…');
+    clearTimeout(CNT.timer); CNT.timer = setTimeout(() => flushCounts(), 700);
+  });
 }
-function stateMsg(m) { CNT.msg = m; const el = $('cnt-state'); if (el) el.textContent = m; }
-async function flushCounts() {
-  if (!CNT.timer) return;
-  clearTimeout(CNT.timer); CNT.timer = 0;
-  const s = sesById(CNT.sid); if (!s) return;
-  const p = partOf(s, TEAM.me.userId);
+async function sendCount(key, opt = {}) {
+  if (CNT.running.has(key)) return;
+  CNT.running.add(key);
   try {
-    await api('saveCounts', { teamId: TEAM.team.id, sessionId: s.id, counts: p.counts });
-    const t = now(); stateMsg(`已儲存 ${pad(t.getHours())}:${pad(t.getMinutes())}`);
-    delete CACHE[ckey('team', { teamId: TEAM.team.id })]; saveCache();
-  } catch (e) { stateMsg('沒有儲存成功：' + e.message + '（再按一次數字就會重試）'); }
+    while (CNT.entries[key] && countUid() && CNT.entries[key].uid === countUid()) {
+      const entry = CNT.entries[key], op = entry.inflight;
+      if (entry.conflict) break;
+      setCountMsg(key, '尚未同步，正在儲存…');
+      const response = await api('saveCounts', { teamId: entry.teamId, sessionId: entry.sessionId, counts: op.counts, version: op.version, operation: op.operation }, opt);
+      const version = response && response.counts && response.counts.version;
+      if (!Number.isSafeInteger(version)) throw new Error('伺服器尚未更新，請稍後再試');
+      await countSerial(async () => {
+        const current = CNT.entries[key]; if (!current) return;
+        const next = countQueueAck(current, version, op.operation);
+        if (next) { CNT.entries[key] = next; try { await countStore('put', next); } catch (e) {} }
+        else { delete CNT.entries[key]; try { await countStore('delete', key); } catch (e) {} }
+        if (TEAM && TEAM.team.id === entry.teamId) {
+          const s = TEAM.sessions.find(x => x.id === entry.sessionId), p = s && partOf(s, entry.uid);
+          if (p) { p.version = version; if (!next) p.counts = { ...op.counts }; }
+        }
+        const ck = ckey('team', { teamId: entry.teamId }), cached = CACHE[ck];
+        if (cached && cached.sessions) {
+          const cs = cached.sessions.find(x => x.id === entry.sessionId), cp = cs && cs.parts && cs.parts.find(x => x.userId === entry.uid);
+          if (cp) { cp.counts = { ...op.counts }; cp.version = version; saveCache(); }
+          else { delete CACHE[ck]; saveCache(); }
+        }
+      });
+    }
+    if (!CNT.entries[key]) {
+      const t = now();
+      setCountMsg(key, `已同步 ${pad(t.getHours())}:${pad(t.getMinutes())}`);
+      if (PAGE === 'team' && TEAM && TAB === 'rec' && !SUB && !busy()) renderTeam(true);
+    }
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    if (/計數已在其他地方變更|計數版本不符/.test(msg)) {
+      let tid = '';
+      await countSerial(async () => { const entry = CNT.entries[key]; if (entry) { entry.conflict = true; tid = entry.teamId; try { await countStore('put', entry); } catch (err) {} } });
+      setCountMsg(key, '');
+      if (tid && PAGE === 'team' && TEAM && TEAM.team.id === tid && !SUB) renderTeam(true);
+    } else if (/找不到這個開展時段|找不到這個開展隊|NOT_MEMBER/.test(msg)) {
+      await clearQueuedCounts(entry => entry.key === key);
+      setCountMsg(key, '無法同步：' + msg);
+    } else {
+      setCountMsg(key, '尚未同步，連線恢復後會重試：' + msg);
+    }
+  } finally { CNT.running.delete(key); }
 }
-addEventListener('pagehide', () => { if (CNT.timer) flushCounts(); });
+function countConflictBox(remoteText, localText) {
+  return new Promise(res => {
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = `<div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="cc-t">
+      <h2 id="cc-t">核對計數衝突</h2>
+      <p>這個時段的計數在其他裝置已被修改，請選擇要保留哪一份數字：</p>
+      <p><b>雲端：</b>${esc(remoteText)}<br><b>本機尚未同步：</b>${esc(localText)}</p>
+      <div class="modal-btns stack">
+        <button type="button" class="btn send" data-r="local">以本機數字覆寫雲端</button>
+        <button type="button" class="btn plain" data-r="remote">改用雲端數字</button>
+        <button type="button" class="btn plain" data-r="cancel">稍後處理</button>
+      </div></div>`;
+    document.body.append(box);
+    requestAnimationFrame(() => box.classList.add('on'));
+    const done = v => { box.remove(); removeEventListener('keydown', key, true); res(v); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); done('cancel'); } };
+    addEventListener('keydown', key, true);
+    box.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) done(b.dataset.r); else if (e.target === box) done('cancel'); });
+    box.querySelector('[data-r="local"]').focus();
+  });
+}
+async function resolveCounts() {
+  const uid = TEAM.me.userId, teamId = TEAM.team.id, sessionId = SUB, key = countKey(uid, teamId, sessionId), entry = CNT.entries[key];
+  if (!entry || !entry.conflict) return;
+  try {
+    const fresh = await api('team', { teamId }), s = fresh.sessions.find(x => x.id === sessionId);
+    if (!s) {
+      await clearQueuedCounts(e => e.key === key);
+      toast('這個開展時段已被刪除');
+      applyTeam(fresh, false, true);
+      return;
+    }
+    const p = partOf(s, uid), remoteCounts = (p && p.counts) || {}, remoteVer = (p && p.version) || 0;
+    const local = entry.pending || entry.inflight.counts;
+    const show = counts => (s.items || ITEMS.map(x => x.k)).map(k => ITEM[k] ? `${ITEM[k].label}：${+counts[k] || 0}` : '').filter(Boolean).join('、');
+    const choice = await countConflictBox(show(remoteCounts), show(local));
+    if (choice === 'cancel') return;
+    if (choice === 'remote') {
+      await clearQueuedCounts(e => e.key === key);
+      applyTeam(fresh, true, true);
+      toast('已改用雲端數字');
+      return;
+    }
+    await countSerial(async () => {
+      const current = CNT.entries[key]; if (!current) return;
+      const next = { ...current, inflight: { counts: current.pending || current.inflight.counts, version: remoteVer, operation: countOperation() }, pending: null, conflict: false };
+      CNT.entries[key] = next;
+      try { await countStore('put', next); } catch (e) {}
+    });
+    setCountMsg(key, '尚未同步，正在重試…'); retryCounts();
+  } catch (e) { setCountMsg(key, '尚未同步：' + e.message); }
+}
+function retryCounts(opt) { const uid = countUid(); if (!uid) return; Object.values(CNT.entries).filter(e => e.uid === uid && !e.conflict).forEach(e => sendCount(e.key, opt)); }
+function flushCounts(opt) { clearTimeout(CNT.timer); CNT.timer = 0; CNT.chain.then(() => retryCounts(opt)); }
+addEventListener('online', () => retryCounts());
+addEventListener('pagehide', () => flushCounts({ keepalive: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCounts({ keepalive: true }); });
+setInterval(() => retryCounts(), 15000);
 
 /* ================= 記名卡片 ================= */
 const blankCard = sid => ({ sessionId: sid, name: '', gender: '', age: '', phone: '', lineId: '', address: '', open: '', photos: [], fu: false, jia: false, pai: false, qu: false, urgent: false, note: '' });
@@ -401,7 +601,7 @@ function cardEditHtml(key, d) {
     `}
     ${sel('open', OPENS, '敞開程度')}
     ${d.hidden ? '' : `<div class="field"><span>照片</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="移除照片">×</button></div>`).join('')}
-      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="上傳照片">${ICON.image}<span>上傳</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}"></p></div>`}
+      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="上傳照片">${ICON.image}<span>上傳</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}">${PHOTO_HELP}</p></div>`}
     <div class="field"><span>目前狀態（可複選，勾選後會出現在代禱牆）</span><div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!d[f.k]}" data-act="flagDraft" data-key="${esc(key)}" data-k="${f.k}">${f.label}</button>`).join('')}</div></div>
     <div class="pc-flags"><button class="flag star" type="button" aria-pressed="${!!d.urgent}" data-act="flagDraft" data-key="${esc(key)}" data-k="urgent">${ICON.star}<span>迫切代禱（名字在代禱牆上會特別顯眼）</span></button></div>
     ${d.hidden ? '' : `<label class="field"><span>備註（選填）</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>`}
@@ -431,7 +631,7 @@ async function uploadPhoto(inp) {
     syncDrafts();
     d.photos = [...(d.photos || []), (await api('uploadImage', { data: dataUrl, mime: 'image/jpeg' })).url].slice(0, 3);
     rerenderCard(key);
-  } catch (e) { if (st) st.textContent = ''; toast('上傳失敗：' + e.message); }
+  } catch (e) { if (st) st.textContent = PHOTO_HELP; toast('上傳失敗：' + e.message); }
 }
 function shrinkImage(file, maxW, quality) {
   return new Promise((resolve, reject) => {
