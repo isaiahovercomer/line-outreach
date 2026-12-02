@@ -18,7 +18,7 @@ function setNav(active) {
   if (!active) { n.hidden = true; document.body.classList.remove('has-nav'); return; }
   n.hidden = false; document.body.classList.add('has-nav');
   n.setAttribute('style', themeVars(themeOf(TEAM.team)));
-  n.innerHTML = `<div class="bn-inner">${TABS.map(t => `<button type="button" data-act="tab" data-k="${t.k}" ${t.k === active ? 'aria-current="page"' : ''}>${ICON[t.icon]}<span>${t.label}</span></button>`).join('')}</div>`;
+  n.innerHTML = `<div class="bn-inner">${TABS.map(t => `<button type="button" data-act="tab" data-k="${t.k}" ${t.k === active ? 'aria-current="page"' : ''}>${ICON[t.icon]}<span>${window.t(({rec: 'records', ses: 'sessionSummary', all: 'overallSummary', pray: 'prayerWall', mem: 'members'})[t.k])}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- 資料小工具 ---------- */
@@ -81,10 +81,10 @@ function renderTeam(keepScroll) {
   const myTitle = (TEAM.members.find(m => m.userId === me.userId) || {}).title || '';
   const body = { rec: renderRec, ses: renderSesSum, all: renderAll, pray: renderPray, mem: renderMembers }[TAB]();
   view(`<div class="team-wrap" style="${themeVars(th)}">
-    <header class="team-top"><a class="back light home-link plat" href="${location.pathname}${DEMO ? '?demo' : ''}" data-act="home" aria-label="回到首頁">‹ <img src="img/logo.svg" alt="" width="12" height="16"> 開展隊記錄彙整代禱平台</a>
+    <header class="team-top"><a class="back light home-link plat" href="${location.pathname}${DEMO ? '?demo' : ''}" data-act="home" aria-label="${window.t('home')}">‹ <img src="img/logo.svg" alt="" width="12" height="16"> ${window.t('app')}</a>
       <div class="tt-row">${teamIcon(t, 'tt-img')}<div><h1>${esc(t.title)}</h1><p>${esc(periodLabel(t.start, t.end))}${t.start || t.end ? '・' : ''}${esc(me.name)}${myTitle ? `（${esc(myTitle)}）` : ''}</p></div></div>
-      <button class="help" type="button" data-act="tour" aria-label="使用教學">?</button></header>
-    ${DEMO ? `<p class="demo-note">預覽模式：目前使用範例資料。</p>` : ''}
+      <button class="help" type="button" data-act="tour" aria-label="${window.t('help')}">?</button></header>
+    ${DEMO ? `<p class="demo-note">${window.t('demo')}</p>` : ''}
     ${body}</div>`, keepScroll);
   PAGE = 'team';
   setNav(TAB);
@@ -116,7 +116,7 @@ const sesColorOf = s => SES_COLORS.find(x => x.k === (s && s.color)) || null;
 let SES_FILTER = '';
 const colorPicker = cur => `<div class="field"><span>分類色調（選填，列表上用顏色區分，也能依分類篩選）</span><div class="scolors" role="radiogroup">
     <button type="button" role="radio" data-scolor="" aria-checked="${!cur}" style="--sc:var(--rule)"><i></i>不分類</button>
-    ${SES_COLORS.map(x => `<button type="button" role="radio" data-scolor="${x.k}" aria-checked="${cur === x.k}" style="--sc:${x.c}"><i></i>${x.name}</button>`).join('')}</div></div>`;
+    ${SES_COLORS.map(x => `<button type="button" role="radio" data-scolor="${x.k}" aria-checked="${cur === x.k}" style="--sc:${x.c}"><i></i>${sessionColorLabel(x)}</button>`).join('')}</div></div>`;
 
 function renderRec() {
   if (SUB) return renderSession(sesById(SUB));
@@ -124,19 +124,19 @@ function renderRec() {
   const used = SES_COLORS.filter(x => all.some(s => s.color === x.k));
   if (SES_FILTER && !used.some(x => x.k === SES_FILTER)) SES_FILTER = '';
   const list = SES_FILTER ? all.filter(s => s.color === SES_FILTER) : all;
-  const filterBar = used.length ? `<div class="chips ses-filter no-shot"><button class="chip ${!SES_FILTER ? 'on' : ''}" type="button" data-act="sesFilter" data-k="">全部 ${all.length}</button>${used.map(x => `<button class="chip cchip ${SES_FILTER === x.k ? 'on' : ''}" type="button" data-act="sesFilter" data-k="${x.k}" style="--sc:${x.c}"><i></i>${x.name} ${all.filter(s => s.color === x.k).length}</button>`).join('')}</div>` : '';
-  const groups = [['進行中、今天', list.filter(s => ['進行中', '今天'].includes(sesState(s)))], ['接下來', list.filter(s => sesState(s) === '即將').reverse()], ['已結束', list.filter(s => sesState(s) === '已結束')]];
-  return `${gospelCard()}<div class="sec-h"><h2>${t('outreachSessions')}</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} 建立時段</button>` : ''}</div>
+  const filterBar = used.length ? `<div class="chips ses-filter no-shot"><button class="chip ${!SES_FILTER ? 'on' : ''}" type="button" data-act="sesFilter" data-k="">${t('all')} ${all.length}</button>${used.map(x => `<button class="chip cchip ${SES_FILTER === x.k ? 'on' : ''}" type="button" data-act="sesFilter" data-k="${x.k}" style="--sc:${x.c}"><i></i>${sessionColorLabel(x)} ${all.filter(s => s.color === x.k).length}</button>`).join('')}</div>` : '';
+  const groups = [[t('ongoingToday'), list.filter(s => ['進行中', '今天'].includes(sesState(s)))], [t('upcoming'), list.filter(s => sesState(s) === '即將').reverse()], [t('ended'), list.filter(s => sesState(s) === '已結束')]];
+  return `${gospelCard()}<div class="sec-h"><h2>${t('outreachSessions')}</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} ${t('newSession')}</button>` : ''}</div>
     ${filterBar}
     ${list.length ? groups.filter(g => g[1].length).map(([h, l]) => `<h3 class="grp-h">${h}</h3><div class="ses-list">${l.map(s => sesCard(s, me)).join('')}</div>`).join('')
-      : `<div class="empty"><p>還沒有開展時段。</p><p class="muted">${TEAM.me.perms.session ? '按右上角「建立時段」，填時間、地點，大家就能加入一起記錄。' : '等負責人或隊友建立開展時段後，就能加入記錄。'}</p></div>`}`;
+      : `<div class="empty"><p>${t('noSessions')}</p><p class="muted">${t(TEAM.me.perms.session ? 'emptySessionsOwner' : 'emptySessionsMember')}</p></div>`}`;
 }
 function sesCard(s, me) {
   const d = parseYmd(s.date), st = sesState(s), joined = !!partOf(s, me), mine = cardsIn(s.id, me).length, sc = sesColorOf(s);
   return `<button class="ses-card ${sc ? 'colored' : ''}" type="button" data-act="openSes" data-id="${esc(s.id)}" ${sc ? `style="--sc:${sc.c}"` : ''}>
-    <span class="date"><b>${d ? d.getDate() : ''}</b><small>${d ? `${d.getMonth() + 1}月・${WD[d.getDay()]}` : ''}</small></span>
+    <span class="date"><b>${d ? d.getDate() : ''}</b><small>${d ? LANG === 'en' ? d.toLocaleDateString('en', {month:'short', weekday:'short'}) : `${d.getMonth() + 1}月・${WD[d.getDay()]}` : ''}</small></span>
     <span class="info"><b>${esc(sesName(s))}</b><small>${esc([timeRange(s), s.title ? s.place : ''].filter(Boolean).join('・'))}</small>
-      <span class="chips-row">${sc ? `<span class="state cat">${sc.name}</span>` : ''}<span class="state s-${{ 進行中: 'on', 今天: 'on', 即將: 'soon', 已結束: 'end' }[st] || 'end'}">${st}</span><span class="state">${s.parts.length} 人參加</span>${joined ? `<span class="state mine">已加入${mine ? `・名單 ${mine}` : ''}</span>` : ''}</span></span>
+      <span class="chips-row">${sc ? `<span class="state cat">${sessionColorLabel(sc)}</span>` : ''}<span class="state s-${{ 進行中: 'on', 今天: 'on', 即將: 'soon', 已結束: 'end' }[st] || 'end'}">${sessionStateLabel(st)}</span><span class="state">${t('participants', {count: s.parts.length})}</span>${joined ? `<span class="state mine">${t('joined')}${mine ? `・${t('contactCount', {count: mine})}` : ''}</span>` : ''}</span></span>
     <span class="go" aria-hidden="true">›</span></button>`;
 }
 
@@ -309,9 +309,9 @@ function renderSession(s) {
     ${s.note ? `<p class="ses-note">${esc(s.note)}</p>` : ''}
     <p class="ses-people"><span>建立：${esc(s.creator)}</span><span>參加（${s.parts.length}）：${s.parts.map(p => esc(p.name)).join('、') || '—'}</span></p>
     <div class="act-row no-shot">
-      <button class="btn plain small" type="button" data-act="sendSes" data-id="${esc(s.id)}">${ICON.send} 邀請隊友加入</button>
-      <button class="btn plain small" type="button" data-act="toSum" data-id="${esc(s.id)}">時段彙整 ›</button>
-      ${editable ? `<button class="btn plain small" type="button" data-act="editSes" data-id="${esc(s.id)}">修改</button><button class="btn cancel small" type="button" data-act="delSes" data-id="${esc(s.id)}">刪除時段</button>` : ''}
+      <button class="btn plain small" type="button" data-act="sendSes" data-id="${esc(s.id)}">${ICON.send} ${t('inviteTeammates')}</button>
+      <button class="btn plain small" type="button" data-act="toSum" data-id="${esc(s.id)}">${t('sessionSummary')} ›</button>
+      ${editable ? `<button class="btn plain small" type="button" data-act="editSes" data-id="${esc(s.id)}">${t('edit')}</button><button class="btn cancel small" type="button" data-act="delSes" data-id="${esc(s.id)}">${t('deleteSession')}</button>` : ''}
     </div></section>`;
   if (!part) return `${subbar('開展紀錄', '', 'backRec')}${head}
     <div class="join-box"><p>你還沒加入這個時段。加入後就能記錄計數和有效名單。</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">加入這個時段</button></div>`;
@@ -319,26 +319,26 @@ function renderSession(s) {
   const editing = Object.entries(EDIT).filter(([k, d]) => k.startsWith('new') && d.sessionId === s.id);
   return `${subbar('開展紀錄', '', 'backRec')}${head}${gospelCard(true)}
     <section class="panel" id="my-rec">
-      <div class="sec-h"><h2>我的計數</h2>${tools(`rec:${s.id}`, 'my-rec', `${sesName(s)}-${TEAM.me.name}`)}</div>
+      <div class="sec-h"><h2>${t('myCounts')}</h2>${tools(`rec:${s.id}`, 'my-rec', `${sesName(s)}-${TEAM.me.name}`)}</div>
       <p class="shot-only shot-cap">${esc(TEAM.me.name)}・${esc(sesLabel(s))}</p>
       <div class="counters" id="counters">${s.items.map(k => counterHtml(s, part, k, editable)).join('')}</div>
       ${editable && missing.length ? `<div class="add-items no-shot"><span>加回項目：</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${x.label}</button>`).join('')}</div>` : ''}
-      <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || '數字會自動儲存'}</p>
-      <div class="sec-h cards-h"><h2>有效名單記名卡片<span class="n">${mine.length}</span></h2></div>
+      <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || t('autoSaveCounts')}</p>
+      <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2></div>
       <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
         ${!mine.length && !editing.length ? '<p class="muted empty-cards">還沒有記名卡片。遇到願意留資料的人，按下面的按鈕記下來。</p>' : ''}</div>
-      <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} 新增記名卡片</button>
+      <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} ${t('newCard')}</button>
     </section>
     <p class="leave"><a href="#" data-act="leaveSes" data-id="${esc(s.id)}">退出這個時段</a></p>`;
 }
 function counterHtml(s, part, k, editable) {
   const x = ITEM[k], v = countOf(s, part, k), cards = k === 'valid' ? cardsIn(s.id, part.userId).length : 0;
   return `<div class="counter" data-k="${k}">
-    <div class="c-top"><span>${x.label}</span>${editable ? `<button class="c-x no-shot" type="button" data-act="rmItem" data-k="${k}" aria-label="移除${x.label}">×</button>` : ''}</div>
-    <div class="c-row"><button class="c-btn no-shot" type="button" data-act="dec" data-k="${k}" aria-label="${x.label}減一">${ICON.minus}</button>
-      <input class="c-num" inputmode="numeric" pattern="[0-9]*" data-cnt="${k}" value="${v}" aria-label="${x.label}">
-      <button class="c-btn plus no-shot" type="button" data-act="inc" data-k="${k}" aria-label="${x.label}加一">${ICON.plus}</button></div>
-    <small>${k === 'valid' ? `已記名 ${cards} 張` : x.unit}</small></div>`;
+    <div class="c-top"><span>${t(`count_${k}`)}</span>${editable ? `<button class="c-x no-shot" type="button" data-act="rmItem" data-k="${k}" aria-label="${t('removeCount', {item: t(`count_${k}`)})}">×</button>` : ''}</div>
+    <div class="c-row"><button class="c-btn no-shot" type="button" data-act="dec" data-k="${k}" aria-label="${t('decreaseCount', {item: t(`count_${k}`)})}">${ICON.minus}</button>
+      <input class="c-num" inputmode="numeric" pattern="[0-9]*" data-cnt="${k}" value="${v}" aria-label="${t(`count_${k}`)}">
+      <button class="c-btn plus no-shot" type="button" data-act="inc" data-k="${k}" aria-label="${t('increaseCount', {item: t(`count_${k}`)})}">${ICON.plus}</button></div>
+    <small>${k === 'valid' ? t('recordedCards', {count: cards}) : t(x.unit === '戶' ? 'householdsUnit' : x.unit === '張' ? 'copiesUnit' : 'peopleUnit')}</small></div>`;
 }
 
 /* ---------- 計數自動儲存 ---------- */
@@ -389,21 +389,21 @@ function cardHtml(c, opt = {}) {
 }
 function cardEditHtml(key, d) {
   const isNew = key.startsWith('new');
-  const sel = (f, list, label) => `<label class="field"><span>${label}</span><select class="inp" data-f="${f}"><option value="">—</option>${list.map(o => { const v = o.v || o, l = o.label || o; return `<option value="${esc(v)}" ${d[f] === v ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select></label>`;
+  const sel = (f, list, label) => `<label class="field"><span>${label}</span><select class="inp" data-f="${f}"><option value="">—</option>${list.map(o => { const v = o.v || o, l = o.label || o; return `<option value="${esc(v)}" ${d[f] === v ? 'selected' : ''}>${esc(choiceLabel(l))}</option>`; }).join('')}</select></label>`;
   return `<article class="pcard editing" id="card-${esc(key)}" data-key="${esc(key)}">
-    <p class="pc-edit-h">${isNew ? '新的記名卡片' : '編輯記名卡片'}<small>每一欄都可以不填</small></p>
-    <label class="field"><span>姓名</span><input data-f="name" maxlength="30" value="${esc(d.name)}"></label>
-    <div class="row2">${sel('gender', GENDERS, '身分')}${sel('age', AGES, '年齡段')}</div>
-    <div class="row2"><label class="field"><span>手機</span><input data-f="phone" type="tel" inputmode="tel" maxlength="30" value="${esc(d.phone)}"></label>
+    <p class="pc-edit-h">${t(isNew ? 'newContact' : 'editContact')}<small>${t('allOptional')}</small></p>
+    <label class="field"><span>${t('name')}</span><input data-f="name" maxlength="30" value="${esc(d.name)}"></label>
+    <div class="row2">${sel('gender', GENDERS, t('gender'))}${sel('age', AGES, t('age'))}</div>
+    <div class="row2"><label class="field"><span>${t('phone')}</span><input data-f="phone" type="tel" inputmode="tel" maxlength="30" value="${esc(d.phone)}"></label>
       <label class="field"><span>LINE ID</span><input data-f="lineId" maxlength="40" autocapitalize="off" value="${esc(d.lineId)}"></label></div>
-    <label class="field"><span>地址</span><input data-f="address" maxlength="120" value="${esc(d.address)}"></label>
-    ${sel('open', OPENS, '敞開程度')}
-    <div class="field"><span>照片</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="移除照片">×</button></div>`).join('')}
-      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="上傳照片">${ICON.image}<span>上傳</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}"></p></div>
-    <div class="field"><span>目前狀態（可複選，勾選後會出現在代禱牆）</span><div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!d[f.k]}" data-act="flagDraft" data-key="${esc(key)}" data-k="${f.k}">${f.label}</button>`).join('')}</div></div>
-    <div class="pc-flags"><button class="flag star" type="button" aria-pressed="${!!d.urgent}" data-act="flagDraft" data-key="${esc(key)}" data-k="urgent">${ICON.star}<span>迫切代禱（名字在代禱牆上會特別顯眼）</span></button></div>
-    <label class="field"><span>備註（選填）</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>
-    <div class="btn-row"><button class="btn plain" type="button" data-act="cancelCard" data-key="${esc(key)}">取消</button><button class="btn send" type="button" data-act="saveCard" data-key="${esc(key)}">儲存</button></div>
+    <label class="field"><span>${t('address')}</span><input data-f="address" maxlength="120" value="${esc(d.address)}"></label>
+    ${sel('open', OPENS, t('openness'))}
+    <div class="field"><span>${t('photos')}</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="${t('removePhoto')}">×</button></div>`).join('')}
+      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="${t('uploadPhoto')}">${ICON.image}<span>${t('upload')}</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}"></p></div>
+    <div class="field"><span>${t('contactStatus')}</span><div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!d[f.k]}" data-act="flagDraft" data-key="${esc(key)}" data-k="${f.k}">${choiceLabel(f.label)}</button>`).join('')}</div></div>
+    <div class="pc-flags"><button class="flag star" type="button" aria-pressed="${!!d.urgent}" data-act="flagDraft" data-key="${esc(key)}" data-k="urgent">${ICON.star}<span>${t('urgentHelp')}</span></button></div>
+    <label class="field"><span>${t('noteOptional')}</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>
+    <div class="btn-row"><button class="btn plain" type="button" data-act="cancelCard" data-key="${esc(key)}">${t('cancel')}</button><button class="btn send" type="button" data-act="saveCard" data-key="${esc(key)}">${t('save')}</button></div>
   </article>`;
 }
 /** 把輸入框的內容收回草稿（重畫畫面前呼叫，才不會弄丟正在打的字） */

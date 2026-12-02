@@ -33,6 +33,37 @@ with sync_playwright() as p:
         heading = page.locator('.team-top .plat').inner_text()
         assert not re.search(r'[\u3400-\u9fff]', heading), f'Untranslated section heading: {heading!r}'
         assert not page.evaluate('document.documentElement.scrollWidth > innerWidth')
+        if page.locator('.tour-skip').is_visible():
+            page.locator('.tour-skip').click()
+        page.locator('.ses-card').first.click(timeout=5000)
+        page.wait_for_selector('#ses-head')
+        # Navigation and session UI contain only application copy, not user records.
+        for selector in ('#bnav', '#ses-head .act-row', '#my-rec .sec-h', '#new-card', '#counters', '#cnt-state'):
+            for element in page.locator(selector).all():
+                text = element.inner_text()
+                assert not re.search(r'[\u3400-\u9fff]', text), f'Untranslated {selector}: {text!r}'
+        page.locator('#new-card').click()
+        editor = page.locator('.pcard.editing').last
+        assert editor.count(), 'Contact editor did not open'
+        editor_text = editor.inner_text()
+        assert not re.search(r'[\u3400-\u9fff]', editor_text), f'Untranslated contact editor: {editor_text!r}'
+        assert not page.evaluate('document.documentElement.scrollWidth > innerWidth')
+        page.locator('[data-act=cancelCard]').last.click()
+        page.locator('#bnav [data-k=ses]').click()
+        page.wait_for_selector('#sum-ses')
+        for selector in ('#sum-ses h3', '#sum-ses .tile small', '#sum-ses th', '.ses-pick > span'):
+            for element in page.locator(selector).all():
+                text = element.inner_text()
+                assert not re.search(r'[\u3400-\u9fff]', text), f'Untranslated {selector}: {text!r}'
+        page.locator('#bnav [data-k=pray]').click()
+        prayer_tip = page.locator('.pray-tip').inner_text()
+        assert not re.search(r'[\u3400-\u9fff]', prayer_tip), f'Untranslated prayer wall help: {prayer_tip!r}'
+        page.locator('#bnav [data-k=rec]').click()
+        if page.locator('#new-ses').count() == 0:
+            page.locator('[data-act=backRec]').first.click()
+        page.locator('#new-ses').click()
+        form_text = page.locator('#ses-form').inner_text()
+        assert not re.search(r'[\u3400-\u9fff]', form_text), f'Untranslated session form: {form_text!r}'
         assert not errors, errors
         page.close()
     browser.close()

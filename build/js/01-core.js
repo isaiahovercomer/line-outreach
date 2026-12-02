@@ -32,7 +32,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseYmd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
-const dayLabel = s => { const d = parseYmd(s); return d ? `${md(d)}（${WD[d.getDay()]}）` : ''; };
+const dayLabel = s => { const d = parseYmd(s); return d ? LANG === 'en' ? `${md(d)} (${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]})` : `${md(d)}（${WD[d.getDay()]}）` : ''; };
 const periodLabel = (a, b) => a || b ? `${a ? dayLabel(a) : ''}～${b ? dayLabel(b) : ''}` : '';
 const timeRange = s => s.start || s.end ? `${s.start || ''}${s.end ? '–' + s.end : ''}` : '';
 /** 時段的標題：「11/20（四）14:00–16:00・一中街」 */
@@ -100,7 +100,7 @@ function confirmBox({ title, text = '', ok = '確定', danger = true }) {
     box.className = 'modal';
     box.innerHTML = `<div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="mb-t">
       <h2 id="mb-t">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
-      <div class="modal-btns"><button type="button" class="btn plain" data-r="0">取消</button><button type="button" class="btn ${danger ? 'danger-fill' : 'send'}" data-r="1">${esc(ok)}</button></div></div>`;
+      <div class="modal-btns"><button type="button" class="btn plain" data-r="0">${t('cancel')}</button><button type="button" class="btn ${danger ? 'danger-fill' : 'send'}" data-r="1">${esc(ok)}</button></div></div>`;
     document.body.append(box);
     requestAnimationFrame(() => box.classList.add('on'));
     const done = v => { box.remove(); removeEventListener('keydown', key, true); res(v); };
@@ -114,8 +114,8 @@ function confirmBox({ title, text = '', ok = '確定', danger = true }) {
 /* ================= 一鍵複製、一鍵存成圖片 =================
    每個頁面、卡片的右上角都有一組按鈕：tools('複製的種類:參數', '要截圖的元素 id', '檔名') */
 const tools = (copyKey, shotId, name, extra = '') => `<div class="tools no-shot">
-  ${extra}<button type="button" class="tool" data-act="copy" data-k="${esc(copyKey)}" aria-label="複製文字">${ICON.copy}<span>複製</span></button>
-  <button type="button" class="tool" data-act="shot" data-id="${esc(shotId)}" data-name="${esc(name)}" aria-label="存成圖片">${ICON.image}<span>存圖</span></button></div>`;
+  ${extra}<button type="button" class="tool" data-act="copy" data-k="${esc(copyKey)}" aria-label="${t('copyText')}">${ICON.copy}<span>${t('copy')}</span></button>
+  <button type="button" class="tool" data-act="shot" data-id="${esc(shotId)}" data-name="${esc(name)}" aria-label="${t('saveImageLabel')}">${ICON.image}<span>${t('saveImage')}</span></button></div>`;
 function copyText(text, done = '已複製，可以貼到 LINE') {
   const fallback = () => {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';

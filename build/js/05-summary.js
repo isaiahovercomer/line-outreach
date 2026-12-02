@@ -2,20 +2,20 @@
 const OPEN_ROWS = new Set();
 let LIST_FILTER = 'all';
 function listTable(cards, id, opt = {}) {
-  if (!cards.length) return '<p class="muted empty-cards">還沒有有效名單。</p>';
-  return `<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>姓名</th><th>身分</th><th>年齡段</th><th>敞開</th><th>開展者</th></tr></thead><tbody>
+  if (!cards.length) return `<p class="muted empty-cards">${t('noContacts')}</p>`;
+  return `<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>${t('nameColumn')}</th><th>${t('genderColumn')}</th><th>${t('ageColumn')}</th><th>${t('openColumn')}</th><th>${t('outreachWorker')}</th></tr></thead><tbody>
     ${cards.map((c, i) => `<tr class="row ${c.urgent ? 'urgent' : ''}" data-act="toggleRow" data-id="${esc(c.id)}" aria-expanded="${OPEN_ROWS.has(c.id)}" tabindex="0">
       <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${f.short}</i>`).join('')}</td>
       <td>${esc(c.gender) || '—'}</td><td>${esc(c.age) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
       ${OPEN_ROWS.has(c.id) ? `<tr class="detail"><td colspan="6">${cardHtml(c, { showSes: opt.showSes })}</td></tr>` : ''}`).join('')}
-  </tbody></table></div><p class="tbl-hint no-shot">點一列可以展開完整的記名卡片。</p>`;
+  </tbody></table></div><p class="tbl-hint no-shot">${t('openContactHint')}</p>`;
 }
 /** 計數表：每一列一個人（或一個時段），最後一列合計 */
 function countTable(rows, items, firstCol) {
   const tot = items.map(k => rows.reduce((n, r) => n + (r.v[k] || 0), 0));
-  return `<div class="tbl-wrap"><table class="tbl num-tbl"><thead><tr><th>${firstCol}</th>${items.map(k => `<th>${ITEM[k].short}</th>`).join('')}</tr></thead><tbody>
+  return `<div class="tbl-wrap"><table class="tbl num-tbl"><thead><tr><th>${firstCol}</th>${items.map(k => `<th>${LANG === 'en' ? t(`count_${k}`) : ITEM[k].short}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => `<tr><td class="nm">${r.label}</td>${items.map(k => `<td>${r.v[k] == null ? '<span class="muted">–</span>' : r.v[k]}</td>`).join('')}</tr>`).join('')}
-    </tbody><tfoot><tr><td>合計</td>${tot.map(n => `<td>${n}</td>`).join('')}</tr></tfoot></table></div>`;
+    </tbody><tfoot><tr><td>${t('total')}</td>${tot.map(n => `<td>${n}</td>`).join('')}</tr></tfoot></table></div>`;
 }
 
 /* ================= 時段彙整 ================= */
@@ -25,13 +25,13 @@ function renderSesSum() {
   const s = sesById(SUB) || list.find(x => sesState(x) !== '即將') || list[0];
   SUB = s.id;
   const cards = sortCards(cardsIn(s.id));
-  return `<label class="field ses-pick"><span>選擇開展時段</span><select class="inp" id="sum-pick">${list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(dayLabel(x.date))} ${esc(sesName(x))}（${sesState(x)}）</option>`).join('')}</select></label>
+  return `<label class="field ses-pick"><span>${t('chooseSession')}</span><select class="inp" id="sum-pick">${list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(dayLabel(x.date))} ${esc(sesName(x))}（${sesState(x)}）</option>`).join('')}</select></label>
     <section class="panel sum" id="sum-ses">
       <div class="sec-h stack"><div><h2>${esc(sesName(s))}</h2><p class="muted small">${esc(sesLabel(s))}・${s.parts.length} 人參加</p></div>${tools(`sum:${s.id}`, 'sum-ses', `${sesName(s)}-時段彙整`, `<button type="button" class="tool" data-act="sendSum" data-id="${esc(s.id)}" aria-label="發到 LINE">${ICON.send}<span>LINE</span></button>`)}</div>
-      <div class="tiles">${s.items.map(k => `<div class="tile"><b>${sesTotal(s, k)}</b><small>${ITEM[k].label}</small></div>`).join('')}</div>
-      <h3 class="tbl-h">計數彙整</h3>
-      ${s.parts.length ? countTable(s.parts.map(p => ({ label: esc(p.name), v: Object.fromEntries(s.items.map(k => [k, countOf(s, p, k)])) })), s.items, '開展者') : '<p class="muted">還沒有人加入。</p>'}
-      <h3 class="tbl-h">名單彙整<span class="n">${cards.length}</span></h3>
+      <div class="tiles">${s.items.map(k => `<div class="tile"><b>${sesTotal(s, k)}</b><small>${t(`count_${k}`)}</small></div>`).join('')}</div>
+      <h3 class="tbl-h">${t('countsSummary')}</h3>
+      ${s.parts.length ? countTable(s.parts.map(p => ({ label: esc(p.name), v: Object.fromEntries(s.items.map(k => [k, countOf(s, p, k)])) })), s.items, t('outreachWorker')) : `<p class="muted">${t('noParticipants')}</p>`}
+      <h3 class="tbl-h">${t('contactsSummary')}<span class="n">${cards.length}</span></h3>
       ${listTable(cards, 'tbl-ses')}
     </section>`;
 }
@@ -55,7 +55,7 @@ function renderAll() {
   const t = TEAM.team;
   return `<section class="panel sum" id="sum-all">
       <div class="sec-h stack"><div><h2>累積到目前</h2><p class="muted small">${esc(periodLabel(t.start, t.end))}${t.start || t.end ? '・' : ''}${ss.length} 個時段・${Object.values(people).reduce((n, r) => n + r.n, 0)} 人次</p></div>${tools('all', 'sum-all', `${t.title}-累積彙整`)}</div>
-      <div class="tiles">${used.map(k => `<div class="tile"><b>${tot(k)}</b><small>${ITEM[k].label}</small></div>`).join('') || '<p class="muted">還沒有紀錄。</p>'}</div>
+      <div class="tiles">${used.map(k => `<div class="tile"><b>${tot(k)}</b><small>${window.t(`count_${k}`)}</small></div>`).join('') || '<p class="muted">還沒有紀錄。</p>'}</div>
       ${ss.length ? `<h3 class="tbl-h">各時段計數</h3>${countTable(ss.map(s => ({ label: `${esc(dayLabel(s.date))}<small>${esc(sesName(s))}</small>`, v: Object.fromEntries(used.map(k => [k, s.items.includes(k) ? sesTotal(s, k) : null])) })), used, '時段')}
       <h3 class="tbl-h">各隊員計數</h3>${countTable(Object.values(people).map(r => ({ label: `${r.label}<small>${r.n} 次</small>`, v: r.v })), used, '隊員')}` : ''}
     </section>
@@ -72,12 +72,12 @@ function prayNames(k) { return sortCards(TEAM.cards.filter(c => c[k])).sort((a, 
 function renderPray() {
   const urgent = TEAM.cards.filter(c => c.urgent);
   return `<section class="pray-wall" id="pray-wall">
-    <div class="sec-h"><div><h2>代禱牆</h2><p class="muted small">${esc(TEAM.team.title)}</p></div>${tools('pray', 'pray-wall', `${TEAM.team.title}-代禱牆`)}</div>
-    ${urgent.length ? `<p class="urgent-sum">${ICON.star} 迫切代禱 ${urgent.length} 人：${urgent.map(c => esc(c.name || '（未填姓名）')).join('、')}</p>` : ''}
+    <div class="sec-h"><div><h2>${t('prayerWall')}</h2><p class="muted small">${esc(TEAM.team.title)}</p></div>${tools('pray', 'pray-wall', `${TEAM.team.title}-代禱牆`)}</div>
+    ${urgent.length ? `<p class="urgent-sum">${ICON.star} ${t('urgentCount', {count: urgent.length})}${urgent.map(c => esc(c.name || t('unnamed'))).join('、')}</p>` : ''}
     <div class="blocks">${FLAGS.map(f => { const l = prayNames(f.k); return `<div class="pblock" id="pb-${f.k}" style="--fc:${f.color}">
-      <div class="pb-h"><span class="pb-ch">${f.short}</span><b>${f.label.slice(2, -1)}</b><span class="n">${l.length}</span>${tools(`pray:${f.k}`, `pb-${f.k}`, `代禱牆-${f.label}`)}</div>
-      <div class="pb-names">${l.map(c => `<span class="pn ${c.urgent ? 'hot' : ''}" data-act="prayCard" data-id="${esc(c.id)}">${c.urgent ? ICON.star : ''}${esc(c.name || '（未填姓名）')}<small>（${esc(c.owner)}）</small></span>`).join('') || '<span class="muted small">還沒有人</span>'}</div></div>`; }).join('')}</div>
-    <p class="muted small no-shot pray-tip">在記名卡片上勾選「福、家、排、區」，名字就會出現在相應的區塊；勾「迫切代禱」的名字會特別顯眼。點名字可以看記名卡片。</p>
+      <div class="pb-h"><span class="pb-ch">${flagShort(f)}</span><b>${flagLong(f)}</b><span class="n">${l.length}</span>${tools(`pray:${f.k}`, `pb-${f.k}`, `代禱牆-${f.label}`)}</div>
+      <div class="pb-names">${l.map(c => `<span class="pn ${c.urgent ? 'hot' : ''}" data-act="prayCard" data-id="${esc(c.id)}">${c.urgent ? ICON.star : ''}${esc(c.name || t('unnamed'))}<small>（${esc(c.owner)}）</small></span>`).join('') || `<span class="muted small">${t('noPeople')}</span>`}</div></div>`; }).join('')}</div>
+    <p class="muted small no-shot pray-tip">${t('prayerTip')}</p>
   </section>`;
 }
 
