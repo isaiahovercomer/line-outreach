@@ -374,3 +374,33 @@
   #app { padding-bottom: 20px !important; }
   .app-ver { max-width: 480px; margin: 0 auto; text-align: center; font-size: 12px; color: var(--ink-2); opacity: .8; padding: 4px 16px calc(40px + env(safe-area-inset-bottom)); }
   body.has-nav .app-ver { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+  /* 共用介面尺度：保留原有福音綠與紙張色。 */
+  :root {
+    --color-primary: var(--line);
+    --color-secondary: var(--marigold);
+    --color-danger: var(--stamp);
+    --color-neutral: var(--ink-2);
+    --radius-control: 10px;
+    --radius-panel: 18px;
+    --shadow-panel: var(--shadow);
+    --space-1: 4px; --space-2: 8px; --space-3: 12px;
+    --space-4: 16px; --space-5: 24px;
+    --text-small: 14px; --text-body: 16px; --text-heading: 24px;
+  }
+  button, .btn, .link-btn { min-height: 44px; }
+  button:not(:disabled), .btn:not(:disabled) { cursor: pointer; }
+  button:disabled, .btn:disabled { cursor: not-allowed; }
+  @media (hover: hover) {
+    .btn.send:not(:disabled):hover { background: var(--line-dark); }
+    .btn.plain:not(:disabled):hover { border-color: var(--line); }
+  }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  :focus-visible { outline: 3px solid var(--line); outline-offset: 3px; }
+  .field input:focus-visible, .field textarea:focus-visible, .q-row input:focus-visible,
+  .q-opts:focus-visible, .inp:focus-visible { outline: 3px solid var(--line); outline-offset: 3px; }
+  header.top :focus-visible, .bottom-nav :focus-visible { outline-color: #fff; }
+  input, textarea, select { max-width: 100%; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  }
