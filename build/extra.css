@@ -374,3 +374,45 @@
   #app { padding-bottom: 20px !important; }
   .app-ver { max-width: 480px; margin: 0 auto; text-align: center; font-size: 12px; color: var(--ink-2); opacity: .8; padding: 4px 16px calc(40px + env(safe-area-inset-bottom)); }
   body.has-nav .app-ver { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+  /* 共用介面尺度：保留原有福音綠與紙張色。 */
+  :root {
+    --color-primary: var(--line);
+    --color-secondary: var(--marigold);
+    --color-danger: var(--stamp);
+    --color-neutral: var(--ink-2);
+    --radius-control: 10px;
+    --radius-panel: 18px;
+    --shadow-panel: var(--shadow);
+    --space-1: 4px; --space-2: 8px; --space-3: 12px;
+    --space-4: 16px; --space-5: 24px;
+    --text-small: 14px; --text-body: 16px; --text-heading: 24px;
+  }
+  button, .btn, .link-btn { min-height: 44px; }
+  button:not(:disabled), .btn:not(:disabled) { cursor: pointer; }
+  button:disabled, .btn:disabled { cursor: not-allowed; }
+  @media (hover: hover) {
+    .btn.send:not(:disabled):hover { background: var(--line-dark); }
+    .btn.plain:not(:disabled):hover { border-color: var(--line); }
+  }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  :focus-visible { outline: 3px solid var(--line); outline-offset: 3px; }
+  .field input:focus-visible, .field textarea:focus-visible, .q-row input:focus-visible,
+  .q-opts:focus-visible, .inp:focus-visible { outline: 3px solid var(--line); outline-offset: 3px; }
+  header.top :focus-visible, .bottom-nav :focus-visible { outline-color: #fff; }
+  input, textarea, select { max-width: 100%; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  }
+
+.language-switch{position:fixed;z-index:1001;top:max(8px,env(safe-area-inset-top));right:8px;min-width:60px;min-height:44px;padding:8px 10px;border:1px solid #b8c9bf;border-radius:8px;background:#fff;color:#22483a;font:inherit;font-weight:700;cursor:pointer}.language-switch:focus-visible{outline:3px solid #2c6e5a;outline-offset:2px}header.top{padding-right:76px}
+/* Allow translated action labels to wrap on narrow screens. */
+.sec-h { flex-wrap: wrap; }
+.sec-h .tools { flex-wrap: wrap; max-width: 100%; }
+/* Keep both header actions visible beside the persistent language switch. */
+.team-top .help { right: 86px; min-width: 44px; min-height: 44px; top: calc(8px + env(safe-area-inset-top)); }
+.team-top { padding-right: 138px; }
+header.top { padding-right: 86px; }
+header.top .help { min-width: 44px; min-height: 44px; }
+.subbar { padding-right: 80px; }
+@media (max-width: 480px) { .team-top { padding-right: 16px; padding-top: calc(60px + env(safe-area-inset-top)); } .team-top .plat { max-width: calc(100% - 130px); position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
