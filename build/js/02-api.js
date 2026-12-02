@@ -169,7 +169,7 @@ async function api(action, data = {}) {
       liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入');
     }
     if (j.error === 'TOKEN_EXPIRED') { await LIFF_READY; liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入'); }
-    throw new Error(j.error);
+    throw new Error(translateMessage(j.error));
   }
   afterWrite(action);
   return j;

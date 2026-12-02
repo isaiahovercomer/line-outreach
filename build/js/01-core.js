@@ -11,8 +11,9 @@ const DEMO_MODE = PARAMS.get('demo') || '';
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let NAV = 0; // 每換一次畫面加 1；背景抓到新資料時，只在使用者還停在同一個畫面才重畫
+let LANG_REFRESH = null;
 let PAGE = ''; // 目前停在哪一種畫面（'team' = 開展隊頁），背景資料回來時用來判斷要不要重畫
-const view = (html, keepScroll) => { NAV++; PAGE = ''; const y = scrollY; $app.innerHTML = html; applyI18n($app); window.scrollTo(0, keepScroll ? y : 0); };
+const view = (html, keepScroll) => { NAV++; PAGE = ''; LANG_REFRESH = null; const y = scrollY; $app.innerHTML = html; applyI18n($app); window.scrollTo(0, keepScroll ? y : 0); };
 const $ = id => document.getElementById(id);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
@@ -22,7 +23,7 @@ const isHttps = u => /^https:\/\//.test(u || '');
 let toastTimer;
 function toast(msg) {
   const t = $('toast');
-  t.textContent = msg; t.classList.add('show');
+  t.textContent = translateMessage(msg); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
@@ -99,8 +100,8 @@ function confirmBox({ title, text = '', ok = '確定', danger = true }) {
     const box = document.createElement('div');
     box.className = 'modal';
     box.innerHTML = `<div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="mb-t">
-      <h2 id="mb-t">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
-      <div class="modal-btns"><button type="button" class="btn plain" data-r="0">${t('cancel')}</button><button type="button" class="btn ${danger ? 'danger-fill' : 'send'}" data-r="1">${esc(ok)}</button></div></div>`;
+      <h2 id="mb-t">${esc(translateMessage(title))}</h2>${text ? `<p>${esc(translateMessage(text))}</p>` : ''}
+      <div class="modal-btns"><button type="button" class="btn plain" data-r="0">${t('cancel')}</button><button type="button" class="btn ${danger ? 'danger-fill' : 'send'}" data-r="1">${esc(translateMessage(ok))}</button></div></div>`;
     document.body.append(box);
     requestAnimationFrame(() => box.classList.add('on'));
     const done = v => { box.remove(); removeEventListener('keydown', key, true); res(v); };
@@ -166,11 +167,11 @@ async function saveBlob(blob, filename) {
     $$('.save-sheet').forEach(x => x.remove());
     const canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
     const box = document.createElement('div');
-    box.className = 'save-sheet'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '存成圖片');
-    box.innerHTML = `<div class="ss-panel"><p class="ss-tip"><b>長按下面的圖片</b>，選「儲存圖片」或「加入照片」，就會存到手機相簿；也可以直接分享到 LINE。</p>
+    box.className = 'save-sheet'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', window.t('saveImageLabel'));
+    box.innerHTML = `<div class="ss-panel"><p class="ss-tip">${window.t('imageSaveTip')}</p>
       <img class="ss-img" alt="${esc(filename)}" src="${r.result}">
-      <div class="ss-btns">${canShare ? '<button type="button" class="btn send small" id="ss-share">分享／儲存</button>' : ''}
-        <a class="btn plain small" href="${r.result}" download="${esc(filename)}">下載</a><button type="button" class="btn plain small" id="ss-close">關閉</button></div></div>`;
+      <div class="ss-btns">${canShare ? `<button type="button" class="btn send small" id="ss-share">${window.t('shareSave')}</button>` : ''}
+        <a class="btn plain small" href="${r.result}" download="${esc(filename)}">${window.t('download')}</a><button type="button" class="btn plain small" id="ss-close">${window.t('close')}</button></div></div>`;
     document.body.append(box);
     const close = () => box.remove();
     box.addEventListener('click', e => { if (e.target === box) close(); });

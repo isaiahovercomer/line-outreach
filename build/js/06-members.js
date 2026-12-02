@@ -12,7 +12,7 @@ function renderMembers() {
       <h2>${window.t('inviteMembers')}</h2>
       ${t.code && t.open ? `<p class="muted small">${window.t('inviteHelp')}</p>
         <div class="invite-link"><code>${esc(liffUrl(`join=${t.code}`))}</code></div>
-        <div class="btn-row"><button class="btn send" type="button" data-act="sendInvite">${ICON.send} 發到 LINE</button><button class="btn plain" type="button" data-act="copyInvite">${ICON.copy} 複製連結</button></div>
+        <div class="btn-row"><button class="btn send" type="button" data-act="sendInvite">${ICON.send} ${window.t('sendLine')}</button><button class="btn plain" type="button" data-act="copyInvite">${ICON.copy} ${window.t('copyLink')}</button></div>
         ${can ? `<p class="small"><a href="#" data-act="resetInvite">${window.t('resetLink')}</a>${window.t('oldLinkInvalid')}</p>` : ''}`
       : `<p class="muted">${window.t(t.open ? 'noInviteAccess' : 'closedInvites')}${can ? window.t('enableInvites') : ''}</p>`}
     </section>
@@ -29,7 +29,7 @@ function memberEditor(m) {
   const owner = m.perms.owner;
   return `<div class="member-edit no-shot" id="mem-edit">
     <label class="field"><span>${window.t('role')}</span><input id="me-title" maxlength="12" value="${esc(m.title)}"></label>
-    <div class="chips">${TITLE_CHIPS.map(x => `<button class="chip" type="button" data-act="titleChip" data-v="${x}">${x}</button>`).join('')}</div>
+    <div class="chips">${TITLE_CHIPS.map(x => `<button class="chip" type="button" data-act="titleChip" data-v="${x}">${choiceLabel(x)}</button>`).join('')}</div>
     ${owner ? `<p class="muted small">${t('ownerAllPermissions')}</p>` : `<div class="perm-presets"><span>${window.t('quickApply')}</span><button class="chip" type="button" data-act="permPreset" data-v="admin">${window.t('manager')}</button><button class="chip" type="button" data-act="permPreset" data-v="member">${window.t('regularMember')}</button></div>
     <div class="checks">${PERMS.map(p => `<label class="check"><input type="checkbox" data-perm="${p.k}" ${m.perms[p.k] ? 'checked' : ''}><span>${permissionText(p, 'label')}<small>${permissionText(p, 'help')}</small></span></label>`).join('')}</div>`}
     <div class="btn-row"><button class="btn plain" type="button" data-act="memCancel">${t('cancel')}</button><button class="btn send" type="button" data-act="memSave" data-id="${esc(m.userId)}">${t('save')}</button></div>
@@ -37,3 +37,5 @@ function memberEditor(m) {
   </div>`;
 }
 COPY.members = () => [`【${TEAM.team.title}】隊員 ${TEAM.members.length} 人`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name}（${m.title || '隊員'}）`)].join('\n');
+const membersCopyZh = COPY.members;
+COPY.members = () => LANG === 'en' ? [`${window.t('members')}: ${TEAM.team.title} (${TEAM.members.length})`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name} (${m.title || window.t('member')})`)].join('\n') : membersCopyZh();

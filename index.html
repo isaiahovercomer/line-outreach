@@ -761,12 +761,19 @@
 /* Allow translated action labels to wrap on narrow screens. */
 .sec-h { flex-wrap: wrap; }
 .sec-h .tools { flex-wrap: wrap; max-width: 100%; }
+/* Keep both header actions visible beside the persistent language switch. */
+.team-top .help { right: 86px; min-width: 44px; min-height: 44px; top: calc(8px + env(safe-area-inset-top)); }
+.team-top { padding-right: 138px; }
+header.top { padding-right: 86px; }
+header.top .help { min-width: 44px; min-height: 44px; }
+.subbar { padding-right: 80px; }
+@media (max-width: 480px) { .team-top { padding-right: 16px; padding-top: calc(60px + env(safe-area-inset-top)); } .team-top .plat { max-width: calc(100% - 130px); position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 </style>
 </head>
 <body>
 <button class="language-switch" id="language-switch" type="button" data-i18n-aria-label="language">中 / EN</button>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
-<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.31.0（2026/12/02）</footer>
+<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.32.0（2026/12/02）</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
 <div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉" data-i18n-aria-label="close">×</button></div>
@@ -852,6 +859,7 @@ Object.assign(I18N.en, {count_contact: 'People contacted', count_visit: 'Househo
 Object.assign(I18N.zh, {newContact: '新的記名卡片', editContact: '編輯記名卡片', allOptional: '每一欄都可以不填', name: '姓名', gender: '身分', age: '年齡段', phone: '手機', address: '地址', openness: '敞開程度', photos: '照片', upload: '上傳', removePhoto: '移除照片', uploadPhoto: '上傳照片', contactStatus: '目前狀態（可複選，勾選後會出現在代禱牆）', urgentHelp: '迫切代禱（名字在代禱牆上會特別顯眼）', noteOptional: '備註（選填）'});
 Object.assign(I18N.en, {newContact: 'New contact card', editContact: 'Edit contact card', allOptional: 'All fields are optional', name: 'Name', gender: 'Gender', age: 'Age group', phone: 'Phone', address: 'Address', openness: 'Openness', photos: 'Photos', upload: 'Upload', removePhoto: 'Remove photo', uploadPhoto: 'Upload photo', contactStatus: 'Current status (select any; shown on the prayer wall)', urgentHelp: 'Urgent prayer (highlights the name on the prayer wall)', noteOptional: 'Notes (optional)'});
 const CHOICE_EN = { '男': 'Male', '女': 'Female', '年長': 'Older adult', '中壯': 'Middle-aged', '青壯': 'Young adult', '青職': 'Young professional', '大學': 'University', '中學': 'Secondary school', '兒童': 'Child', 'A 非常敞開': 'A Very open', 'B 普通不排斥': 'B Receptive', 'C 較無興趣': 'C Less interested', '福（受浸）': 'Baptism', '家（家聚會）': 'Home meeting', '排（小排）': 'Small group', '區（主日）': 'Lord’s Day meeting' };
+Object.assign(CHOICE_EN, {'隊長':'Team leader','副隊長':'Assistant leader','組長':'Group leader','記錄':'Records','代禱':'Prayer','隊員':'Member'});
 const choiceLabel = value => LANG === 'en' ? (CHOICE_EN[value] || value) : value;
 Object.assign(I18N.zh, {chooseSession: '選擇開展時段', countsSummary: '計數彙整', contactsSummary: '名單彙整', outreachWorker: '開展者', total: '合計', noParticipants: '還沒有人加入。', noContacts: '還沒有有效名單。', openContactHint: '點一列可以展開完整的記名卡片。', nameColumn: '姓名', genderColumn: '身分', ageColumn: '年齡段', openColumn: '敞開'});
 Object.assign(I18N.en, {chooseSession: 'Choose a session', countsSummary: 'Count summary', contactsSummary: 'Contact summary', outreachWorker: 'Outreach worker', total: 'Total', noParticipants: 'No one has joined yet.', noContacts: 'There are no contacts yet.', openContactHint: 'Select a row to open the contact card.', nameColumn: 'Name', genderColumn: 'Gender', ageColumn: 'Age group', openColumn: 'Openness'});
@@ -864,6 +872,134 @@ Object.assign(I18N.en, {prayerTip: 'Select baptism, home meeting, small group or
 const FLAG_EN = {fu: ['Baptism', 'Baptism'], jia: ['Home', 'Home meeting'], pai: ['Group', 'Small group'], qu: ['Lord’s Day', 'Lord’s Day meeting']};
 const flagShort = f => LANG === 'en' ? FLAG_EN[f.k][0] : f.short;
 const flagLong = f => LANG === 'en' ? FLAG_EN[f.k][1] : f.label.slice(2, -1);
+
+Object.assign(I18N.zh, {"ui0": "分類色調（選填，列表上用顏色區分，也能依分類篩選）", "ui1": "不分類", "ui2": "從建立過的時段帶入", "ui3": "點一下就填好，日期改成今天", "ui4": "時間顯示", "ui5": "24 小時制", "ui6": "上午／下午", "ui7": "再加一組時間", "ui8": "重複到", "ui9": "重複", "ui10": "名稱（選填）", "ui11": "例如：一中街掃街、社區叩門", "ui12": "地點", "ui13": "例如：一中街、中興大學、崇德路社區", "ui14": "這個時段要計數的項目", "ui15": "備註（選填）", "ui16": "集合地點、分組、要帶的東西…", "ui17": "日期與時間", "ui18": "從哪一天開始", "ui19": "日期", "ui20": "開始", "ui21": "結束", "ui22": "移除", "ui23": "將建立", "ui24": "（一次最多 60 個，請縮短重複期間）", "ui25": "還沒有記名卡片。遇到願意留資料的人，按下面的按鈕記下來。", "ui26": "退出這個時段", "ui27": "加回項目：", "ui28": "你還沒加入這個時段。加入後就能記錄計數和有效名單。", "ui29": "加入這個時段", "ui30": "迫切代禱", "ui31": "手機、LINE ID、地址只有記名的人和有權限的人看得到。", "ui32": "編輯", "ui33": "刪除", "ui34": "建立：", "ui35": "參加", "ui36": "開展者 ", "ui37": "返回", "ui38": "建立開展時段", "ui39": "修改開展時段", "ui40": "分", "ui41": "時", "ui42": "上午或下午", "ui43": "上午", "ui44": "下午", "ui45": "不重複", "ui46": "每天", "ui47": "每週", "ui48": "自訂", "ui49": "已帶入範本，日期請確認", "ui50": "至少勾選一個計數項目", "ui51": "請勾選要重複的星期", "ui52": "請選擇日期", "ui53": "一次最多建立 60 個時段", "ui54": "建立中…", "ui55": "時段建立好了，可以邀請大家加入", "ui56": "已儲存", "ui57": "上傳中…", "ui58": "上傳失敗：", "ui59": "無法讀取這張圖片", "ui60": "至少填一個欄位再儲存", "ui61": "儲存中…", "ui62": "已儲存記名卡片", "ui63": "儲存"});
+
+Object.assign(I18N.en, {"ui0": "Category (optional; use colors to filter sessions)", "ui1": "Uncategorized", "ui2": "Use a previous session", "ui3": "Select a template; the date will be set to today", "ui4": "Time format", "ui5": "24-hour", "ui6": "AM / PM", "ui7": "Add another time", "ui8": "Repeat until", "ui9": "Repeat", "ui10": "Name (optional)", "ui11": "For example: campus outreach, door knocking", "ui12": "Location", "ui13": "For example: campus, neighborhood", "ui14": "Items to count in this session", "ui15": "Notes (optional)", "ui16": "Meeting place, groups, things to bring…", "ui17": "Date and time", "ui18": "Start date", "ui19": "Date", "ui20": "Start", "ui21": "End", "ui22": "Remove", "ui23": "Will create", "ui24": " (maximum 60 at a time; shorten the repeat period)", "ui25": "There are no contact cards yet. Use the button below to record someone’s details.", "ui26": "Leave this session", "ui27": "Add items back:", "ui28": "Join this session to record counts and contacts.", "ui29": "Join this session", "ui30": "Urgent prayer", "ui31": "Only the person who recorded this card and authorized members can see phone, LINE ID and address.", "ui32": "Edit", "ui33": "Delete", "ui34": "Created by: ", "ui35": "Participants", "ui36": "Outreach worker: ", "ui37": "Back", "ui38": "Create outreach session", "ui39": "Edit outreach session", "ui40": "Minute", "ui41": "Hour", "ui42": "AM or PM", "ui43": "AM", "ui44": "PM", "ui45": "Does not repeat", "ui46": "Daily", "ui47": "Weekly", "ui48": "Custom", "ui49": "Template applied; please check the date", "ui50": "Select at least one count item", "ui51": "Select the days to repeat", "ui52": "Select a date", "ui53": "You can create at most 60 sessions at a time", "ui54": "Creating…", "ui55": "Session created; you can invite others", "ui56": "Saved", "ui57": "Uploading…", "ui58": "Upload failed: ", "ui59": "Could not read this image", "ui60": "Fill in at least one field before saving", "ui61": "Saving…", "ui62": "Contact card saved", "ui63": "Save"});
+
+Object.assign(I18N.zh, {timeGroup:'第 {number} 組時間', dateTime:'日期與時間', date:'日期', repeatStart:'從哪一天開始', willCreateSessions:'將建立 {count} 個時段'});
+Object.assign(I18N.en, {timeGroup:'Time {number}', dateTime:'Date and time', date:'Date', repeatStart:'Start date', willCreateSessions:'Will create {count} sessions'});
+
+Object.assign(I18N.zh, { summaryToDate:'累積到目前', sessionCounts:'各時段計數', memberCounts:'各隊員計數', totalContacts:'累積名單', noRecords:'還沒有紀錄。', participationCount:'{count} 人次', countTimes:'{count} 次', filter:'篩選：', urgent:'迫切代禱', noSessionSummary:'在「開展紀錄」建立時段、記錄之後，這裏會自動彙整。', teamCount:'{count} 個時段', templateDetails:'計數 {count} 項', hasNote:'・有備註', lastUsed:'上次 {date}・{name}', weeklyHint:'每週依每組的開始日期重複', mustJoin:'你還不是這個開展隊的隊員', requestInvite:'請向負責人索取邀請連結，點連結就能加入。', photoAlt:'{name}的照片', createdBy:'建立：{name}', participantList:'參加（{count}）：{names}', countMin:'有效名單不會少於已記名的 {count} 張', countSaved:'已儲存 {time}', countFailed:'沒有儲存成功：{message}（再按一次數字就會重試）'});
+Object.assign(I18N.en, { summaryToDate:'Summary to date', sessionCounts:'Counts by session', memberCounts:'Counts by member', totalContacts:'All contacts', noRecords:'No records yet.', participationCount:'{count} attendances', countTimes:'{count} times', filter:'Filter: ', urgent:'Urgent prayer', noSessionSummary:'Create a session and add records to see a summary here.', teamCount:'{count} sessions', templateDetails:'{count} count items', hasNote:' · Notes included', lastUsed:'Last used {date} · {name}', weeklyHint:'Repeats weekly based on each start date', mustJoin:'You are not a member of this team', requestInvite:'Ask the team owner for an invitation link to join.', photoAlt:'Photo of {name}', createdBy:'Created by: {name}', participantList:'Participants ({count}): {names}', countMin:'Contacts cannot be fewer than the {count} recorded cards', countSaved:'Saved {time}', countFailed:'Could not save: {message} (change a count to retry)'});
+
+const MESSAGE_EN = {
+  "確定": "Confirm",
+  "刪除": "Delete",
+  "移除": "Remove",
+  "退出": "Leave",
+  "重設": "Reset",
+  "建立": "Create",
+  "刪除時段": "Delete session",
+  "刪除開展隊": "Delete team",
+  "已儲存": "Saved",
+  "已刪除": "Deleted",
+  "已刪除時段": "Session deleted",
+  "已加入，開始記錄吧": "Joined. You can start recording.",
+  "你在這個時段還有記名卡片，請先刪除卡片再退出": "Delete your contact cards for this session before leaving.",
+  "退出這個時段？": "Leave this session?",
+  "你在這個時段記的計數會刪除。": "Your counts for this session will be deleted.",
+  "至少要留一個計數項目": "Keep at least one count item.",
+  "大家都不會再看到、統計這個項目。之後加回來，原本記的數字還在。": "This item will no longer be shown or counted. Its recorded values will remain if it is added back.",
+  "刪除後無法復原，代禱牆上的名字也會一起移除。": "This cannot be undone. The name will also be removed from the prayer wall.",
+  "產生中…": "Preparing…",
+  "存圖失敗：": "Could not save image: ",
+  "已發出邀請": "Invitation sent",
+  "已發到 LINE": "Sent to LINE",
+  "已複製邀請連結": "Invitation link copied",
+  "重設邀請連結？": "Reset the invitation link?",
+  "舊的邀請連結會失效，已經加入的隊員不受影響。": "The old invitation link will stop working. Existing members will not be affected.",
+  "已產生新的邀請連結": "New invitation link created",
+  "所有時段、計數、記名卡片都會刪除，隊員也看不到了。無法復原。": "All sessions, counts and contact cards will be permanently deleted for all members.",
+  "已刪除開展隊": "Team deleted",
+  "退出這個開展隊？": "Leave this team?",
+  "你記的名單和計數會保留在開展隊裡。之後可以用邀請連結再加入。": "Your contacts and counts will remain in the team. You can rejoin using an invitation link.",
+  "他記的名單和計數會保留。之後他可以用邀請連結再加入。": "Their contacts and counts will remain. They can rejoin using an invitation link.",
+  "已更新計數項目": "Count items updated",
+  "已複製，可以貼給對方": "Copied; you can share it now",
+  "已複製，可以貼到 LINE": "Copied; you can paste it into LINE",
+  "無法複製，請長按文字自行複製": "Could not copy. Press and hold the text to copy it.",
+  "截圖工具載入失敗": "Could not load the screenshot tool",
+  "截圖工具載入失敗，請再試一次": "Could not load the screenshot tool. Please try again.",
+  "已下載圖片": "Image downloaded",
+  "這個瀏覽器不能直接分享，請長按圖片儲存": "This browser cannot share directly. Press and hold the image to save it.",
+  "已發送": "Sent",
+  "預覽模式：正式版會在這裡跳出 LINE 的群組、好友選單": "Preview mode: the LINE group and friend picker appears here in the live version.",
+  "先登入 LINE": "Sign in to LINE first",
+  "在 LINE 以外的地方打開時，要先登入 LINE 才能選群組發送。登入完回到這裡，會再問你一次要不要發送。": "Outside LINE, sign in before choosing recipients. You will be asked again after returning.",
+  "登入 LINE": "Sign in to LINE",
+  "無法開啟 LINE 選單，請確認 LIFF 已開啟 Share target picker": "Could not open the LINE picker. Make sure Share target picker is enabled in LIFF.",
+  "已取消": "Canceled",
+  "發送失敗：": "Could not send: ",
+  "LINE 登入沒有完成，請再試一次": "LINE sign-in was not completed. Please try again.",
+  "已登入 LINE": "Signed in to LINE",
+  "要把剛剛的內容發到 LINE 嗎？": "Send the previous content to LINE?",
+  "選群組發送": "Choose recipients",
+  "登入已過期，正在重新登入": "Sign-in expired. Signing in again.",
+  "未知的動作": "Unknown action",
+  "缺少登入資訊，請在 LINE 中重新開啟": "Missing sign-in information. Reopen this page in LINE.",
+  "請填寫姓名": "Enter your name.",
+  "找不到這個開展隊，可能已經被刪除": "Team not found; it may have been deleted.",
+  "請填寫開展隊名稱": "Enter a team name.",
+  "缺少開展隊代碼": "Missing team code.",
+  "你沒有這個權限，請找開展隊負責人設定": "You do not have permission. Ask the team owner.",
+  "只有建立這個開展隊的人可以刪除": "Only the team creator can delete it.",
+  "邀請連結已失效，請向負責人索取新的連結": "This invitation link has expired. Ask the owner for a new one.",
+  "這個開展隊目前不開放加入": "This team is not currently open to new members.",
+  "找不到這位隊員": "Member not found.",
+  "不能移除建立開展隊的人": "The team creator cannot be removed.",
+  "你是建立者，不能退出；不再使用可以刪除開展隊": "The creator cannot leave. You may delete the team if it is no longer needed.",
+  "請選擇日期": "Select a date.",
+  "至少勾選一個計數項目": "Select at least one count item.",
+  "找不到這個開展時段，可能已經被刪除": "Session not found; it may have been deleted.",
+  "一次最多建立 60 個時段": "At most 60 sessions can be created at once.",
+  "只有建立這個時段的人可以修改": "Only the session creator can edit it.",
+  "只有建立這個時段的人可以刪除": "Only the session creator can delete it.",
+  "至少填一個欄位再儲存": "Fill in at least one field before saving.",
+  "找不到這張記名卡片，可能已經被刪除": "Contact card not found; it may have been deleted.",
+  "找不到這張記名卡片": "Contact card not found.",
+  "只能修改自己記的名單": "You can only edit your own contacts.",
+  "只能刪除自己記的名單": "You can only delete your own contacts.",
+  "沒有收到照片": "No photo was received.",
+  "照片太大，請換一張小一點的": "The photo is too large. Choose a smaller one.",
+  "還沒有人登入過平台，請先從 LINE 打開平台一次": "No one has signed in yet. Open the platform in LINE first.",
+  "看不懂這個連結，請貼上 LINE「我的 QR 碼」複製的連結（https://line.me/ti/p/…）或你的 LINE ID": "The link is invalid. Paste the link copied from your LINE QR code or enter your LINE ID."
+};
+function translateMessage(value) {
+  const text = String(value ?? '');
+  if (LANG !== 'en') return text;
+  if (MESSAGE_EN[text]) return MESSAGE_EN[text];
+  const rules = [
+    [/^刪除「(.+)」？$/, 'Delete “$1”?'],
+    [/^把 (.+) 移出開展隊？$/, 'Remove $1 from the team?'],
+    [/^從這個時段移除「(.+)」？$/, 'Remove “$1” from this session?'],
+    [/^已建立 (\d+) 個時段$/, 'Created $1 sessions'],
+    [/^已刪除 (\d+) 個開展隊$/, 'Deleted $1 teams'],
+    [/^LINE 身分驗證失敗：(.+)$/, 'LINE authentication failed: $1'],
+    [/^只有建立「(.+)」的人或平台管理員可以管理$/, 'Only the creator of “$1” or a platform administrator can manage it.'],
+    [/^你建立的開展隊（(.+)）還在，請先刪除這些開展隊$/, 'Delete the teams you created first: $1']
+  ];
+  for (const [pattern, result] of rules) if (pattern.test(text)) return text.replace(pattern, result);
+  for (const [zh, en] of Object.entries(MESSAGE_EN)) if (text.startsWith(zh) && zh.endsWith('：')) return en + text.slice(zh.length);
+  return text;
+}
+
+Object.assign(I18N.zh,{overview:'總覽', teams:'開展隊', attendances:'參與人次', openJoin:'開放加入', closeJoin:'關閉加入', closed:'不開放', adminSearch:'搜尋開展隊名稱、建立者', myCreated:'我建立的', selectAll:'全選', noMatchingTeams:'找不到符合的開展隊。', noCreatedTeams:'還沒有建立任何開展隊。', selected:'{count} 個已選', selectTeam:'選取 {name}', creator:'建立者', created:'建立', recent:'最近', enter:'進入', editTeam:'修改開展隊', adminOwnerHelp:'這裏列出你建立的開展隊，可以修改、開放／關閉加入、刪除。', adminPlatformHelp:'你是平台管理員，可以管理所有開展隊。', teamsCount:'{count} 個開展隊', teamMembersCount:'隊員 {count} 人'});
+Object.assign(I18N.en,{overview:'Overview', teams:'Teams', attendances:'Attendances', openJoin:'Open joining', closeJoin:'Close joining', closed:'Closed', adminSearch:'Search team name or creator', myCreated:'Created by me', selectAll:'Select all', noMatchingTeams:'No matching teams found.', noCreatedTeams:'No teams created yet.', selected:'{count} selected', selectTeam:'Select {name}', creator:'Created by', created:'Created', recent:'Latest', enter:'Open', editTeam:'Edit team', adminOwnerHelp:'Manage teams you created, including their settings and membership.', adminPlatformHelp:'You are a platform administrator and can manage all teams.', teamsCount:'{count} teams', teamMembersCount:'{count} members'});
+
+Object.assign(I18N.zh,{inviteTitle:'邀請你加入開展隊', period:'期間', joinTeam:'加入開展隊', joining:'加入中…', joiningClosed:'這個開展隊目前不開放加入，請向負責人詢問。', joinedTeam:'已加入，一起出去開展吧！', profileName:'姓名（顯示在開展隊、記名卡片上）', qrConfigured:'已設定', qrNotConfigured:'還沒設定', setup:'設定', profileStats:'加入 {teams} 個開展隊・記了 {cards} 張名單', profileDeleteHelp:'刪除後，你的姓名、計數、你記的名單都會移除，並退出所有開展隊。你建立的開展隊要先刪除。', deleteProfile:'刪除我的資料', deleteProfileConfirm:'刪除我的資料？', deleteProfileWarning:'你的姓名、計數和你記的所有名單都會刪除，無法復原。', profileDeleted:'已刪除你的資料', scanLine:'掃我加 LINE 好友', scanLineHelp:'打開 LINE →「加入好友」→「行動條碼」掃描', editLink:'修改連結', setupQr:'設定我的 LINE QR 碼', setupQrHelp:'設定一次，之後按「加 LINE 好友」就會顯示你的 QR 碼，讓對方用 LINE 掃描加你。', qrStep1:'打開 LINE，點主頁右上角的「加入好友」圖示', qrStep2:'點「行動條碼」→ 下方的「我的 QR 碼」', qrStep3:'點「複製連結」，回到這裏貼上', qrLink:'我的 QR 碼連結（或 LINE ID）', qrPrivacy:'連結只存在平台的試算表裏，用來產生你的 QR 碼。', saveAndShow:'儲存並顯示', cleared:'已清除', cannotOpen:'無法開啟', reopenLine:'請關閉後從 LINE 重新開啟一次。'});
+Object.assign(I18N.en,{inviteTitle:'You are invited to join an outreach team', period:'Dates', joinTeam:'Join team', joining:'Joining…', joiningClosed:'This team is not open to new members. Please ask the owner.', joinedTeam:'You have joined the team!', profileName:'Name (shown on the team and contact cards)', qrConfigured:'Set up', qrNotConfigured:'Not set up', setup:'Set up', profileStats:'Joined {teams} teams · Recorded {cards} contacts', profileDeleteHelp:'Deleting your data removes your name, counts and contact cards and removes you from all teams. Delete teams you created first.', deleteProfile:'Delete my data', deleteProfileConfirm:'Delete my data?', deleteProfileWarning:'Your name, counts and all contacts you recorded will be permanently deleted.', profileDeleted:'Your data has been deleted', scanLine:'Scan to add me on LINE', scanLineHelp:'In LINE, open Add friends → QR code to scan', editLink:'Edit link', setupQr:'Set up my LINE QR code', setupQrHelp:'Set this up once to show your QR code when you select Add a LINE friend.', qrStep1:'Open LINE and select Add friends at the top of the Home tab', qrStep2:'Select QR code, then My QR code', qrStep3:'Select Copy link and paste it here', qrLink:'My QR code link (or LINE ID)', qrPrivacy:'The link is stored in the platform spreadsheet and used to generate your QR code.', saveAndShow:'Save and show', cleared:'Cleared', cannotOpen:'Could not open', reopenLine:'Close this page and open it again in LINE.'});
+
+Object.assign(I18N.zh,{installTitle:'開展隊',installDescription:'把「開展隊記錄彙整代禱平台」放到手機桌面，出去開展時一點就能記錄。',installed:'已經安裝好了，從桌面的圖示打開即可。',installLogin:'第一次從桌面打開時，會請你用 LINE 帳號登入一次。',goPlatform:'前往平台',iosSteps:'<li>用 <b>Safari</b> 開啟這個頁面</li><li>點下方的「分享」按鈕</li><li>往下滑，點「<b>加入主畫面</b>」</li><li>按右上角「新增」</li>',androidSteps:'<li>點上面的「安裝到手機桌面」</li><li>如果沒有反應：點瀏覽器右上角「⋮」選單</li><li>選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」</li>',sessionDeleteInfo:'這個時段所有人的計數和 {count} 張記名卡片都會一起刪除，無法復原。',removeItemsTitle:'移除「{items}」？',removeItemsInfo:'這個時段將不再記錄、統計這些項目。之後加回來，原本記的數字還在。',createMany:'一次建立 {count} 個時段？',createManyInfo:'{start} ～ {end}。之後每個時段都可以個別修改或刪除。'});
+Object.assign(I18N.en,{installTitle:'Outreach teams',installDescription:'Add Outreach Records and Prayer to your home screen for quick access during outreach.',installed:'Already installed. Open it from your home screen.',installLogin:'The first time you open it from your home screen, sign in with LINE.',goPlatform:'Go to platform',iosSteps:'<li>Open this page in <b>Safari</b></li><li>Tap the Share button</li><li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap Add</li>',androidSteps:'<li>Tap Install on your phone above</li><li>If nothing happens, open the browser menu</li><li>Select <b>Install app</b> or <b>Add to Home screen</b></li>',sessionDeleteInfo:'All counts and {count} contact cards in this session will be permanently deleted.',removeItemsTitle:'Remove “{items}”?',removeItemsInfo:'These items will no longer be counted. Their existing values will remain if added back.',createMany:'Create {count} sessions?',createManyInfo:'{start} – {end}. Each session can be edited or deleted later.'});
+Object.assign(I18N.zh, {adminDeleteOne:'刪除「{name}」？',adminDeleteMany:'刪除選取的 {count} 個開展隊？',adminDeleteInfo:'會一併刪除 {sessions} 個時段、所有計數和 {cards} 張記名卡片，隊員也看不到了，無法復原。', deleteContactName:'這張記名卡片', newFeatures:'新功能：{features}',showIntro:'看介紹', qrFailed:'QR 碼工具載入失敗', qrRetry:'QR 碼工具載入失敗，請再試一次', installHelp:'請依照下面的步驟，從瀏覽器選單安裝', installDone:'安裝完成，可以從桌面打開了', installCanceled:'已取消安裝', updateAvailable:'平台有新版本', update:'更新', createdTeam:'開展隊建立好了，發邀請連結給大家吧', profileRemoved:'已移除你的資料和 {count} 張名單。'});
+Object.assign(I18N.en, {adminDeleteOne:'Delete “{name}”?',adminDeleteMany:'Delete {count} selected teams?',adminDeleteInfo:'This permanently deletes {sessions} sessions, all counts and {cards} contact cards for all members.', deleteContactName:'this contact card', newFeatures:'New features: {features}',showIntro:'View guide', qrFailed:'Could not load the QR code tool', qrRetry:'Could not load the QR code tool. Please try again.', installHelp:'Follow the steps below to install from your browser menu.', installDone:'Installed. You can open it from your home screen.', installCanceled:'Installation canceled', updateAvailable:'A new version is available', update:'Update', createdTeam:'Team created. Share the invitation link with others.', profileRemoved:'Your data and {count} contact cards have been removed.'});
+Object.assign(I18N.zh,{imageSaveTip:'長按下面的圖片，選「儲存圖片」或「加入照片」，就會存到手機相簿；也可以直接分享到 LINE。',shareSave:'分享／儲存',download:'下載',inviteText:'邀請你加入「{name}」開展隊，點連結用 LINE 登入就能加入：\n{url}',gospelText:'送你一個 1 分鐘的小故事：「人生的奧秘」——人為甚麼被造？人生的意義在哪裏？\n{url}'});
+Object.assign(I18N.en,{imageSaveTip:'Press and hold the image below to save it to your photos, or share it directly to LINE.',shareSave:'Share / Save',download:'Download',inviteText:'You are invited to join “{name}”. Sign in with LINE using this link:\n{url}',gospelText:'Here is a one-minute presentation of The Mystery of Human Life: Why was man created, and what is the meaning of human life?\n{url}'});
+Object.assign(MESSAGE_EN, {'已開放加入':'Joining is open', '已關閉加入':'Joining is closed', '移出':'Remove', 'LINE 程式庫載入失敗，請檢查網路':'Could not load LINE. Check your connection.', '預覽模式不支援：':'Not supported in preview mode: ', '找不到這個開展時段':'Session not found.', '已取消安裝':'Installation canceled'});
+
+I18N.zh.weeklyDays = '每{days}（依每組的開始日期）';
+I18N.en.weeklyDays = 'Every {days} (based on each start date)';
 /* ======== 只需要改這兩行 ======== */
 const LIFF_ID = '2012412693-u3yd2OOT';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwReI86HH_MunOwHiBdGuu6bHsJzoZtPep8bsX5IqNelgG5OC7MV9AozfQZ33ITIWgg/exec';
@@ -877,8 +1013,9 @@ const DEMO_MODE = PARAMS.get('demo') || '';
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let NAV = 0; // 每換一次畫面加 1；背景抓到新資料時，只在使用者還停在同一個畫面才重畫
+let LANG_REFRESH = null;
 let PAGE = ''; // 目前停在哪一種畫面（'team' = 開展隊頁），背景資料回來時用來判斷要不要重畫
-const view = (html, keepScroll) => { NAV++; PAGE = ''; const y = scrollY; $app.innerHTML = html; applyI18n($app); window.scrollTo(0, keepScroll ? y : 0); };
+const view = (html, keepScroll) => { NAV++; PAGE = ''; LANG_REFRESH = null; const y = scrollY; $app.innerHTML = html; applyI18n($app); window.scrollTo(0, keepScroll ? y : 0); };
 const $ = id => document.getElementById(id);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
@@ -888,7 +1025,7 @@ const isHttps = u => /^https:\/\//.test(u || '');
 let toastTimer;
 function toast(msg) {
   const t = $('toast');
-  t.textContent = msg; t.classList.add('show');
+  t.textContent = translateMessage(msg); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
@@ -965,8 +1102,8 @@ function confirmBox({ title, text = '', ok = '確定', danger = true }) {
     const box = document.createElement('div');
     box.className = 'modal';
     box.innerHTML = `<div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="mb-t">
-      <h2 id="mb-t">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
-      <div class="modal-btns"><button type="button" class="btn plain" data-r="0">${t('cancel')}</button><button type="button" class="btn ${danger ? 'danger-fill' : 'send'}" data-r="1">${esc(ok)}</button></div></div>`;
+      <h2 id="mb-t">${esc(translateMessage(title))}</h2>${text ? `<p>${esc(translateMessage(text))}</p>` : ''}
+      <div class="modal-btns"><button type="button" class="btn plain" data-r="0">${t('cancel')}</button><button type="button" class="btn ${danger ? 'danger-fill' : 'send'}" data-r="1">${esc(translateMessage(ok))}</button></div></div>`;
     document.body.append(box);
     requestAnimationFrame(() => box.classList.add('on'));
     const done = v => { box.remove(); removeEventListener('keydown', key, true); res(v); };
@@ -1032,11 +1169,11 @@ async function saveBlob(blob, filename) {
     $$('.save-sheet').forEach(x => x.remove());
     const canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
     const box = document.createElement('div');
-    box.className = 'save-sheet'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '存成圖片');
-    box.innerHTML = `<div class="ss-panel"><p class="ss-tip"><b>長按下面的圖片</b>，選「儲存圖片」或「加入照片」，就會存到手機相簿；也可以直接分享到 LINE。</p>
+    box.className = 'save-sheet'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', window.t('saveImageLabel'));
+    box.innerHTML = `<div class="ss-panel"><p class="ss-tip">${window.t('imageSaveTip')}</p>
       <img class="ss-img" alt="${esc(filename)}" src="${r.result}">
-      <div class="ss-btns">${canShare ? '<button type="button" class="btn send small" id="ss-share">分享／儲存</button>' : ''}
-        <a class="btn plain small" href="${r.result}" download="${esc(filename)}">下載</a><button type="button" class="btn plain small" id="ss-close">關閉</button></div></div>`;
+      <div class="ss-btns">${canShare ? `<button type="button" class="btn send small" id="ss-share">${window.t('shareSave')}</button>` : ''}
+        <a class="btn plain small" href="${r.result}" download="${esc(filename)}">${window.t('download')}</a><button type="button" class="btn plain small" id="ss-close">${window.t('close')}</button></div></div>`;
     document.body.append(box);
     const close = () => box.remove();
     box.addEventListener('click', e => { if (e.target === box) close(); });
@@ -1243,7 +1380,7 @@ async function api(action, data = {}) {
       liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入');
     }
     if (j.error === 'TOKEN_EXPIRED') { await LIFF_READY; liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入'); }
-    throw new Error(j.error);
+    throw new Error(translateMessage(j.error));
   }
   afterWrite(action);
   return j;
@@ -1351,8 +1488,8 @@ async function main() {
   } catch (e) { fatal(e); }
 }
 function fatal(e) {
-  view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">無法開啟</h2><p>${esc(e.message)}</p><p class="muted">請關閉後從 LINE 重新開啟一次。</p></div></div>
-    <button class="btn plain" style="margin-top:16px" onclick="location.href=location.pathname${DEMO ? "+'?demo'" : ''}">回到首頁</button></section>`);
+  view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('cannotOpen')}</h2><p>${esc(e.message)}</p><p class="muted">${window.t('reopenLine')}</p></div></div>
+    <button class="btn plain" style="margin-top:16px" onclick="location.href=location.pathname${DEMO ? "+'?demo'" : ''}">${window.t('home')}</button></section>`);
 }
 
 const brandHeader = () => `<header class="top"><a class="brand home-link" href="${location.pathname}${DEMO ? "?demo" : ""}" data-act="home" aria-label="${t('home')}"><img class="logo" src="img/logo.svg" alt="" width="34" height="44"><h1>${t('app')}</h1></a><button class="help" id="help" type="button" aria-label="${t('help')}" data-act="tour">?</button></header>
@@ -1411,6 +1548,22 @@ function teamForm(t, isNew) {
 }
 function bindTeamForm(onSubmit) {
   const f = $('team-form');
+  LANG_REFRESH = () => {
+    const isNew = !!f.elements.myTitle;
+    applyI18n();
+    f.querySelector('[type=submit]').textContent = window.t(isNew ? 'create' : 'save');
+    f.querySelectorAll('[data-tone]').forEach(button => {
+      const icon = button.querySelector('i');
+      button.textContent = window.t(`theme_${button.dataset.tone}`);
+      if (icon) button.prepend(icon);
+    });
+    const bar = document.querySelector('.subbar');
+    if (bar) {
+      const back = bar.querySelector('.back'), heading = bar.querySelector('h1');
+      if (back) back.textContent = `‹ ${window.t(isNew ? 'myTeams' : 'members')}`;
+      if (heading) heading.textContent = window.t(isNew ? 'create' : 'teamSettings');
+    }
+  };
   f.querySelectorAll('[data-tone]').forEach(b => b.onclick = () => f.querySelectorAll('[data-tone]').forEach(x => x.setAttribute('aria-checked', x === b)));
   const pv = () => { const u = f.elements.image.value.trim(); $('tf-pv').innerHTML = isHttps(u) || /^data:|^icons\/|^img\//.test(u) ? `<img src="${esc(u)}" alt="">` : esc((f.elements.title.value || '開').slice(0, 1)); $('tf-clear').hidden = !u; };
   f.elements.image.oninput = pv;
@@ -1440,53 +1593,57 @@ function newTeamFlow() {
     if (myname && ME) ME.name = myname;
     HOME = null; TEAM = null;
     teamFlow(r.team.id, 'mem', '');
-    toast('開展隊建立好了，發邀請連結給大家吧');
+    toast(window.t('createdTeam'));
   });
 }
 
 /* ================= 用邀請連結加入 ================= */
-async function joinFlow(code) {
-  view(loading());
-  const r = await api('invite', { code });
+async function joinFlow(code, cached = null, draft = null) {
+  if (!cached) view(loading());
+  const r = cached || await api('invite', { code });
   if (r.already) return teamFlow(r.team.id, 'rec', '');
   const t = r.team, th = themeOf(t);
-  document.title = `加入「${t.title}」`;
+  document.title = `${window.t('joinTeam')}: ${t.title}`;
   view(`<section class="solo" style="${themeVars(th)}">
-    <div class="ticket"><div class="main">${t.image ? `<img class="join-img" src="${esc(t.image)}" alt="">` : ''}<p class="kicker">邀請你加入開展隊</p><h2 class="title">${esc(t.title)}</h2>
-      <dl>${t.start || t.end ? `<dt>期間</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>負責人</dt><dd>${esc(t.owner)}</dd><dt>隊員</dt><dd>${r.memberCount} 人</dd></dl>
+    <div class="ticket"><div class="main">${t.image ? `<img class="join-img" src="${esc(t.image)}" alt="">` : ''}<p class="kicker">${window.t('inviteTitle')}</p><h2 class="title">${esc(t.title)}</h2>
+      <dl>${t.start || t.end ? `<dt>${window.t('period')}</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>${window.t('owner')}</dt><dd>${esc(t.owner)}</dd><dt>${window.t('members')}</dt><dd>${window.t('teamMembersCount',{count:r.memberCount})}</dd></dl>
       ${t.desc ? `<p class="desc">${esc(t.desc)}</p>` : ''}</div>
       <div class="perf"></div>
       <div class="result-msg">${t.open ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
-        <button class="btn send" type="button" id="j-go">加入開展隊</button>` : '<p>這個開展隊目前不開放加入，請向負責人詢問。</p>'}</div></div></section>`);
+        <button class="btn send" type="button" id="j-go">${window.t('joinTeam')}</button>` : `<p>${window.t('joiningClosed')}</p>`}</div></div></section>`);
+  if (draft !== null && $('j-name')) $('j-name').value = draft;
+  LANG_REFRESH = () => joinFlow(code, r, $('j-name') ? $('j-name').value : null);
   const go = $('j-go');
   if (go) go.onclick = async () => {
     const name = $('j-name').value.trim();
     if (!name) { toast('請填寫姓名'); return; }
-    go.disabled = true; go.textContent = '加入中…';
-    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast('已加入，一起出去開展吧！'); teamFlow(j.teamId, 'rec', ''); }
-    catch (e) { toast(e.message); go.disabled = false; go.textContent = '加入開展隊'; }
+    go.disabled = true; go.textContent = window.t('joining');
+    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast(window.t('joinedTeam')); teamFlow(j.teamId, 'rec', ''); }
+    catch (e) { toast(e.message); go.disabled = false; go.textContent = window.t('joinTeam'); }
   };
 }
 
 /* ================= 我的資料 ================= */
-async function myDataFlow() {
+async function myDataFlow(cached = null, draft = null) {
   setNav(null);
-  view(loading());
-  const d = await api('myData');
+  if (!cached) view(loading());
+  const d = cached || await api('myData');
   if (ME) ME.friendLink = d.friendLink || '';
-  view(`${subbar('返回', '我的資料')}
+  view(`${subbar(window.t('ui37'), window.t('myData'))}
     <div class="panel">
-      <label class="field"><span>姓名（顯示在開展隊、記名卡片上）</span><input id="md-name" value="${esc(d.name)}" maxlength="20"></label>
-      <button class="btn send" type="button" id="md-save">儲存</button>
-      <p class="muted small" style="margin-top:14px">加 LINE 好友的 QR 碼：${d.friendLink ? '已設定' : '還沒設定'}　<a href="#" data-act="friendSetup">${d.friendLink ? '修改' : '設定'}</a></p>
-      <p class="muted" style="margin-top:14px">LINE：${esc(d.lineName || '')}・加入 ${d.teams} 個開展隊・記了 ${d.cards} 張名單</p>
-      <p class="muted" style="margin-top:14px">刪除後，你的姓名、計數、你記的名單都會移除，並退出所有開展隊。你建立的開展隊要先刪除。</p>
-      <button class="btn cancel" type="button" id="md-del" style="margin-top:10px">刪除我的資料</button>
+      <label class="field"><span>${window.t('profileName')}</span><input id="md-name" value="${esc(d.name)}" maxlength="20"></label>
+      <button class="btn send" type="button" id="md-save">${window.t('save')}</button>
+      <p class="muted small" style="margin-top:14px">${window.t('addLine')} QR：${window.t(d.friendLink ? 'qrConfigured' : 'qrNotConfigured')}　<a href="#" data-act="friendSetup">${window.t(d.friendLink ? 'edit' : 'setup')}</a></p>
+      <p class="muted" style="margin-top:14px">LINE：${esc(d.lineName || '')}・${window.t('profileStats',{teams:d.teams,cards:d.cards})}</p>
+      <p class="muted" style="margin-top:14px">${window.t('profileDeleteHelp')}</p>
+      <button class="btn cancel" type="button" id="md-del" style="margin-top:10px">${window.t('deleteProfile')}</button>
     </div>`);
+  if (draft !== null) $('md-name').value = draft;
+  LANG_REFRESH = () => myDataFlow(d, $('md-name').value);
   $('md-save').onclick = async () => { try { const r = await api('saveProfile', { name: $('md-name').value.trim() }); if (ME) ME.name = r.profile.name; HOME = null; toast('已儲存'); } catch (e) { toast(e.message); } };
   $('md-del').onclick = async () => {
-    if (!await confirmBox({ title: '刪除我的資料？', text: '你的姓名、計數和你記的所有名單都會刪除，無法復原。', ok: '刪除' })) return;
-    try { const r = await api('deleteMyData'); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">已刪除你的資料</h2><p>已移除你的資料${r.cards ? `和 ${r.cards} 張名單` : ''}。</p></div></div></section>`); }
+    if (!await confirmBox({ title: window.t('deleteProfileConfirm'), text: window.t('deleteProfileWarning'), ok: '刪除' })) return;
+    try { const r = await api('deleteMyData'); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('profileDeleted')}</h2><p>${window.t('profileRemoved',{count:r.cards || 0})}</p></div></div></section>`); }
     catch (e) { toast(e.message); }
   };
 }
@@ -1502,30 +1659,29 @@ async function startInstall() {
 }
 function installFlow() {
   setNav(null);
-  document.title = '安裝「開展隊」';
-  const steps = isIOS()
-    ? `<ol class="install-steps"><li>用 <b>Safari</b> 開啟這個頁面</li><li>點下方的「分享」按鈕</li><li>往下滑，點「<b>加入主畫面</b>」</li><li>按右上角「新增」</li></ol>`
-    : `<ol class="install-steps"><li>點上面的「安裝到手機桌面」</li><li>如果沒有反應：點瀏覽器右上角「⋮」選單</li><li>選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」</li></ol>`;
+  document.title = window.t('install');
+  const steps = `<ol class="install-steps">${window.t(isIOS() ? 'iosSteps' : 'androidSteps')}</ol>`;
   view(`<section class="solo install">
-    <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96"><h1>開展隊</h1>
-    <p class="muted">把「開展隊記錄彙整代禱平台」放到手機桌面，出去開展時一點就能記錄。</p>
-    ${isStandalone() ? '<p class="posted">已經安裝好了，從桌面的圖示打開即可。</p>' : `<button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>安裝到手機桌面</button>${steps}`}
-    <p class="muted small">第一次從桌面打開時，會請你用 LINE 帳號登入一次。</p>
-    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?pwa=1'">前往平台</button></section>`);
+    <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96"><h1>${window.t('installTitle')}</h1>
+    <p class="muted">${window.t('installDescription')}</p>
+    ${isStandalone() ? `<p class="posted">${window.t('installed')}</p>` : `<button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>${window.t('install')}</button>${steps}`}
+    <p class="muted small">${window.t('installLogin')}</p>
+    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?pwa=1'">${window.t('goPlatform')}</button></section>`);
+  LANG_REFRESH = installFlow;
   const btn = $('do-install');
   if (btn) btn.onclick = async () => {
-    if (!installPrompt) { toast('請依照下面的步驟，從瀏覽器選單安裝'); return; }
+    if (!installPrompt) { toast(window.t('installHelp')); return; }
     installPrompt.prompt();
     const r = await installPrompt.userChoice.catch(() => null);
     installPrompt = null;
-    toast(r && r.outcome === 'accepted' ? '安裝完成，可以從桌面打開了' : '已取消安裝');
+    toast(window.t(r && r.outcome === 'accepted' ? 'installDone' : 'installCanceled'));
   };
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   // 網頁是先用手機裡存的版本打開（比較快）；背景發現有新版時，提示使用者點一下更新
   let updShown = false;
-  const askUpdate = () => { if (updShown || DEMO) return; updShown = true; notice('平台有新版本', '更新', () => location.reload()); };
+  const askUpdate = () => { if (updShown || DEMO) return; updShown = true; notice(window.t('updateAvailable'), window.t('update'), () => location.reload()); };
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'page-updated') askUpdate(); });
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl) askUpdate(); });
@@ -1583,7 +1739,7 @@ async function teamFlow(tid, tab, sub, joinCode) {
   } catch (e) {
     if (e.message === 'NOT_MEMBER') {
       if (joinCode) return joinFlow(joinCode);
-      view(`${subbar('我的開展隊')}<div class="panel"><h2>你還不是這個開展隊的隊員</h2><p class="muted">請向負責人索取邀請連結，點連結就能加入。</p></div>`);
+      view(`${subbar(window.t('myTeams'))}<div class="panel"><h2>${window.t('mustJoin')}</h2><p class="muted">${window.t('requestInvite')}</p></div>`);
       return;
     }
     throw e;
@@ -1620,7 +1776,7 @@ function renderTeam(keepScroll) {
     ${body}</div>`, keepScroll);
   PAGE = 'team';
   setNav(TAB);
-  if (TAB === 'mem' && TEAM_EDIT) bindTeamForm(async team => { const r = await api('updateTeam', { teamId: t.id, team }); TEAM.team = { ...TEAM.team, ...r.team }; TEAM_EDIT = false; HOME = null; toast('已儲存'); renderTeam(); });
+  if (TAB === 'mem' && TEAM_EDIT) bindTeamForm(async team => { const r = await api('updateTeam', { teamId: t.id, team }); TEAM.team = { ...TEAM.team, ...r.team }; TEAM_EDIT = false; HOME = null; toast(window.t('ui56')); renderTeam(); });
   maybeStartTour();
 }
 
@@ -1646,8 +1802,8 @@ const SES_COLORS = [
 ];
 const sesColorOf = s => SES_COLORS.find(x => x.k === (s && s.color)) || null;
 let SES_FILTER = '';
-const colorPicker = cur => `<div class="field"><span>分類色調（選填，列表上用顏色區分，也能依分類篩選）</span><div class="scolors" role="radiogroup">
-    <button type="button" role="radio" data-scolor="" aria-checked="${!cur}" style="--sc:var(--rule)"><i></i>不分類</button>
+const colorPicker = cur => `<div class="field"><span>${window.t('ui0')}</span><div class="scolors" role="radiogroup">
+    <button type="button" role="radio" data-scolor="" aria-checked="${!cur}" style="--sc:var(--rule)"><i></i>${window.t('ui1')}</button>
     ${SES_COLORS.map(x => `<button type="button" role="radio" data-scolor="${x.k}" aria-checked="${cur === x.k}" style="--sc:${x.c}"><i></i>${sessionColorLabel(x)}</button>`).join('')}</div></div>`;
 
 function renderRec() {
@@ -1680,9 +1836,9 @@ function sesTemplates() {
   TPLS = sortSes(TEAM.sessions).filter(s => { const k = [s.title, s.place, s.start, s.end, s.items.join(), s.note, s.color].join('|'); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12);
   if (!TPLS.length) return '';
   const th = themeOf(TEAM.team);
-  return `<div class="templates"><h2>從建立過的時段帶入<small>點一下就填好，日期改成今天</small></h2>
+  return `<div class="templates"><h2>${window.t('ui2')}<small>${window.t('ui3')}</small></h2>
     <div class="tpl-row">${TPLS.map((t, i) => `<button class="tpl" type="button" data-tpl="${i}" aria-pressed="false" style="--tc:${(sesColorOf(t) || {}).c || th.btn}">
-      <b>${esc(sesName(t))}</b><small>${esc([timeRange(t), t.title ? t.place : ''].filter(Boolean).join('・') || '—')}</small><small>計數 ${t.items.length} 項${t.note ? '・有備註' : ''}</small><small class="saved">上次 ${esc(dayLabel(t.date))}・${esc(t.creator)}</small></button>`).join('')}</div></div>`;
+      <b>${esc(sesName(t))}</b><small>${esc([timeRange(t), t.title ? t.place : ''].filter(Boolean).join('・') || '—')}</small><small>${window.t('templateDetails', {count:t.items.length})}${t.note ? window.t('hasNote') : ''}</small><small class="saved">${window.t('lastUsed', {date:esc(dayLabel(t.date)), name:esc(t.creator)})}</small></button>`).join('')}</div></div>`;
 }
 /* ---------- 時間選擇：24 小時制或上午／下午（記住每個人的選擇） ---------- */
 const TIME_KEY = 'outreach.time24';
@@ -1692,12 +1848,12 @@ function timePick(attr, val) {
   const m = /^(\d{2}):(\d{2})$/.exec(val || ''), h = m ? +m[1] : null, mi = m ? m[2] : '';
   const mins = mi && !MINUTES.includes(mi) ? [...MINUTES, mi].sort() : MINUTES;
   const opt = (v, l, on) => `<option value="${v}" ${on ? 'selected' : ''}>${l}</option>`;
-  const minSel = `<select class="inp tp-m" aria-label="分">${opt('', '分', !m)}${mins.map(x => opt(x, x, x === mi)).join('')}</select>`;
+  const minSel = `<select class="inp tp-m" aria-label="${window.t('ui40')}">${opt('', window.t('ui40'), !m)}${mins.map(x => opt(x, x, x === mi)).join('')}</select>`;
   const hid = `<input type="hidden" ${attr} value="${esc(m ? val : '')}">`;
-  if (TIME24) return `<span class="tpick" data-tp>${hid}<select class="inp tp-h" aria-label="時">${opt('', '時', h == null)}${Array.from({ length: 24 }, (_, i) => opt(pad(i), pad(i), h === i)).join('')}</select><b>:</b>${minSel}</span>`;
+  if (TIME24) return `<span class="tpick" data-tp>${hid}<select class="inp tp-h" aria-label="${window.t('ui41')}">${opt('', window.t('ui41'), h == null)}${Array.from({ length: 24 }, (_, i) => opt(pad(i), pad(i), h === i)).join('')}</select><b>:</b>${minSel}</span>`;
   const ap = h == null ? '' : h < 12 ? 'am' : 'pm', h12 = h == null ? null : (h % 12 || 12);
-  return `<span class="tpick ampm" data-tp>${hid}<select class="inp tp-ap" aria-label="上午或下午">${opt('', '—', !ap)}${opt('am', '上午', ap === 'am')}${opt('pm', '下午', ap === 'pm')}</select>
-    <select class="inp tp-h" aria-label="時">${opt('', '時', h12 == null)}${Array.from({ length: 12 }, (_, i) => opt(String(i + 1), String(i + 1), h12 === i + 1)).join('')}</select><b>:</b>${minSel}</span>`;
+  return `<span class="tpick ampm" data-tp>${hid}<select class="inp tp-ap" aria-label="${window.t('ui42')}">${opt('', '—', !ap)}${opt('am', window.t('ui43'), ap === 'am')}${opt('pm', window.t('ui44'), ap === 'pm')}</select>
+    <select class="inp tp-h" aria-label="${window.t('ui41')}">${opt('', window.t('ui41'), h12 == null)}${Array.from({ length: 12 }, (_, i) => opt(String(i + 1), String(i + 1), h12 === i + 1)).join('')}</select><b>:</b>${minSel}</span>`;
 }
 /** 選了時、分（上午／下午）之後，寫回隱藏的 HH:MM 欄位，並通知表單更新預覽 */
 function syncTimePick(tp) {
@@ -1712,7 +1868,7 @@ function syncTimePick(tp) {
   hid.value = v;
   hid.dispatchEvent(new Event('change', { bubbles: true }));
 }
-const timeModeHtml = () => `<div class="time-mode"><span>時間顯示</span><div class="seg"><button type="button" data-act="timeMode" data-v="1" aria-selected="${TIME24}">24 小時制</button><button type="button" data-act="timeMode" data-v="0" aria-selected="${!TIME24}">上午／下午</button></div></div>`;
+const timeModeHtml = () => `<div class="time-mode"><span>${window.t('ui4')}</span><div class="seg"><button type="button" data-act="timeMode" data-v="1" aria-selected="${TIME24}">${window.t('ui5')}</button><button type="button" data-act="timeMode" data-v="0" aria-selected="${!TIME24}">${window.t('ui6')}</button></div></div>`;
 function redrawTimePicks() {
   $$('[data-tp]').forEach(tp => {
     const hid = tp.querySelector('input[type=hidden]');
@@ -1749,16 +1905,16 @@ function expandSlots() {
 function slotsHtml() {
   const list = expandSlots(), many = list.length > 60;
   return `${SLOTS.map((sl, i) => `<div class="slot" data-slot="${i}">
-      <div class="slot-h"><b>${SLOTS.length > 1 ? `第 ${i + 1} 組時間` : '日期與時間'}</b>${i ? `<button type="button" class="link-btn danger" data-act="rmSlot" data-i="${i}">移除</button>` : ''}</div>
-      <label class="field"><span>${REPEAT.mode === 'none' ? '日期' : '從哪一天開始'}</span><input type="date" data-sl="date" value="${esc(sl.date)}" required></label>
-      <div class="row2"><div class="field"><span>開始</span>${timePick('data-sl="start"', sl.start)}</div><div class="field"><span>結束</span>${timePick('data-sl="end"', sl.end)}</div></div>
+      <div class="slot-h"><b>${SLOTS.length > 1 ? window.t('timeGroup', {number: i + 1}) : window.t('dateTime')}</b>${i ? `<button type="button" class="link-btn danger" data-act="rmSlot" data-i="${i}">${window.t('ui22')}</button>` : ''}</div>
+      <label class="field"><span>${REPEAT.mode === 'none' ? window.t('date') : window.t('repeatStart')}</span><input type="date" data-sl="date" value="${esc(sl.date)}" required></label>
+      <div class="row2"><div class="field"><span>${window.t('ui20')}</span>${timePick('data-sl="start"', sl.start)}</div><div class="field"><span>${window.t('ui21')}</span>${timePick('data-sl="end"', sl.end)}</div></div>
     </div>`).join('')}
-    <button type="button" class="btn plain small add-slot-btn" data-act="addSlot">${ICON.plus} 再加一組時間</button>
-    <div class="field repeat"><span>重複</span><div class="seg">${REPEATS.map(([k, l]) => `<button type="button" data-act="repeat" data-k="${k}" aria-selected="${REPEAT.mode === k}">${l}</button>`).join('')}</div>
-      ${REPEAT.mode === 'custom' ? `<div class="wdays">${WEEK_ORDER.map(d => `<button type="button" class="wday" data-act="wday" data-d="${d}" aria-pressed="${REPEAT.days.includes(d)}">${d === 0 ? '日' : WD[d]}</button>`).join('')}</div>` : ''}
-      ${REPEAT.mode === 'weekly' ? `<p class="help">每週${SLOTS.map(sl => { const d = parseYmd(sl.date); return d ? WD_NAME(d.getDay()).replace('週', '') : ''; }).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('、')}（依每組的開始日期）</p>` : ''}
-      ${REPEAT.mode !== 'none' ? `<label class="field until"><span>重複到</span><input type="date" id="rep-until" value="${esc(REPEAT.until)}"></label>` : ''}</div>
-    <div class="slot-preview ${many ? 'warn' : ''}"><b>將建立 ${list.length} 個時段</b>${many ? '（一次最多 60 個，請縮短重複期間）' : ''}
+    <button type="button" class="btn plain small add-slot-btn" data-act="addSlot">${ICON.plus} ${window.t('ui7')}</button>
+    <div class="field repeat"><span>${window.t('ui9')}</span><div class="seg">${REPEATS.map(([k, l]) => `<button type="button" data-act="repeat" data-k="${k}" aria-selected="${REPEAT.mode === k}">${LANG === 'en' ? ({none:'Does not repeat',daily:'Daily',weekly:'Weekly',custom:'Custom'})[k] : l}</button>`).join('')}</div>
+      ${REPEAT.mode === 'custom' ? `<div class="wdays">${WEEK_ORDER.map(d => `<button type="button" class="wday" data-act="wday" data-d="${d}" aria-pressed="${REPEAT.days.includes(d)}">${LANG === 'en' ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d] : d === 0 ? '日' : WD[d]}</button>`).join('')}</div>` : ''}
+      ${REPEAT.mode === 'weekly' ? `<p class="help">${window.t('weeklyDays', {days:[...new Set(SLOTS.map(sl => { const d = parseYmd(sl.date); return d ? LANG === 'en' ? ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] : WD_NAME(d.getDay()) : ''; }).filter(Boolean))].join(LANG === 'en' ? ', ' : '、')})}</p>` : ''}
+      ${REPEAT.mode !== 'none' ? `<label class="field until"><span>${window.t('ui8')}</span><input type="date" id="rep-until" value="${esc(REPEAT.until)}"></label>` : ''}</div>
+    <div class="slot-preview ${many ? 'warn' : ''}"><b>${window.t('willCreateSessions', {count: list.length})}</b>${many ? window.t('ui24') : ''}
       <div class="sp-list">${list.slice(0, 60).map(x => `<span>${esc(dayLabel(x.date))}${x.start ? ' ' + x.start : ''}</span>`).join('')}</div></div>`;
 }
 function drawSlots() { const el = $('slots'); if (el) el.innerHTML = slotsHtml(); }
@@ -1773,20 +1929,33 @@ function sesFormFlow(s) {
   if (isNew) { SLOTS = [{ date: s.date, start: '', end: '' }]; REPEAT = { mode: 'none', days: [], until: defaultUntil(s.date) }; }
   NAV++;
   setNav(TAB);
-  view(`<div class="team-wrap" style="${themeVars(themeOf(TEAM.team))}">${subbar('返回', isNew ? '建立開展時段' : '修改開展時段', 'backRec')}
+  view(`<div class="team-wrap" style="${themeVars(themeOf(TEAM.team))}">${subbar(window.t('ui37'), isNew ? window.t('ui38') : window.t('ui39'), 'backRec')}
     ${isNew ? sesTemplates() : ''}
     <form class="panel" id="ses-form" autocomplete="off">
-      <label class="field"><span>名稱（選填）</span><input name="title" maxlength="40" value="${esc(s.title)}" placeholder="例如：一中街掃街、社區叩門"></label>
+      <label class="field"><span>${window.t('ui10')}</span><input name="title" maxlength="40" value="${esc(s.title)}" placeholder="${window.t('ui11')}"></label>
       ${timeModeHtml()}
-      ${isNew ? `<div id="slots">${slotsHtml()}</div>` : `<label class="field"><span>日期</span><input type="date" name="date" required value="${esc(s.date)}"></label>
-      <div class="row2"><div class="field"><span>開始</span>${timePick('name="start"', s.start)}</div><div class="field"><span>結束</span>${timePick('name="end"', s.end)}</div></div>`}
-      <label class="field"><span>地點</span><input name="place" maxlength="80" value="${esc(s.place)}" placeholder="例如：一中街、中興大學、崇德路社區"></label>
+      ${isNew ? `<div id="slots">${slotsHtml()}</div>` : `<label class="field"><span>${window.t('ui19')}</span><input type="date" name="date" required value="${esc(s.date)}"></label>
+      <div class="row2"><div class="field"><span>${window.t('ui20')}</span>${timePick('name="start"', s.start)}</div><div class="field"><span>${window.t('ui21')}</span>${timePick('name="end"', s.end)}</div></div>`}
+      <label class="field"><span>${window.t('ui12')}</span><input name="place" maxlength="80" value="${esc(s.place)}" placeholder="${window.t('ui13')}"></label>
       ${colorPicker(s.color || '')}
-      <div class="field"><span>這個時段要計數的項目</span><div class="checks">${ITEMS.map(x => `<label class="check"><input type="checkbox" name="items" value="${x.k}" ${s.items.includes(x.k) ? 'checked' : ''}><span>${x.label}</span></label>`).join('')}</div></div>
-      <label class="field"><span>備註（選填）</span><textarea name="note" maxlength="300" placeholder="集合地點、分組、要帶的東西…">${esc(s.note)}</textarea></label>
-      <button class="btn send" type="submit">${isNew ? '建立時段' : '儲存'}</button>
+      <div class="field"><span>${window.t('ui14')}</span><div class="checks">${ITEMS.map(x => `<label class="check"><input type="checkbox" name="items" value="${x.k}" ${s.items.includes(x.k) ? 'checked' : ''}><span>${window.t(`count_${x.k}`)}</span></label>`).join('')}</div></div>
+      <label class="field"><span>${window.t('ui15')}</span><textarea name="note" maxlength="300" placeholder="${window.t('ui16')}">${esc(s.note)}</textarea></label>
+      <button class="btn send" type="submit">${isNew ? window.t('newSession') : window.t('save')}</button>
     </form></div>`);
   const f = $('ses-form');
+  LANG_REFRESH = () => {
+    if (isNew) readSlots();
+    const savedSlots = SLOTS.map(x => ({...x})), savedRepeat = {...REPEAT, days: [...REPEAT.days]};
+    const values = Object.fromEntries(['title','place','note','date','start','end'].filter(n => f.elements[n]).map(n => [n, f.elements[n].value]));
+    const items = [...f.querySelectorAll('[name=items]:checked')].map(x => x.value);
+    const color = (f.querySelector('[data-scolor][aria-checked="true"]') || {dataset:{}}).dataset.scolor || '';
+    sesFormFlow(isNew ? null : {...s, ...values, items, color});
+    const next = $('ses-form');
+    for (const [name, value] of Object.entries(values)) if (next.elements[name]) next.elements[name].value = value;
+    next.querySelectorAll('[name=items]').forEach(x => { x.checked = items.includes(x.value); });
+    next.querySelectorAll('[data-scolor]').forEach(x => x.setAttribute('aria-checked', x.dataset.scolor === color));
+    if (isNew) { SLOTS = savedSlots; REPEAT = savedRepeat; drawSlots(); }
+  };
   $$('[data-scolor]').forEach(b => b.onclick = () => $$('[data-scolor]').forEach(x => x.setAttribute('aria-checked', x === b)));
   if (isNew) {
     // 改了日期、時間：更新預覽（不重畫輸入框，才不會打斷輸入）
@@ -1799,34 +1968,34 @@ function sesFormFlow(s) {
     readSlots(); SLOTS.forEach(sl => { sl.start = t.start || ''; sl.end = t.end || ''; }); drawSlots();
     $$('#ses-form [name=items]').forEach(i => { i.checked = t.items.includes(i.value); });
     $$('[data-tpl]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    toast('已帶入範本，日期請確認');
+    toast(window.t('ui49'));
   });
   f.onsubmit = async e => {
     e.preventDefault();
     const v = n => f.elements[n].value.trim();
     const items = $$('#ses-form [name=items]:checked').map(x => x.value);
-    if (!items.length) { toast('至少勾選一個計數項目'); return; }
+    if (!items.length) { toast(window.t('ui50')); return; }
     const removed = isNew ? [] : s.items.filter(k => !items.includes(k));
-    if (removed.length && !await confirmBox({ title: `移除「${removed.map(k => ITEM[k].label).join('、')}」？`, text: '這個時段將不再記錄、統計這些項目。之後加回來，原本記的數字還在。', ok: '移除' })) return;
+    if (removed.length && !await confirmBox({ title: window.t('removeItemsTitle',{items:removed.map(k => window.t(`count_${k}`)).join(', ')}), text: window.t('removeItemsInfo'), ok: '移除' })) return;
     const base = { title: v('title'), place: v('place'), items, note: v('note'), color: (f.querySelector('[data-scolor][aria-checked="true"]') || { dataset: {} }).dataset.scolor || '' };
     let slots = [];
     if (isNew) {
       readSlots(); slots = expandSlots();
-      if (REPEAT.mode === 'custom' && !REPEAT.days.length) { toast('請勾選要重複的星期'); return; }
-      if (!slots.length) { toast('請選擇日期'); return; }
-      if (slots.length > 60) { toast('一次最多建立 60 個時段'); return; }
-      if (slots.length > 1 && !await confirmBox({ title: `一次建立 ${slots.length} 個時段？`, text: `${dayLabel(slots[0].date)} ～ ${dayLabel(slots[slots.length - 1].date)}。之後每個時段都可以個別修改或刪除。`, ok: '建立', danger: false })) return;
+      if (REPEAT.mode === 'custom' && !REPEAT.days.length) { toast(window.t('ui51')); return; }
+      if (!slots.length) { toast(window.t('ui52')); return; }
+      if (slots.length > 60) { toast(window.t('ui53')); return; }
+      if (slots.length > 1 && !await confirmBox({ title: window.t('createMany',{count:slots.length}), text: window.t('createManyInfo',{start:dayLabel(slots[0].date),end:dayLabel(slots[slots.length - 1].date)}), ok: '建立', danger: false })) return;
     }
-    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = '建立中…';
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = window.t('ui54');
     let r;
     try {
       if (isNew) {
         r = await api('createSessions', { teamId: TEAM.team.id, ses: base, slots });
         SUB = r.ids.length === 1 ? r.ids[0] : '';
-        toast(r.ids.length === 1 ? '時段建立好了，可以邀請大家加入' : `已建立 ${r.ids.length} 個時段`);
-      } else { r = await api('updateSession', { teamId: TEAM.team.id, sessionId: s.id, ses: { ...base, date: v('date'), start: v('start'), end: v('end') } }); toast('已儲存'); }
+        toast(r.ids.length === 1 ? window.t('ui55') : `已建立 ${r.ids.length} 個時段`);
+      } else { r = await api('updateSession', { teamId: TEAM.team.id, sessionId: s.id, ses: { ...base, date: v('date'), start: v('start'), end: v('end') } }); toast(window.t('ui56')); }
       TAB = 'rec'; await applyTeam(r, false, true);
-    } catch (err) { toast(err.message); btn.disabled = false; btn.textContent = isNew ? '建立時段' : '儲存'; }
+    } catch (err) { toast(err.message); btn.disabled = false; btn.textContent = isNew ? window.t('newSession') : window.t('save'); }
   };
 }
 
@@ -1835,33 +2004,33 @@ function renderSession(s) {
   const me = TEAM.me.userId, part = partOf(s, me), st = sesState(s), editable = canEditSes(s);
   const scol = sesColorOf(s);
   const head = `<section class="panel ses-head ${scol ? 'colored' : ''}" id="ses-head" ${scol ? `style="--sc:${scol.c}"` : ''}>
-    <div class="ph-row">${scol ? `<span class="state cat">${scol.name}</span>` : ''}<span class="state s-${{ 進行中: 'on', 今天: 'on', 即將: 'soon', 已結束: 'end' }[st] || 'end'}">${st}</span>${tools(`sesinfo:${s.id}`, 'ses-head', `${sesName(s)}-時段`)}</div>
+    <div class="ph-row">${scol ? `<span class="state cat">${sessionColorLabel(scol)}</span>` : ''}<span class="state s-${{ 進行中: 'on', 今天: 'on', 即將: 'soon', 已結束: 'end' }[st] || 'end'}">${sessionStateLabel(st)}</span>${tools(`sesinfo:${s.id}`, 'ses-head', `${sesName(s)}-時段`)}</div>
     <h2 class="ses-title">${esc(sesName(s))}</h2>
     <p class="ses-when">${esc(sesLabel(s))}</p>
     ${s.note ? `<p class="ses-note">${esc(s.note)}</p>` : ''}
-    <p class="ses-people"><span>建立：${esc(s.creator)}</span><span>參加（${s.parts.length}）：${s.parts.map(p => esc(p.name)).join('、') || '—'}</span></p>
+    <p class="ses-people"><span>${window.t('createdBy',{name:esc(s.creator)})}</span><span>${window.t('participantList',{count:s.parts.length,names:s.parts.map(p => esc(p.name)).join('、') || '—'})}</span></p>
     <div class="act-row no-shot">
       <button class="btn plain small" type="button" data-act="sendSes" data-id="${esc(s.id)}">${ICON.send} ${t('inviteTeammates')}</button>
       <button class="btn plain small" type="button" data-act="toSum" data-id="${esc(s.id)}">${t('sessionSummary')} ›</button>
       ${editable ? `<button class="btn plain small" type="button" data-act="editSes" data-id="${esc(s.id)}">${t('edit')}</button><button class="btn cancel small" type="button" data-act="delSes" data-id="${esc(s.id)}">${t('deleteSession')}</button>` : ''}
     </div></section>`;
-  if (!part) return `${subbar('開展紀錄', '', 'backRec')}${head}
-    <div class="join-box"><p>你還沒加入這個時段。加入後就能記錄計數和有效名單。</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">加入這個時段</button></div>`;
+  if (!part) return `${subbar(window.t('records'), '', 'backRec')}${head}
+    <div class="join-box"><p>${window.t('ui28')}</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">${window.t('ui29')}</button></div>`;
   const mine = cardsIn(s.id, me), missing = ITEMS.filter(x => !s.items.includes(x.k));
   const editing = Object.entries(EDIT).filter(([k, d]) => k.startsWith('new') && d.sessionId === s.id);
-  return `${subbar('開展紀錄', '', 'backRec')}${head}${gospelCard(true)}
+  return `${subbar(window.t('records'), '', 'backRec')}${head}${gospelCard(true)}
     <section class="panel" id="my-rec">
       <div class="sec-h"><h2>${t('myCounts')}</h2>${tools(`rec:${s.id}`, 'my-rec', `${sesName(s)}-${TEAM.me.name}`)}</div>
       <p class="shot-only shot-cap">${esc(TEAM.me.name)}・${esc(sesLabel(s))}</p>
       <div class="counters" id="counters">${s.items.map(k => counterHtml(s, part, k, editable)).join('')}</div>
-      ${editable && missing.length ? `<div class="add-items no-shot"><span>加回項目：</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${x.label}</button>`).join('')}</div>` : ''}
+      ${editable && missing.length ? `<div class="add-items no-shot"><span>${window.t('ui27')}</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${window.t(`count_${x.k}`)}</button>`).join('')}</div>` : ''}
       <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || t('autoSaveCounts')}</p>
       <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2></div>
       <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
-        ${!mine.length && !editing.length ? '<p class="muted empty-cards">還沒有記名卡片。遇到願意留資料的人，按下面的按鈕記下來。</p>' : ''}</div>
+        ${!mine.length && !editing.length ? `<p class="muted empty-cards">${window.t('ui25')}</p>` : ''}</div>
       <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} ${t('newCard')}</button>
     </section>
-    <p class="leave"><a href="#" data-act="leaveSes" data-id="${esc(s.id)}">退出這個時段</a></p>`;
+    <p class="leave"><a href="#" data-act="leaveSes" data-id="${esc(s.id)}">${window.t('ui26')}</a></p>`;
 }
 function counterHtml(s, part, k, editable) {
   const x = ITEM[k], v = countOf(s, part, k), cards = k === 'valid' ? cardsIn(s.id, part.userId).length : 0;
@@ -1879,11 +2048,11 @@ function setCount(k, val) {
   const s = sesById(SUB), p = partOf(s, TEAM.me.userId);
   const cards = k === 'valid' ? cardsIn(s.id, p.userId).length : 0;
   let v = Math.max(0, Math.min(99999, Math.floor(+val || 0)));
-  if (k === 'valid' && v < cards) { v = cards; toast(`有效名單不會少於已記名的 ${cards} 張`); }
+  if (k === 'valid' && v < cards) { v = cards; toast(window.t('countMin', {count: cards})); }
   p.counts = { ...p.counts, [k]: v };
   const inp = document.querySelector(`[data-cnt="${k}"]`); if (inp) inp.value = v;
   CNT.sid = s.id;
-  stateMsg('儲存中…');
+  stateMsg(window.t('ui61'));
   clearTimeout(CNT.timer);
   CNT.timer = setTimeout(flushCounts, 700);
 }
@@ -1895,28 +2064,28 @@ async function flushCounts() {
   const p = partOf(s, TEAM.me.userId);
   try {
     await api('saveCounts', { teamId: TEAM.team.id, sessionId: s.id, counts: p.counts });
-    const t = now(); stateMsg(`已儲存 ${pad(t.getHours())}:${pad(t.getMinutes())}`);
+    const t = now(); stateMsg(window.t('countSaved', {time: `${pad(t.getHours())}:${pad(t.getMinutes())}`}));
     delete CACHE[ckey('team', { teamId: TEAM.team.id })]; saveCache();
-  } catch (e) { stateMsg('沒有儲存成功：' + e.message + '（再按一次數字就會重試）'); }
+  } catch (e) { stateMsg(window.t('countFailed', {message:e.message})); }
 }
 addEventListener('pagehide', () => { if (CNT.timer) flushCounts(); });
 
 /* ================= 記名卡片 ================= */
 const blankCard = sid => ({ sessionId: sid, name: '', gender: '', age: '', phone: '', lineId: '', address: '', open: '', photos: [], fu: false, jia: false, pai: false, qu: false, urgent: false, note: '' });
-const cardTags = c => [c.gender, c.age].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('') + (c.open ? `<span class="tag open-${c.open}">${esc(openLabel(c.open))}</span>` : '');
+const cardTags = c => [c.gender, c.age].filter(Boolean).map(x => `<span class="tag">${esc(choiceLabel(x))}</span>`).join('') + (c.open ? `<span class="tag open-${c.open}">${esc(choiceLabel(openLabel(c.open)))}</span>` : '');
 function cardHtml(c, opt = {}) {
   const s = sesById(c.sessionId) || {}, can = c.canEdit && !opt.readonly, sheetCan = c.canEdit && opt.readonly;
-  const info = [['手機', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : ''], ['LINE ID', esc(c.lineId)], ['地址', esc(c.address)], ['備註', esc(c.note)]].filter(x => x[1]);
+  const info = [[window.t('phone'), c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : ''], ['LINE ID', esc(c.lineId)], [window.t('address'), esc(c.address)], [window.t('noteOptional'), esc(c.note)]].filter(x => x[1]);
   return `<article class="pcard ${c.urgent ? 'urgent' : ''}" id="card-${esc(c.id)}">
-    <div class="pc-head"><div class="pc-name"><b>${esc(c.name) || '<span class="muted">（未填姓名）</span>'}</b>${c.urgent ? `<span class="urgent-mark">${ICON.star}迫切代禱</span>` : ''}<div class="tags">${cardTags(c)}</div></div>
+    <div class="pc-head"><div class="pc-name"><b>${esc(c.name) || `<span class="muted">${window.t('unnamed')}</span>`}</b>${c.urgent ? `<span class="urgent-mark">${ICON.star}${window.t('urgent')}</span>` : ''}<div class="tags">${cardTags(c)}</div></div>
       ${tools(`card:${c.id}`, `card-${c.id}`, `${c.name || '記名卡片'}`)}</div>
-    <div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!c[f.k]}" ${can ? `data-act="flag" data-id="${esc(c.id)}" data-k="${f.k}"` : 'disabled'} title="${f.label}">${f.short}</button>`).join('')}
-      <button class="flag star" type="button" aria-pressed="${!!c.urgent}" ${can ? `data-act="flag" data-id="${esc(c.id)}" data-k="urgent"` : 'disabled'}>${ICON.star}<span>迫切代禱</span></button></div>
+    <div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!c[f.k]}" ${can ? `data-act="flag" data-id="${esc(c.id)}" data-k="${f.k}"` : 'disabled'} title="${choiceLabel(f.label)}">${flagShort(f)}</button>`).join('')}
+      <button class="flag star" type="button" aria-pressed="${!!c.urgent}" ${can ? `data-act="flag" data-id="${esc(c.id)}" data-k="urgent"` : 'disabled'}>${ICON.star}<span>${window.t('ui30')}</span></button></div>
     ${info.length ? `<dl class="pc-info">${info.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
-    ${c.hidden ? '<p class="muted small">手機、LINE ID、地址只有記名的人和有權限的人看得到。</p>' : ''}
-    ${c.photos && c.photos.length ? `<div class="pc-photos">${c.photos.map(u => `<img src="${esc(u)}" alt="${esc(c.name)}的照片" loading="lazy" crossorigin="anonymous">`).join('')}</div>` : ''}
-    <div class="pc-foot"><span>開展者 ${esc(c.owner)}${opt.showSes && s.date ? `・${esc(dayLabel(s.date))} ${esc(s.place || '')}` : ''}</span>
-      ${can || sheetCan ? `<span class="pc-acts no-shot"><button class="pc-btn" type="button" data-act="${sheetCan ? 'editCardGo' : 'editCard'}" data-id="${esc(c.id)}">${ICON.edit}編輯</button><button class="pc-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">${ICON.trash}刪除</button></span>` : ''}</div>
+    ${c.hidden ? `<p class="muted small">${window.t('ui31')}</p>` : ''}
+    ${c.photos && c.photos.length ? `<div class="pc-photos">${c.photos.map(u => `<img src="${esc(u)}" alt="${window.t('photoAlt', {name:esc(c.name)})}" loading="lazy" crossorigin="anonymous">`).join('')}</div>` : ''}
+    <div class="pc-foot"><span>${window.t('outreachWorker')} ${esc(c.owner)}${opt.showSes && s.date ? `・${esc(dayLabel(s.date))} ${esc(s.place || '')}` : ''}</span>
+      ${can || sheetCan ? `<span class="pc-acts no-shot"><button class="pc-btn" type="button" data-act="${sheetCan ? 'editCardGo' : 'editCard'}" data-id="${esc(c.id)}">${ICON.edit}${window.t('edit')}</button><button class="pc-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">${ICON.trash}${window.t('ui33')}</button></span>` : ''}</div>
   </article>`;
 }
 function cardEditHtml(key, d) {
@@ -1955,13 +2124,13 @@ async function uploadPhoto(inp) {
   const key = inp.dataset.photo, file = (inp.files || [])[0], d = EDIT[key];
   inp.value = '';
   if (!file || !d) return;
-  const st = $(`ph-st-${key}`); if (st) st.textContent = '上傳中…';
+  const st = $(`ph-st-${key}`); if (st) st.textContent = window.t('ui57');
   try {
     const dataUrl = await shrinkImage(file, 1200, 0.82);
     syncDrafts();
     d.photos = [...(d.photos || []), (await api('uploadImage', { data: dataUrl, mime: 'image/jpeg' })).url].slice(0, 3);
     rerenderCard(key);
-  } catch (e) { if (st) st.textContent = ''; toast('上傳失敗：' + e.message); }
+  } catch (e) { if (st) st.textContent = ''; toast(window.t('ui58') + e.message); }
 }
 function shrinkImage(file, maxW, quality) {
   return new Promise((resolve, reject) => {
@@ -1975,7 +2144,7 @@ function shrinkImage(file, maxW, quality) {
       URL.revokeObjectURL(img.src);
       resolve(c.toDataURL('image/jpeg', quality));
     };
-    img.onerror = () => reject(new Error('無法讀取這張圖片'));
+    img.onerror = () => reject(new Error(window.t('ui59')));
     img.src = URL.createObjectURL(file);
   });
 }
@@ -1984,8 +2153,8 @@ async function saveCardDraft(key, btn) {
   const d = EDIT[key];
   const card = { ...d, id: key.startsWith('new') ? '' : key };
   const filled = ['name', 'gender', 'age', 'phone', 'lineId', 'address', 'open', 'note'].some(f => card[f]) || (card.photos || []).length;
-  if (!filled) { toast('至少填一個欄位再儲存'); return; }
-  btn.disabled = true; btn.textContent = '儲存中…';
+  if (!filled) { toast(window.t('ui60')); return; }
+  btn.disabled = true; btn.textContent = window.t('ui61');
   try {
     const r = await api('saveCard', { teamId: TEAM.team.id, card });
     const i = TEAM.cards.findIndex(x => x.id === r.card.id);
@@ -1995,9 +2164,9 @@ async function saveCardDraft(key, btn) {
     const s = sesById(r.card.sessionId);
     if (s && !partOf(s, TEAM.me.userId)) s.parts.push({ userId: TEAM.me.userId, name: TEAM.me.name, counts: {} });
     delete EDIT[key];
-    toast('已儲存記名卡片');
+    toast(window.t('ui62'));
     renderTeam(true);
-  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = '儲存'; }
+  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = window.t('ui63'); }
 }
 /* ================= 彙整共用：名單表格（點一列展開完整記名卡片） ================= */
 const OPEN_ROWS = new Set();
@@ -2006,8 +2175,8 @@ function listTable(cards, id, opt = {}) {
   if (!cards.length) return `<p class="muted empty-cards">${t('noContacts')}</p>`;
   return `<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>${t('nameColumn')}</th><th>${t('genderColumn')}</th><th>${t('ageColumn')}</th><th>${t('openColumn')}</th><th>${t('outreachWorker')}</th></tr></thead><tbody>
     ${cards.map((c, i) => `<tr class="row ${c.urgent ? 'urgent' : ''}" data-act="toggleRow" data-id="${esc(c.id)}" aria-expanded="${OPEN_ROWS.has(c.id)}" tabindex="0">
-      <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${f.short}</i>`).join('')}</td>
-      <td>${esc(c.gender) || '—'}</td><td>${esc(c.age) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
+      <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${flagShort(f)}</i>`).join('')}</td>
+      <td>${esc(choiceLabel(c.gender)) || '—'}</td><td>${esc(choiceLabel(c.age)) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
       ${OPEN_ROWS.has(c.id) ? `<tr class="detail"><td colspan="6">${cardHtml(c, { showSes: opt.showSes })}</td></tr>` : ''}`).join('')}
   </tbody></table></div><p class="tbl-hint no-shot">${t('openContactHint')}</p>`;
 }
@@ -2022,13 +2191,13 @@ function countTable(rows, items, firstCol) {
 /* ================= 時段彙整 ================= */
 function renderSesSum() {
   const list = sortSes(TEAM.sessions);
-  if (!list.length) return `<div class="empty"><p>還沒有開展時段。</p><p class="muted">在「開展紀錄」建立時段、記錄之後，這裡會自動彙整。</p></div>`;
+  if (!list.length) return `<div class="empty"><p>${t('noSessions')}</p><p class="muted">${t('noSessionSummary')}</p></div>`;
   const s = sesById(SUB) || list.find(x => sesState(x) !== '即將') || list[0];
   SUB = s.id;
   const cards = sortCards(cardsIn(s.id));
-  return `<label class="field ses-pick"><span>${t('chooseSession')}</span><select class="inp" id="sum-pick">${list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(dayLabel(x.date))} ${esc(sesName(x))}（${sesState(x)}）</option>`).join('')}</select></label>
+  return `<label class="field ses-pick"><span>${t('chooseSession')}</span><select class="inp" id="sum-pick">${list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(dayLabel(x.date))} ${esc(sesName(x))}（${sessionStateLabel(sesState(x))}）</option>`).join('')}</select></label>
     <section class="panel sum" id="sum-ses">
-      <div class="sec-h stack"><div><h2>${esc(sesName(s))}</h2><p class="muted small">${esc(sesLabel(s))}・${s.parts.length} 人參加</p></div>${tools(`sum:${s.id}`, 'sum-ses', `${sesName(s)}-時段彙整`, `<button type="button" class="tool" data-act="sendSum" data-id="${esc(s.id)}" aria-label="發到 LINE">${ICON.send}<span>LINE</span></button>`)}</div>
+      <div class="sec-h stack"><div><h2>${esc(sesName(s))}</h2><p class="muted small">${esc(sesLabel(s))}・${window.t('participants',{count:s.parts.length})}</p></div>${tools(`sum:${s.id}`, 'sum-ses', `${sesName(s)}-時段彙整`, `<button type="button" class="tool" data-act="sendSum" data-id="${esc(s.id)}" aria-label="${t('sendLine')}">${ICON.send}<span>LINE</span></button>`)}</div>
       <div class="tiles">${s.items.map(k => `<div class="tile"><b>${sesTotal(s, k)}</b><small>${t(`count_${k}`)}</small></div>`).join('')}</div>
       <h3 class="tbl-h">${t('countsSummary')}</h3>
       ${s.parts.length ? countTable(s.parts.map(p => ({ label: esc(p.name), v: Object.fromEntries(s.items.map(k => [k, countOf(s, p, k)])) })), s.items, t('outreachWorker')) : `<p class="muted">${t('noParticipants')}</p>`}
@@ -2051,19 +2220,19 @@ function renderAll() {
     s.items.forEach(k => { r.v[k] = (r.v[k] || 0) + countOf(s, p, k); });
   }));
   const all = sortCards(TEAM.cards);
-  const filters = [['all', '全部', all.length], ['A', 'A 非常敞開', all.filter(c => c.open === 'A').length], ['B', 'B 普通', all.filter(c => c.open === 'B').length], ['C', 'C 較無興趣', all.filter(c => c.open === 'C').length], ['urgent', '迫切代禱', all.filter(c => c.urgent).length]];
+  const filters = [['all', window.t('all'), all.length], ['A', choiceLabel('A 非常敞開'), all.filter(c => c.open === 'A').length], ['B', LANG === 'en' ? 'B Receptive' : 'B 普通', all.filter(c => c.open === 'B').length], ['C', choiceLabel('C 較無興趣'), all.filter(c => c.open === 'C').length], ['urgent', window.t('urgent'), all.filter(c => c.urgent).length]];
   const shown = all.filter(c => LIST_FILTER === 'all' || (LIST_FILTER === 'urgent' ? c.urgent : c.open === LIST_FILTER));
   const t = TEAM.team;
   return `<section class="panel sum" id="sum-all">
-      <div class="sec-h stack"><div><h2>累積到目前</h2><p class="muted small">${esc(periodLabel(t.start, t.end))}${t.start || t.end ? '・' : ''}${ss.length} 個時段・${Object.values(people).reduce((n, r) => n + r.n, 0)} 人次</p></div>${tools('all', 'sum-all', `${t.title}-累積彙整`)}</div>
-      <div class="tiles">${used.map(k => `<div class="tile"><b>${tot(k)}</b><small>${window.t(`count_${k}`)}</small></div>`).join('') || '<p class="muted">還沒有紀錄。</p>'}</div>
-      ${ss.length ? `<h3 class="tbl-h">各時段計數</h3>${countTable(ss.map(s => ({ label: `${esc(dayLabel(s.date))}<small>${esc(sesName(s))}</small>`, v: Object.fromEntries(used.map(k => [k, s.items.includes(k) ? sesTotal(s, k) : null])) })), used, '時段')}
-      <h3 class="tbl-h">各隊員計數</h3>${countTable(Object.values(people).map(r => ({ label: `${r.label}<small>${r.n} 次</small>`, v: r.v })), used, '隊員')}` : ''}
+      <div class="sec-h stack"><div><h2>${window.t('summaryToDate')}</h2><p class="muted small">${esc(periodLabel(t.start, t.end))}${t.start || t.end ? '・' : ''}${window.t('teamCount',{count:ss.length})}・${window.t('participationCount',{count:Object.values(people).reduce((n, r) => n + r.n, 0)})}</p></div>${tools('all', 'sum-all', `${t.title}-累積彙整`)}</div>
+      <div class="tiles">${used.map(k => `<div class="tile"><b>${tot(k)}</b><small>${window.t(`count_${k}`)}</small></div>`).join('') || `<p class="muted">${window.t('noRecords')}</p>`}</div>
+      ${ss.length ? `<h3 class="tbl-h">${window.t('sessionCounts')}</h3>${countTable(ss.map(s => ({ label: `${esc(dayLabel(s.date))}<small>${esc(sesName(s))}</small>`, v: Object.fromEntries(used.map(k => [k, s.items.includes(k) ? sesTotal(s, k) : null])) })), used, window.t('sessions'))}
+      <h3 class="tbl-h">${window.t('memberCounts')}</h3>${countTable(Object.values(people).map(r => ({ label: `${r.label}<small>${window.t('countTimes',{count:r.n})}</small>`, v: r.v })), used, window.t('members'))}` : ''}
     </section>
     <section class="panel sum" id="sum-list">
-      <div class="sec-h"><h2>累積名單<span class="n">${all.length}</span></h2>${tools('list', 'sum-list', `${t.title}-累積名單`)}</div>
+      <div class="sec-h"><h2>${window.t('totalContacts')}<span class="n">${all.length}</span></h2>${tools('list', 'sum-list', `${t.title}-累積名單`)}</div>
       <div class="chips no-shot">${filters.map(([k, l, n]) => `<button class="chip ${LIST_FILTER === k ? 'on' : ''}" type="button" data-act="listFilter" data-k="${k}">${l} ${n}</button>`).join('')}</div>
-      ${LIST_FILTER !== 'all' ? `<p class="shot-only shot-cap">篩選：${filters.find(f => f[0] === LIST_FILTER)[1]}</p>` : ''}
+      ${LIST_FILTER !== 'all' ? `<p class="shot-only shot-cap">${window.t('filter')}${filters.find(f => f[0] === LIST_FILTER)[1]}</p>` : ''}
       ${listTable(shown, 'tbl-all', { showSes: true })}
     </section>`;
 }
@@ -2149,30 +2318,51 @@ const bubble = (th, body, footer) => ({ type: 'bubble', size: 'mega', styles: { 
   body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: body }, footer });
 function inviteFlex(t) {
   const th = themeOf(t);
-  const body = [...flexHead(t, '邀請你加入開展隊', t.title, th),
-    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo('期間', periodLabel(t.start, t.end), th), flexInfo('負責人', t.owner, th)] }];
+  const body = [...flexHead(t, window.t('inviteTitle'), t.title, th),
+    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo(window.t('period'), periodLabel(t.start, t.end), th), flexInfo(window.t('owner'), t.owner, th)] }];
   if (t.desc) body.push({ type: 'text', text: t.desc.slice(0, 300), size: 'sm', color: '#66675F', wrap: true, margin: 'lg' });
-  return { type: 'flex', altText: `邀請你加入「${t.title}」`, contents: bubble(th, body, flexBtn('加入開展隊', liffUrl(`join=${t.code}`), th)) };
+  return { type: 'flex', altText: `${window.t('inviteTitle')}: ${t.title}`, contents: bubble(th, body, flexBtn(window.t('joinTeam'), liffUrl(`join=${t.code}`), th)) };
 }
 function sesFlex(s) {
   const t = TEAM.team, th = themeOf(t);
-  const body = [...flexHead(t, `${t.title}・開展時段`, sesName(s), th),
-    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo('日期', dayLabel(s.date), th), flexInfo('時間', timeRange(s), th), flexInfo('地點', s.place, th), flexInfo('參加', `${s.parts.length} 人`, th)] }];
+  const body = [...flexHead(t, `${t.title}・${window.t('outreachSessions')}`, sesName(s), th),
+    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo(window.t('date'), dayLabel(s.date), th), flexInfo(window.t('ui4'), timeRange(s), th), flexInfo(window.t('ui12'), s.place, th), flexInfo(window.t('members'), String(s.parts.length), th)] }];
   if (s.note) body.push({ type: 'text', text: s.note.slice(0, 300), size: 'sm', color: '#66675F', wrap: true, margin: 'lg' });
   const q = `t=${encodeURIComponent(t.id)}&s=${encodeURIComponent(s.id)}${t.open && t.code ? `&j=${t.code}` : ''}`;
-  return { type: 'flex', altText: `一起來開展：${sesLabel(s)}`, contents: bubble(th, body, flexBtn('加入這個時段', liffUrl(q), th)) };
+  return { type: 'flex', altText: `${window.t('outreachSessions')}: ${sesLabel(s)}`, contents: bubble(th, body, flexBtn(window.t('ui29'), liffUrl(q), th)) };
 }
 function sumFlex(s) {
   const t = TEAM.team, th = themeOf(t), cards = sortCards(cardsIn(s.id));
-  const body = [...flexHead(t, `${t.title}・時段彙整`, sesName(s), th),
-    { type: 'text', text: `${sesLabel(s)}・${s.parts.length} 人參加`, size: 'xs', color: '#66675F', wrap: true, margin: 'sm' },
-    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: s.items.map(k => flexInfo(ITEM[k].label, sesTotal(s, k), th)) }];
+  const body = [...flexHead(t, `${t.title}・${window.t('sessionSummary')}`, sesName(s), th),
+    { type: 'text', text: `${sesLabel(s)}・${window.t('participants',{count:s.parts.length})}`, size: 'xs', color: '#66675F', wrap: true, margin: 'sm' },
+    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: s.items.map(k => flexInfo(window.t(`count_${k}`), sesTotal(s, k), th)) }];
   if (cards.length) {
-    body.push({ type: 'separator', margin: 'lg' }, { type: 'text', text: `有效名單（${cards.length}）`, size: 'sm', weight: 'bold', color: '#22302A', margin: 'lg' });
+    body.push({ type: 'separator', margin: 'lg' }, { type: 'text', text: `${window.t('contactsSummary')} (${cards.length})`, size: 'sm', weight: 'bold', color: '#22302A', margin: 'lg' });
     body.push({ type: 'text', text: cards.slice(0, 40).map((c, i) => `${i + 1}. ${c.name || '—'}${c.urgent ? '★' : ''}（${[c.gender, c.age, c.open].filter(Boolean).join('／') || '—'}）${c.owner}`).join('\n'), size: 'sm', color: '#22302A', wrap: true, margin: 'sm' });
   }
-  return { type: 'flex', altText: `時段彙整：${sesName(s)} ${dayLabel(s.date)}`, contents: bubble(th, body, flexBtn('看完整彙整', liffUrl(`t=${encodeURIComponent(t.id)}&tab=ses&s=${encodeURIComponent(s.id)}`), th)) };
+  return { type: 'flex', altText: `${window.t('sessionSummary')}: ${sesName(s)} ${dayLabel(s.date)}`, contents: bubble(th, body, flexBtn(window.t('sessionSummary'), liffUrl(`t=${encodeURIComponent(t.id)}&tab=ses&s=${encodeURIComponent(s.id)}`), th)) };
 }
+// English share text is generated from the same records without changing stored values.
+const COPY_ZH = {...COPY};
+const cardBriefEn = (c, i) => `${i + 1}. ${c.name || window.t('unnamed')}${c.urgent ? ' ★' : ''} (${[choiceLabel(c.gender), choiceLabel(c.age), c.open].filter(Boolean).join(' / ') || '—'}) ${c.owner}`;
+const countLineEn = (s, get) => s.items.map(k => `${window.t(`count_${k}`)} ${get(k)}`).join(' | ');
+const COPY_EN = {
+  card: id => {
+    const c = TEAM.cards.find(x => x.id === id), ses = sesById(c.sessionId) || {};
+    return [`${c.name || window.t('unnamed')}${c.urgent ? ' ★ ' + window.t('urgent') : ''}`,
+      [choiceLabel(c.gender), choiceLabel(c.age), c.open ? choiceLabel(openLabel(c.open)) : ''].filter(Boolean).join(' / '),
+      c.phone && `${window.t('phone')}: ${c.phone}`, c.lineId && `LINE ID: ${c.lineId}`, c.address && `${window.t('address')}: ${c.address}`,
+      FLAGS.some(f => c[f.k]) && FLAGS.filter(f => c[f.k]).map(flagLong).join(', '), c.note && `${window.t('noteOptional')}: ${c.note}`,
+      `${window.t('outreachWorker')}: ${c.owner}${ses.date ? ` (${dayLabel(ses.date)} ${ses.place || ''})` : ''}`].filter(Boolean).join('\n');
+  },
+  sesinfo: id => { const s = sesById(id); return [`${window.t('outreachSessions')}: ${sesName(s)}`, sesLabel(s), s.note, window.t('createdBy',{name:s.creator}), window.t('participantList',{count:s.parts.length,names:s.parts.map(p => p.name).join(', ') || '—'}), liffUrl(`t=${encodeURIComponent(TEAM.team.id)}&s=${encodeURIComponent(s.id)}`)].filter(Boolean).join('\n'); },
+  rec: id => { const s = sesById(id), p = partOf(s, TEAM.me.userId), cards = cardsIn(id, TEAM.me.userId); return [`${window.t('records')}: ${sesName(s)}`, sesLabel(s), `${window.t('outreachWorker')}: ${TEAM.me.name}`, countLineEn(s,k => countOf(s,p,k)), ...cards.map(cardBriefEn)].join('\n'); },
+  sum: id => { const s = sesById(id), cards = sortCards(cardsIn(id)); return [`${window.t('sessionSummary')}: ${sesName(s)}`,sesLabel(s),window.t('participants',{count:s.parts.length}),`${window.t('total')}: ${countLineEn(s,k => sesTotal(s,k))}`,...s.parts.map(p => `${p.name}: ${countLineEn(s,k => countOf(s,p,k))}`), `${window.t('contactsSummary')} (${cards.length})`,...cards.map(cardBriefEn)].join('\n'); },
+  all: () => { const ss = sortSes(TEAM.sessions).filter(s => sesState(s) !== '即將' || s.parts.some(p => Object.keys(p.counts || {}).length)); return [`${window.t('overallSummary')}: ${TEAM.team.title}`, window.t('teamCount',{count:ss.length}), ITEMS.filter(x => ss.some(s => s.items.includes(x.k))).map(x => `${window.t(`count_${x.k}`)} ${ss.reduce((n,s) => n + (s.items.includes(x.k) ? sesTotal(s,x.k) : 0), 0)}`).join(' | '), ...ss.map(s => `${dayLabel(s.date)} ${sesName(s)}: ${countLineEn(s,k => sesTotal(s,k))}`)].join('\n'); },
+  list: () => { const cards = sortCards(TEAM.cards).filter(c => LIST_FILTER === 'all' || (LIST_FILTER === 'urgent' ? c.urgent : c.open === LIST_FILTER)); return [`${window.t('totalContacts')}: ${TEAM.team.title} (${cards.length})`,...cards.map(cardBriefEn)].join('\n'); },
+  pray: key => { const block = f => [`${flagLong(f)} (${prayNames(f.k).length})`, ...prayNames(f.k).map(c => `${c.urgent ? '★ ' : '• '}${c.name || window.t('unnamed')} (${c.owner})`)].join('\n'); return (key ? [FLAGS.find(f => f.k === key)] : FLAGS).map(block).join('\n\n'); }
+};
+Object.keys(COPY_EN).forEach(key => { COPY[key] = (...args) => (LANG === 'en' ? COPY_EN[key] : COPY_ZH[key])(...args); });
 /* ================= 隊員：邀請、職稱、權限、開展隊設定 ================= */
 let MEM_EDIT = '';   // 正在設定的隊員 userId
 let TEAM_EDIT = false;
@@ -2187,7 +2377,7 @@ function renderMembers() {
       <h2>${window.t('inviteMembers')}</h2>
       ${t.code && t.open ? `<p class="muted small">${window.t('inviteHelp')}</p>
         <div class="invite-link"><code>${esc(liffUrl(`join=${t.code}`))}</code></div>
-        <div class="btn-row"><button class="btn send" type="button" data-act="sendInvite">${ICON.send} 發到 LINE</button><button class="btn plain" type="button" data-act="copyInvite">${ICON.copy} 複製連結</button></div>
+        <div class="btn-row"><button class="btn send" type="button" data-act="sendInvite">${ICON.send} ${window.t('sendLine')}</button><button class="btn plain" type="button" data-act="copyInvite">${ICON.copy} ${window.t('copyLink')}</button></div>
         ${can ? `<p class="small"><a href="#" data-act="resetInvite">${window.t('resetLink')}</a>${window.t('oldLinkInvalid')}</p>` : ''}`
       : `<p class="muted">${window.t(t.open ? 'noInviteAccess' : 'closedInvites')}${can ? window.t('enableInvites') : ''}</p>`}
     </section>
@@ -2204,7 +2394,7 @@ function memberEditor(m) {
   const owner = m.perms.owner;
   return `<div class="member-edit no-shot" id="mem-edit">
     <label class="field"><span>${window.t('role')}</span><input id="me-title" maxlength="12" value="${esc(m.title)}"></label>
-    <div class="chips">${TITLE_CHIPS.map(x => `<button class="chip" type="button" data-act="titleChip" data-v="${x}">${x}</button>`).join('')}</div>
+    <div class="chips">${TITLE_CHIPS.map(x => `<button class="chip" type="button" data-act="titleChip" data-v="${x}">${choiceLabel(x)}</button>`).join('')}</div>
     ${owner ? `<p class="muted small">${t('ownerAllPermissions')}</p>` : `<div class="perm-presets"><span>${window.t('quickApply')}</span><button class="chip" type="button" data-act="permPreset" data-v="admin">${window.t('manager')}</button><button class="chip" type="button" data-act="permPreset" data-v="member">${window.t('regularMember')}</button></div>
     <div class="checks">${PERMS.map(p => `<label class="check"><input type="checkbox" data-perm="${p.k}" ${m.perms[p.k] ? 'checked' : ''}><span>${permissionText(p, 'label')}<small>${permissionText(p, 'help')}</small></span></label>`).join('')}</div>`}
     <div class="btn-row"><button class="btn plain" type="button" data-act="memCancel">${t('cancel')}</button><button class="btn send" type="button" data-act="memSave" data-id="${esc(m.userId)}">${t('save')}</button></div>
@@ -2212,6 +2402,8 @@ function memberEditor(m) {
   </div>`;
 }
 COPY.members = () => [`【${TEAM.team.title}】隊員 ${TEAM.members.length} 人`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name}（${m.title || '隊員'}）`)].join('\n');
+const membersCopyZh = COPY.members;
+COPY.members = () => LANG === 'en' ? [`${window.t('members')}: ${TEAM.team.title} (${TEAM.members.length})`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name} (${m.title || window.t('member')})`)].join('\n') : membersCopyZh();
 /* ================= 所有按鈕的動作（用 data-act 統一處理） ================= */
 const ACTS = {
   home: () => { flushCounts(); MEM_EDIT = ''; TEAM_EDIT = false; homeFlow(); },
@@ -2227,7 +2419,7 @@ const ACTS = {
   newSes: () => sesFormFlow(null),
   sesFilter: b => { SES_FILTER = b.dataset.k; renderTeam(true); },
   openUrl: b => openUrl(b.dataset.url),
-  copyGospel: () => copyText(`送你一個 1 分鐘的小故事：「人生的奧秘」——人為什麼被造？人生的意義在哪裡？\n${GOSPEL.share}`, '已複製，可以貼給對方'),
+  copyGospel: () => copyText(window.t('gospelText',{url:GOSPEL.share}), '已複製，可以貼給對方'),
   timeMode: b => { TIME24 = b.dataset.v === '1'; try { localStorage.setItem(TIME_KEY, TIME24 ? '1' : '0'); } catch (e) {} redrawTimePicks(); },
   addSlot: () => { readSlots(); const last = SLOTS[SLOTS.length - 1], d = parseYmd(last.date) || now(); SLOTS.push({ date: ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), start: SLOTS[0].start, end: SLOTS[0].end }); drawSlots(); },
   rmSlot: b => { readSlots(); SLOTS.splice(+b.dataset.i, 1); drawSlots(); },
@@ -2236,7 +2428,7 @@ const ACTS = {
   editSes: b => sesFormFlow(sesById(b.dataset.id)),
   delSes: async b => {
     const s = sesById(b.dataset.id), n = cardsIn(s.id).length;
-    if (!await confirmBox({ title: `刪除「${sesName(s)}」？`, text: `這個時段所有人的計數${n ? `和 ${n} 張記名卡片` : ''}都會一起刪除，無法復原。`, ok: '刪除時段' })) return;
+    if (!await confirmBox({ title: `刪除「${sesName(s)}」？`, text: window.t('sessionDeleteInfo',{count:n}), ok: '刪除時段' })) return;
     // 畫面先拿掉，背景再告訴後端；失敗就重抓回來
     const tid = TEAM.team.id; TEAM.sessions = TEAM.sessions.filter(x => x.id !== s.id); TEAM.cards = TEAM.cards.filter(c => c.sessionId !== s.id); SUB = ''; renderTeam(false); toast('已刪除時段');
     try { const r = await api('deleteSession', { teamId: tid, sessionId: s.id }); if (TEAM && TEAM.team.id === tid) await applyTeam(r, true); } catch (e) { toast(e.message); if (TEAM && TEAM.team.id === tid) reloadTeam(true).catch(() => {}); }
@@ -2263,7 +2455,7 @@ const ACTS = {
   rmItem: async b => {
     const s = sesById(SUB), k = b.dataset.k;
     if (s.items.length <= 1) { toast('至少要留一個計數項目'); return; }
-    if (!await confirmBox({ title: `從這個時段移除「${ITEM[k].label}」？`, text: '大家都不會再看到、統計這個項目。之後加回來，原本記的數字還在。', ok: '移除' })) return;
+    if (!await confirmBox({ title: `從這個時段移除「${window.t(`count_${k}`)}」？`, text: '大家都不會再看到、統計這個項目。之後加回來，原本記的數字還在。', ok: '移除' })) return;
     await saveItems(s, s.items.filter(x => x !== k));
   },
   addItem: b => { const s = sesById(SUB); saveItems(s, ITEMS.map(x => x.k).filter(k => s.items.includes(k) || k === b.dataset.k)); },
@@ -2282,7 +2474,7 @@ const ACTS = {
     const c = TEAM.cards.find(x => x.id === b.dataset.id);
     if (!c) return;
     b.closest('.modal.on') && b.closest('.modal.on').remove();
-    if (!await confirmBox({ title: `刪除「${c.name || '這張記名卡片'}」？`, text: '刪除後無法復原，代禱牆上的名字也會一起移除。', ok: '刪除' })) return;
+    if (!await confirmBox({ title: `刪除「${c.name || window.t('deleteContactName')}」？`, text: '刪除後無法復原，代禱牆上的名字也會一起移除。', ok: '刪除' })) return;
     try { await api('deleteCard', { teamId: TEAM.team.id, cardId: c.id }); TEAM.cards = TEAM.cards.filter(x => x.id !== c.id); toast('已刪除'); renderTeam(true); } catch (e) { toast(e.message); }
   },
   flag: async b => {
@@ -2300,14 +2492,14 @@ const ACTS = {
   copy: b => { const [k, arg] = b.dataset.k.split(':'); syncDrafts(); copyText(COPY[k](arg)); },
   shot: async b => {
     const el = $(b.dataset.id); if (!el) return;
-    const label = b.querySelector('span'); const old = label.textContent; label.textContent = '產生中…'; b.disabled = true;
+    const label = b.querySelector('span'); const old = label.textContent; label.textContent = translateMessage('產生中…'); b.disabled = true;
     try { await saveBlob(await shotElement(el, fileName(b.dataset.name)), fileName(b.dataset.name)); }
     catch (e) { toast('存圖失敗：' + e.message); }
     finally { label.textContent = old; b.disabled = false; }
   },
   // 隊員
   sendInvite: () => pickAndSend(inviteFlex(TEAM.team), '已發出邀請'),
-  copyInvite: () => copyText(`邀請你加入「${TEAM.team.title}」開展隊，點連結用 LINE 登入就能加入：\n${liffUrl(`join=${TEAM.team.code}`)}`, '已複製邀請連結'),
+  copyInvite: () => copyText(window.t('inviteText',{name:TEAM.team.title,url:liffUrl(`join=${TEAM.team.code}`)}), '已複製邀請連結'),
   resetInvite: async () => {
     if (!await confirmBox({ title: '重設邀請連結？', text: '舊的邀請連結會失效，已經加入的隊員不受影響。', ok: '重設' })) return;
     try { const r = await api('resetInvite', { teamId: TEAM.team.id }); TEAM.team = r.team; toast('已產生新的邀請連結'); renderTeam(true); } catch (e) { toast(e.message); }
@@ -2349,7 +2541,7 @@ function showCardSheet(id) {
   const c = TEAM.cards.find(x => x.id === id); if (!c) return;
   const box = document.createElement('div');
   box.className = 'modal on';
-  box.innerHTML = `<div class="modal-panel wide" style="${themeVars(themeOf(TEAM.team))}">${cardHtml(c, { showSes: true, readonly: true })}<button class="btn plain" type="button" data-close style="margin-top:12px">關閉</button></div>`;
+  box.innerHTML = `<div class="modal-panel wide" style="${themeVars(themeOf(TEAM.team))}">${cardHtml(c, { showSes: true, readonly: true })}<button class="btn plain" type="button" data-close style="margin-top:12px">${window.t('close')}</button></div>`;
   document.body.append(box);
   box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); });
 }
@@ -2410,7 +2602,7 @@ function maybeStartTour() {
   if (seen >= TOUR_VERSION) return;
   markTour(w);
   const fresh = TOUR_STEPS.filter(s => s.since > seen && s.where === w);
-  if (fresh.length) notice(`新功能：${fresh.map(s => s.title).join('、')}`, '看介紹', () => startTour(fresh));
+  if (fresh.length) notice(window.t('newFeatures',{features:fresh.map(s => LANG === 'en' ? TOUR_EN[TOUR_STEPS.indexOf(s)][0] : s.title).join(', ')}), window.t('showIntro'), () => startTour(fresh));
 }
 function notice(text, action, fn) {
   const n = $('notice');
@@ -2509,9 +2701,9 @@ const ADM_SEL = new Set();      // 勾選的開展隊
 let ADM_Q = '', ADM_SCOPE = 'all', ADM_EDIT = '';
 async function adminFlow() {
   setNav(null); TEAM = null;
-  document.title = '後台管理';
+  document.title = window.t('administration');
   setUrl(location.pathname + (DEMO ? '?demo=admin' : '?admin'));
-  if (!ADM) view(`${subbar('我的開展隊', '後台管理')}${loading()}`);
+  if (!ADM) view(`${subbar(window.t('myTeams'), window.t('administration'))}${loading()}`);
   const nav = NAV;
   const r = await apiCached('adminTeams', {}, fresh => { ADM = fresh; if (nav === NAV && !ADM_EDIT) renderAdmin(true); });
   ADM = r; ADM_SEL.clear(); ADM_EDIT = '';
@@ -2526,22 +2718,22 @@ function renderAdmin(keep) {
   const shown = admShown(), sum = k => shown.reduce((n, t) => n + (t[k] || 0), 0);
   [...ADM_SEL].forEach(id => { if (!ADM.teams.some(t => t.id === id)) ADM_SEL.delete(id); });
   const allOn = shown.length && shown.every(t => ADM_SEL.has(t.id));
-  view(`${subbar('我的開展隊', '後台管理')}
-    <p class="adm-who">${ADM.isAdmin ? '你是<b>平台管理員</b>，可以管理所有開展隊。' : '這裡列出你建立的開展隊，可以修改、開放／關閉加入、刪除。'}</p>
+  view(`${subbar(window.t('myTeams'), window.t('administration'))}
+    <p class="adm-who">${window.t(ADM.isAdmin ? 'adminPlatformHelp' : 'adminOwnerHelp')}</p>
     <section class="panel" id="adm-sum">
-      <div class="sec-h"><h2>總覽</h2>${tools('admin', 'adm-sum', '後台總覽')}</div>
-      <div class="tiles"><div class="tile"><b>${shown.length}</b><small>開展隊</small></div><div class="tile"><b>${sum('memberCount')}</b><small>隊員</small></div><div class="tile"><b>${sum('sessionCount')}</b><small>時段</small></div>
-        <div class="tile"><b>${sum('partCount')}</b><small>參與人次</small></div><div class="tile"><b>${sum('cardCount')}</b><small>名單</small></div><div class="tile"><b>${shown.filter(t => t.open).length}</b><small>開放加入</small></div></div>
+      <div class="sec-h"><h2>${window.t('overview')}</h2>${tools('admin', 'adm-sum', '後台總覽')}</div>
+      <div class="tiles"><div class="tile"><b>${shown.length}</b><small>${window.t('teams')}</small></div><div class="tile"><b>${sum('memberCount')}</b><small>${window.t('members')}</small></div><div class="tile"><b>${sum('sessionCount')}</b><small>${window.t('sessions')}</small></div>
+        <div class="tile"><b>${sum('partCount')}</b><small>${window.t('attendances')}</small></div><div class="tile"><b>${sum('cardCount')}</b><small>${window.t('cards')}</small></div><div class="tile"><b>${shown.filter(t => t.open).length}</b><small>${window.t('openJoin')}</small></div></div>
     </section>
     <div class="adm-bar no-shot">
-      <input class="inp" id="adm-q" type="search" placeholder="搜尋開展隊名稱、建立者" value="${esc(ADM_Q)}">
-      ${ADM.isAdmin ? `<div class="seg" role="tablist"><button type="button" data-act="admScope" data-k="all" aria-selected="${ADM_SCOPE === 'all'}">全部 ${ADM.teams.length}</button><button type="button" data-act="admScope" data-k="mine" aria-selected="${ADM_SCOPE === 'mine'}">我建立的 ${ADM.teams.filter(t => t.mine).length}</button></div>` : ''}
+      <input class="inp" id="adm-q" type="search" placeholder="${window.t('adminSearch')}" value="${esc(ADM_Q)}">
+      ${ADM.isAdmin ? `<div class="seg" role="tablist"><button type="button" data-act="admScope" data-k="all" aria-selected="${ADM_SCOPE === 'all'}">${window.t('all')} ${ADM.teams.length}</button><button type="button" data-act="admScope" data-k="mine" aria-selected="${ADM_SCOPE === 'mine'}">${window.t('myCreated')} ${ADM.teams.filter(t => t.mine).length}</button></div>` : ''}
     </div>
-    <div class="adm-head no-shot"><label class="check-inline"><input type="checkbox" id="adm-all" ${allOn ? 'checked' : ''}><span>全選</span></label><span class="muted small">${shown.length} 個開展隊</span></div>
-    <div class="adm-list">${shown.map(admRow).join('') || `<div class="empty"><p>${ADM_Q ? '找不到符合的開展隊。' : '還沒有建立任何開展隊。'}</p></div>`}</div>
-    ${ADM_SEL.size ? `<div class="adm-dock no-shot"><div class="inner"><span><b>${ADM_SEL.size}</b> 個已選</span>
-      <button class="btn plain small" type="button" data-act="admBulkOpen" data-v="1">開放加入</button><button class="btn plain small" type="button" data-act="admBulkOpen" data-v="0">關閉加入</button>
-      <button class="btn danger-fill small" type="button" data-act="admBulkDel">刪除</button></div></div>` : ''}`, keep);
+    <div class="adm-head no-shot"><label class="check-inline"><input type="checkbox" id="adm-all" ${allOn ? 'checked' : ''}><span>${window.t('selectAll')}</span></label><span class="muted small">${window.t('teamsCount',{count:shown.length})}</span></div>
+    <div class="adm-list">${shown.map(admRow).join('') || `<div class="empty"><p>${window.t(ADM_Q ? 'noMatchingTeams' : 'noCreatedTeams')}</p></div>`}</div>
+    ${ADM_SEL.size ? `<div class="adm-dock no-shot"><div class="inner"><span>${window.t('selected',{count:ADM_SEL.size})}</span>
+      <button class="btn plain small" type="button" data-act="admBulkOpen" data-v="1">${window.t('openJoin')}</button><button class="btn plain small" type="button" data-act="admBulkOpen" data-v="0">${window.t('closeJoin')}</button>
+      <button class="btn danger-fill small" type="button" data-act="admBulkDel">${window.t('ui33')}</button></div></div>` : ''}`, keep);
   const q = $('adm-q');
   q.oninput = () => { ADM_Q = q.value; const pos = q.selectionStart; renderAdmin(true); const n = $('adm-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $('adm-all').onchange = e => { shown.forEach(t => e.target.checked ? ADM_SEL.add(t.id) : ADM_SEL.delete(t.id)); renderAdmin(true); };
@@ -2549,21 +2741,21 @@ function renderAdmin(keep) {
 function admRow(t) {
   const th = themeOf(t);
   return `<article class="adm-row ${ADM_SEL.has(t.id) ? 'sel' : ''}" style="--tc:${th.btn};--tn:${th.notch}">
-    <label class="adm-check no-shot" aria-label="選取 ${esc(t.title)}"><input type="checkbox" data-adm-sel="${esc(t.id)}" ${ADM_SEL.has(t.id) ? 'checked' : ''}></label>
+    <label class="adm-check no-shot" aria-label="${window.t('selectTeam',{name:esc(t.title)})}"><input type="checkbox" data-adm-sel="${esc(t.id)}" ${ADM_SEL.has(t.id) ? 'checked' : ''}></label>
     <div class="adm-main">
-      <div class="adm-t">${teamIcon(t, 'adm-img')}<b>${esc(t.title)}</b><span class="state ${t.open ? 's-on' : 's-end'}">${t.open ? '開放加入' : '不開放'}</span></div>
-      <p class="muted small">${esc(periodLabel(t.start, t.end) || '未設定期間')}・建立者 ${esc(t.owner)}${t.mine ? '（我）' : ''}・${esc(t.created)} 建立</p>
-      <p class="adm-stats"><span><b>${t.memberCount}</b>隊員</span><span><b>${t.sessionCount}</b>時段</span><span><b>${t.partCount || 0}</b>人次</span><span><b>${t.cardCount}</b>名單</span>${t.lastDate ? `<span class="muted small">最近 ${esc(dayLabel(t.lastDate))}</span>` : ''}</p>
+      <div class="adm-t">${teamIcon(t, 'adm-img')}<b>${esc(t.title)}</b><span class="state ${t.open ? 's-on' : 's-end'}">${window.t(t.open ? 'openJoin' : 'closed')}</span></div>
+      <p class="muted small">${esc(periodLabel(t.start, t.end) || window.t('noPeriod'))}・${window.t('creator')} ${esc(t.owner)}${t.mine ? window.t('me') : ''}・${window.t('created')} ${esc(t.created)}</p>
+      <p class="adm-stats"><span><b>${t.memberCount}</b>${window.t('members')}</span><span><b>${t.sessionCount}</b>${window.t('sessions')}</span><span><b>${t.partCount || 0}</b> ${window.t('attendances')}</span><span><b>${t.cardCount}</b>${window.t('cards')}</span>${t.lastDate ? `<span class="muted small">${window.t('recent')} ${esc(dayLabel(t.lastDate))}</span>` : ''}</p>
       <div class="adm-acts no-shot">
-        <button class="btn send small" type="button" data-act="admOpenTeam" data-id="${esc(t.id)}">進入</button>
-        <button class="btn plain small" type="button" data-act="admEdit" data-id="${esc(t.id)}">修改</button>
-        <button class="btn plain small" type="button" data-act="admToggle" data-id="${esc(t.id)}">${t.open ? '關閉加入' : '開放加入'}</button>
-        <button class="btn cancel small" type="button" data-act="admDel" data-id="${esc(t.id)}">刪除</button>
+        <button class="btn send small" type="button" data-act="admOpenTeam" data-id="${esc(t.id)}">${window.t('enter')}</button>
+        <button class="btn plain small" type="button" data-act="admEdit" data-id="${esc(t.id)}">${window.t('edit')}</button>
+        <button class="btn plain small" type="button" data-act="admToggle" data-id="${esc(t.id)}">${window.t(t.open ? 'closeJoin' : 'openJoin')}</button>
+        <button class="btn cancel small" type="button" data-act="admDel" data-id="${esc(t.id)}">${window.t('ui33')}</button>
       </div></div></article>`;
 }
 function renderAdminEdit(t) {
   if (!t) { ADM_EDIT = ''; return renderAdmin(); }
-  view(`${subbar('後台管理', '修改開展隊', 'admBack')}${teamForm(t, false)}<p class="caption">建立者：${esc(t.owner)}・隊員 ${t.memberCount} 人</p>`);
+  view(`${subbar(window.t('administration'), window.t('editTeam'), 'admBack')}${teamForm(t, false)}<p class="caption">${window.t('creator')}：${esc(t.owner)}・${window.t('teamMembersCount',{count:t.memberCount})}</p>`);
   bindTeamForm(async team => {
     await api('adminUpdate', { teamId: t.id, team });
     ADM_EDIT = ''; HOME = null; toast('已儲存');
@@ -2573,8 +2765,8 @@ function renderAdminEdit(t) {
 async function admDelete(ids) {
   const list = ADM.teams.filter(t => ids.includes(t.id));
   const cards = list.reduce((n, t) => n + t.cardCount, 0), ses = list.reduce((n, t) => n + t.sessionCount, 0);
-  const title = list.length === 1 ? `刪除「${list[0].title}」？` : `刪除選取的 ${list.length} 個開展隊？`;
-  if (!await confirmBox({ title, text: `${list.length > 1 ? list.map(t => `「${t.title}」`).join('、') + '。' : ''}會一併刪除 ${ses} 個時段、所有計數和 ${cards} 張記名卡片，隊員也看不到了，無法復原。`, ok: '刪除' })) return;
+  const title = list.length === 1 ? window.t('adminDeleteOne',{name:list[0].title}) : window.t('adminDeleteMany',{count:list.length});
+  if (!await confirmBox({ title, text: `${list.length > 1 ? list.map(t => `“${t.title}”`).join(', ') + '. ' : ''}${window.t('adminDeleteInfo',{sessions:ses,cards})}`, ok: '刪除' })) return;
   const r = await api('adminDelete', { teamIds: ids });
   ids.forEach(id => ADM_SEL.delete(id)); ADM = r; HOME = null; TEAM = null;
   toast(`已刪除 ${list.length} 個開展隊`); renderAdmin(true);
@@ -2595,7 +2787,9 @@ Object.assign(ACTS, {
   admBulkOpen: b => admSetOpen([...ADM_SEL], b.dataset.v === '1'),
 });
 document.addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.admSel; if (id) { e.target.checked ? ADM_SEL.add(id) : ADM_SEL.delete(id); renderAdmin(true); } });
-COPY.admin = () => { const l = admShown(); return [`【開展隊後台】${l.length} 個開展隊`, ...l.map((t, i) => `${i + 1}. ${t.title}（${t.open ? '開放加入' : '不開放'}）建立者 ${t.owner}・隊員 ${t.memberCount}・時段 ${t.sessionCount}・名單 ${t.cardCount}`)].join('\n'); };
+COPY.admin = () => { const l = admShown(); return [`【開展隊後台】${l.length} 個開展隊`, ...l.map((t, i) => `${i + 1}. ${t.title}（${window.t(t.open ? 'openJoin' : 'closed')}）建立者 ${t.owner}・隊員 ${t.memberCount}・時段 ${t.sessionCount}・名單 ${t.cardCount}`)].join('\n'); };
+const adminCopyZh = COPY.admin;
+COPY.admin = () => LANG === 'en' ? [`${window.t('administration')}: ${window.t('teamsCount',{count:admShown().length})}`, ...admShown().map((team, i) => `${i + 1}. ${team.title} (${window.t(team.open ? 'openJoin' : 'closed')}) ${window.t('creator')}: ${team.owner} · ${window.t('members')}: ${team.memberCount} · ${window.t('sessions')}: ${team.sessionCount} · ${window.t('cards')}: ${team.cardCount}`)].join('\n') : adminCopyZh();
 /* ================= 加 LINE 好友：顯示自己的 LINE QR 碼給對方掃 =================
    LINE 不提供讀取個人 QR 碼的方式，所以請使用者貼一次「我的 QR 碼」的連結（或 LINE ID），存在自己的資料裡，之後一按就顯示 */
 const myFriendLink = () => (TEAM && TEAM.me && TEAM.me.friendLink) || (ME && ME.friendLink) || '';
@@ -2605,8 +2799,8 @@ function loadQrLib() {
   if (window.qrcode) return Promise.resolve(window.qrcode);
   return QR_LIB || (QR_LIB = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = 'lib/qrcode-generator.js';
-    s.onload = () => window.qrcode ? res(window.qrcode) : rej(new Error('QR 碼工具載入失敗'));
-    s.onerror = () => { QR_LIB = null; rej(new Error('QR 碼工具載入失敗，請再試一次')); };
+    s.onload = () => window.qrcode ? res(window.qrcode) : rej(new Error(window.t('qrFailed')));
+    s.onerror = () => { QR_LIB = null; rej(new Error(window.t('qrRetry'))); };
     document.head.appendChild(s);
   }));
 }
@@ -2628,25 +2822,25 @@ async function showFriendQr() {
   const link = myFriendLink();
   if (!link) return friendSetup();
   const name = (TEAM && TEAM.me && TEAM.me.name) || (ME && ME.name) || '';
-  const box = sheetBox(`<div class="qr-card" id="qr-card"><p class="qr-k">掃我加 LINE 好友</p><div class="qr-img">${loading()}</div><p class="qr-name">${esc(name)}</p><p class="qr-tip">打開 LINE →「加入好友」→「行動條碼」掃描</p></div>
-    <div class="btn-row no-shot"><button type="button" class="btn plain" data-act="shot" data-id="qr-card" data-name="${esc(name)}-LINE QR碼"><span>存成圖片</span></button><button type="button" class="btn plain" data-act="friendSetup">修改連結</button></div>
-    <button type="button" class="btn send" data-close style="margin-top:10px">關閉</button>`);
+  const box = sheetBox(`<div class="qr-card" id="qr-card"><p class="qr-k">${window.t('scanLine')}</p><div class="qr-img">${loading()}</div><p class="qr-name">${esc(name)}</p><p class="qr-tip">${window.t('scanLineHelp')}</p></div>
+    <div class="btn-row no-shot"><button type="button" class="btn plain" data-act="shot" data-id="qr-card" data-name="${esc(name)}-LINE QR碼"><span>${window.t('saveImageLabel')}</span></button><button type="button" class="btn plain" data-act="friendSetup">${window.t('editLink')}</button></div>
+    <button type="button" class="btn send" data-close style="margin-top:10px">${window.t('close')}</button>`);
   try { box.querySelector('.qr-img').innerHTML = await qrSvg(link); }
   catch (e) { box.querySelector('.qr-img').textContent = e.message; }
 }
 function friendSetup() {
-  const box = sheetBox(`<h2>設定我的 LINE QR 碼</h2>
-    <p class="muted small">設定一次，之後按「加 LINE 好友」就會顯示你的 QR 碼，讓對方用 LINE 掃描加你。</p>
-    <ol class="fr-steps"><li>打開 LINE，點主頁右上角的「加入好友」圖示</li><li>點「行動條碼」→ 下方的「我的 QR 碼」</li><li>點「複製連結」，回到這裡貼上</li></ol>
-    <label class="field"><span>我的 QR 碼連結（或 LINE ID）</span><input class="inp" id="fr-link" inputmode="url" autocapitalize="off" placeholder="https://line.me/ti/p/…" value="${esc(myFriendLink())}"></label>
-    <p class="muted small">連結只存在平台的試算表裡，用來產生你的 QR 碼。</p>
-    <div class="btn-row"><button type="button" class="btn plain" data-close>取消</button><button type="button" class="btn send" id="fr-save">儲存並顯示</button></div>`);
+  const box = sheetBox(`<h2>${window.t('setupQr')}</h2>
+    <p class="muted small">${window.t('setupQrHelp')}</p>
+    <ol class="fr-steps"><li>${window.t('qrStep1')}</li><li>${window.t('qrStep2')}</li><li>${window.t('qrStep3')}</li></ol>
+    <label class="field"><span>${window.t('qrLink')}</span><input class="inp" id="fr-link" inputmode="url" autocapitalize="off" placeholder="https://line.me/ti/p/…" value="${esc(myFriendLink())}"></label>
+    <p class="muted small">${window.t('qrPrivacy')}</p>
+    <div class="btn-row"><button type="button" class="btn plain" data-close>${window.t('cancel')}</button><button type="button" class="btn send" id="fr-save">${window.t('saveAndShow')}</button></div>`);
   const inp = box.querySelector('#fr-link'), btn = box.querySelector('#fr-save');
   inp.focus();
   btn.onclick = async () => {
-    btn.disabled = true; btn.textContent = '儲存中…';
-    try { const r = await api('saveFriendLink', { link: inp.value.trim() }); setMyFriendLink(r.friendLink); box.remove(); if (r.friendLink) showFriendQr(); else toast('已清除'); }
-    catch (e) { toast(e.message); btn.disabled = false; btn.textContent = '儲存並顯示'; }
+    btn.disabled = true; btn.textContent = window.t('saving');
+    try { const r = await api('saveFriendLink', { link: inp.value.trim() }); setMyFriendLink(r.friendLink); box.remove(); if (r.friendLink) showFriendQr(); else toast(window.t('cleared')); }
+    catch (e) { toast(e.message); btn.disabled = false; btn.textContent = window.t('saveAndShow'); }
   };
 }
 Object.assign(ACTS, { myQr: () => showFriendQr(), friendSetup: () => friendSetup() });
@@ -2655,7 +2849,11 @@ document.getElementById('language-switch').addEventListener('click', () => {
   LANG = LANG === 'zh' ? 'en' : 'zh';
   try { localStorage.setItem('lang', LANG); } catch (_) {}
   applyI18n();
-  if (TOUR) { if (whereNow() === 'home' && HOME) renderHome(); tourGo(TOUR.i, 1); }
+  const friend = document.querySelector('.modal.friend');
+  if (friend) { const input = friend.querySelector('#fr-link'); const draft = input && input.value; if (input) { friendSetup(); document.getElementById('fr-link').value = draft; } else showFriendQr(); }
+  if (LANG_REFRESH) LANG_REFRESH();
+  else if (document.querySelector('#adm-q') && ADM) renderAdmin(true);
+  else if (TOUR) { if (whereNow() === 'home' && HOME) renderHome(); tourGo(TOUR.i, 1); }
   else if (document.querySelector('.team-list') && HOME) renderHome();
   else if (PAGE === 'team' && TEAM) renderTeam(true);
 });

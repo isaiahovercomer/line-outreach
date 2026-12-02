@@ -409,3 +409,10 @@
 /* Allow translated action labels to wrap on narrow screens. */
 .sec-h { flex-wrap: wrap; }
 .sec-h .tools { flex-wrap: wrap; max-width: 100%; }
+/* Keep both header actions visible beside the persistent language switch. */
+.team-top .help { right: 86px; min-width: 44px; min-height: 44px; top: calc(8px + env(safe-area-inset-top)); }
+.team-top { padding-right: 138px; }
+header.top { padding-right: 86px; }
+header.top .help { min-width: 44px; min-height: 44px; }
+.subbar { padding-right: 80px; }
+@media (max-width: 480px) { .team-top { padding-right: 16px; padding-top: calc(60px + env(safe-area-inset-top)); } .team-top .plat { max-width: calc(100% - 130px); position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

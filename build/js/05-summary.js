@@ -5,8 +5,8 @@ function listTable(cards, id, opt = {}) {
   if (!cards.length) return `<p class="muted empty-cards">${t('noContacts')}</p>`;
   return `<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>${t('nameColumn')}</th><th>${t('genderColumn')}</th><th>${t('ageColumn')}</th><th>${t('openColumn')}</th><th>${t('outreachWorker')}</th></tr></thead><tbody>
     ${cards.map((c, i) => `<tr class="row ${c.urgent ? 'urgent' : ''}" data-act="toggleRow" data-id="${esc(c.id)}" aria-expanded="${OPEN_ROWS.has(c.id)}" tabindex="0">
-      <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${f.short}</i>`).join('')}</td>
-      <td>${esc(c.gender) || '—'}</td><td>${esc(c.age) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
+      <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${flagShort(f)}</i>`).join('')}</td>
+      <td>${esc(choiceLabel(c.gender)) || '—'}</td><td>${esc(choiceLabel(c.age)) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
       ${OPEN_ROWS.has(c.id) ? `<tr class="detail"><td colspan="6">${cardHtml(c, { showSes: opt.showSes })}</td></tr>` : ''}`).join('')}
   </tbody></table></div><p class="tbl-hint no-shot">${t('openContactHint')}</p>`;
 }
@@ -21,13 +21,13 @@ function countTable(rows, items, firstCol) {
 /* ================= 時段彙整 ================= */
 function renderSesSum() {
   const list = sortSes(TEAM.sessions);
-  if (!list.length) return `<div class="empty"><p>還沒有開展時段。</p><p class="muted">在「開展紀錄」建立時段、記錄之後，這裡會自動彙整。</p></div>`;
+  if (!list.length) return `<div class="empty"><p>${t('noSessions')}</p><p class="muted">${t('noSessionSummary')}</p></div>`;
   const s = sesById(SUB) || list.find(x => sesState(x) !== '即將') || list[0];
   SUB = s.id;
   const cards = sortCards(cardsIn(s.id));
-  return `<label class="field ses-pick"><span>${t('chooseSession')}</span><select class="inp" id="sum-pick">${list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(dayLabel(x.date))} ${esc(sesName(x))}（${sesState(x)}）</option>`).join('')}</select></label>
+  return `<label class="field ses-pick"><span>${t('chooseSession')}</span><select class="inp" id="sum-pick">${list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(dayLabel(x.date))} ${esc(sesName(x))}（${sessionStateLabel(sesState(x))}）</option>`).join('')}</select></label>
     <section class="panel sum" id="sum-ses">
-      <div class="sec-h stack"><div><h2>${esc(sesName(s))}</h2><p class="muted small">${esc(sesLabel(s))}・${s.parts.length} 人參加</p></div>${tools(`sum:${s.id}`, 'sum-ses', `${sesName(s)}-時段彙整`, `<button type="button" class="tool" data-act="sendSum" data-id="${esc(s.id)}" aria-label="發到 LINE">${ICON.send}<span>LINE</span></button>`)}</div>
+      <div class="sec-h stack"><div><h2>${esc(sesName(s))}</h2><p class="muted small">${esc(sesLabel(s))}・${window.t('participants',{count:s.parts.length})}</p></div>${tools(`sum:${s.id}`, 'sum-ses', `${sesName(s)}-時段彙整`, `<button type="button" class="tool" data-act="sendSum" data-id="${esc(s.id)}" aria-label="${t('sendLine')}">${ICON.send}<span>LINE</span></button>`)}</div>
       <div class="tiles">${s.items.map(k => `<div class="tile"><b>${sesTotal(s, k)}</b><small>${t(`count_${k}`)}</small></div>`).join('')}</div>
       <h3 class="tbl-h">${t('countsSummary')}</h3>
       ${s.parts.length ? countTable(s.parts.map(p => ({ label: esc(p.name), v: Object.fromEntries(s.items.map(k => [k, countOf(s, p, k)])) })), s.items, t('outreachWorker')) : `<p class="muted">${t('noParticipants')}</p>`}
@@ -50,19 +50,19 @@ function renderAll() {
     s.items.forEach(k => { r.v[k] = (r.v[k] || 0) + countOf(s, p, k); });
   }));
   const all = sortCards(TEAM.cards);
-  const filters = [['all', '全部', all.length], ['A', 'A 非常敞開', all.filter(c => c.open === 'A').length], ['B', 'B 普通', all.filter(c => c.open === 'B').length], ['C', 'C 較無興趣', all.filter(c => c.open === 'C').length], ['urgent', '迫切代禱', all.filter(c => c.urgent).length]];
+  const filters = [['all', window.t('all'), all.length], ['A', choiceLabel('A 非常敞開'), all.filter(c => c.open === 'A').length], ['B', LANG === 'en' ? 'B Receptive' : 'B 普通', all.filter(c => c.open === 'B').length], ['C', choiceLabel('C 較無興趣'), all.filter(c => c.open === 'C').length], ['urgent', window.t('urgent'), all.filter(c => c.urgent).length]];
   const shown = all.filter(c => LIST_FILTER === 'all' || (LIST_FILTER === 'urgent' ? c.urgent : c.open === LIST_FILTER));
   const t = TEAM.team;
   return `<section class="panel sum" id="sum-all">
-      <div class="sec-h stack"><div><h2>累積到目前</h2><p class="muted small">${esc(periodLabel(t.start, t.end))}${t.start || t.end ? '・' : ''}${ss.length} 個時段・${Object.values(people).reduce((n, r) => n + r.n, 0)} 人次</p></div>${tools('all', 'sum-all', `${t.title}-累積彙整`)}</div>
-      <div class="tiles">${used.map(k => `<div class="tile"><b>${tot(k)}</b><small>${window.t(`count_${k}`)}</small></div>`).join('') || '<p class="muted">還沒有紀錄。</p>'}</div>
-      ${ss.length ? `<h3 class="tbl-h">各時段計數</h3>${countTable(ss.map(s => ({ label: `${esc(dayLabel(s.date))}<small>${esc(sesName(s))}</small>`, v: Object.fromEntries(used.map(k => [k, s.items.includes(k) ? sesTotal(s, k) : null])) })), used, '時段')}
-      <h3 class="tbl-h">各隊員計數</h3>${countTable(Object.values(people).map(r => ({ label: `${r.label}<small>${r.n} 次</small>`, v: r.v })), used, '隊員')}` : ''}
+      <div class="sec-h stack"><div><h2>${window.t('summaryToDate')}</h2><p class="muted small">${esc(periodLabel(t.start, t.end))}${t.start || t.end ? '・' : ''}${window.t('teamCount',{count:ss.length})}・${window.t('participationCount',{count:Object.values(people).reduce((n, r) => n + r.n, 0)})}</p></div>${tools('all', 'sum-all', `${t.title}-累積彙整`)}</div>
+      <div class="tiles">${used.map(k => `<div class="tile"><b>${tot(k)}</b><small>${window.t(`count_${k}`)}</small></div>`).join('') || `<p class="muted">${window.t('noRecords')}</p>`}</div>
+      ${ss.length ? `<h3 class="tbl-h">${window.t('sessionCounts')}</h3>${countTable(ss.map(s => ({ label: `${esc(dayLabel(s.date))}<small>${esc(sesName(s))}</small>`, v: Object.fromEntries(used.map(k => [k, s.items.includes(k) ? sesTotal(s, k) : null])) })), used, window.t('sessions'))}
+      <h3 class="tbl-h">${window.t('memberCounts')}</h3>${countTable(Object.values(people).map(r => ({ label: `${r.label}<small>${window.t('countTimes',{count:r.n})}</small>`, v: r.v })), used, window.t('members'))}` : ''}
     </section>
     <section class="panel sum" id="sum-list">
-      <div class="sec-h"><h2>累積名單<span class="n">${all.length}</span></h2>${tools('list', 'sum-list', `${t.title}-累積名單`)}</div>
+      <div class="sec-h"><h2>${window.t('totalContacts')}<span class="n">${all.length}</span></h2>${tools('list', 'sum-list', `${t.title}-累積名單`)}</div>
       <div class="chips no-shot">${filters.map(([k, l, n]) => `<button class="chip ${LIST_FILTER === k ? 'on' : ''}" type="button" data-act="listFilter" data-k="${k}">${l} ${n}</button>`).join('')}</div>
-      ${LIST_FILTER !== 'all' ? `<p class="shot-only shot-cap">篩選：${filters.find(f => f[0] === LIST_FILTER)[1]}</p>` : ''}
+      ${LIST_FILTER !== 'all' ? `<p class="shot-only shot-cap">${window.t('filter')}${filters.find(f => f[0] === LIST_FILTER)[1]}</p>` : ''}
       ${listTable(shown, 'tbl-all', { showSes: true })}
     </section>`;
 }
@@ -148,27 +148,48 @@ const bubble = (th, body, footer) => ({ type: 'bubble', size: 'mega', styles: { 
   body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: body }, footer });
 function inviteFlex(t) {
   const th = themeOf(t);
-  const body = [...flexHead(t, '邀請你加入開展隊', t.title, th),
-    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo('期間', periodLabel(t.start, t.end), th), flexInfo('負責人', t.owner, th)] }];
+  const body = [...flexHead(t, window.t('inviteTitle'), t.title, th),
+    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo(window.t('period'), periodLabel(t.start, t.end), th), flexInfo(window.t('owner'), t.owner, th)] }];
   if (t.desc) body.push({ type: 'text', text: t.desc.slice(0, 300), size: 'sm', color: '#66675F', wrap: true, margin: 'lg' });
-  return { type: 'flex', altText: `邀請你加入「${t.title}」`, contents: bubble(th, body, flexBtn('加入開展隊', liffUrl(`join=${t.code}`), th)) };
+  return { type: 'flex', altText: `${window.t('inviteTitle')}: ${t.title}`, contents: bubble(th, body, flexBtn(window.t('joinTeam'), liffUrl(`join=${t.code}`), th)) };
 }
 function sesFlex(s) {
   const t = TEAM.team, th = themeOf(t);
-  const body = [...flexHead(t, `${t.title}・開展時段`, sesName(s), th),
-    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo('日期', dayLabel(s.date), th), flexInfo('時間', timeRange(s), th), flexInfo('地點', s.place, th), flexInfo('參加', `${s.parts.length} 人`, th)] }];
+  const body = [...flexHead(t, `${t.title}・${window.t('outreachSessions')}`, sesName(s), th),
+    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo(window.t('date'), dayLabel(s.date), th), flexInfo(window.t('ui4'), timeRange(s), th), flexInfo(window.t('ui12'), s.place, th), flexInfo(window.t('members'), String(s.parts.length), th)] }];
   if (s.note) body.push({ type: 'text', text: s.note.slice(0, 300), size: 'sm', color: '#66675F', wrap: true, margin: 'lg' });
   const q = `t=${encodeURIComponent(t.id)}&s=${encodeURIComponent(s.id)}${t.open && t.code ? `&j=${t.code}` : ''}`;
-  return { type: 'flex', altText: `一起來開展：${sesLabel(s)}`, contents: bubble(th, body, flexBtn('加入這個時段', liffUrl(q), th)) };
+  return { type: 'flex', altText: `${window.t('outreachSessions')}: ${sesLabel(s)}`, contents: bubble(th, body, flexBtn(window.t('ui29'), liffUrl(q), th)) };
 }
 function sumFlex(s) {
   const t = TEAM.team, th = themeOf(t), cards = sortCards(cardsIn(s.id));
-  const body = [...flexHead(t, `${t.title}・時段彙整`, sesName(s), th),
-    { type: 'text', text: `${sesLabel(s)}・${s.parts.length} 人參加`, size: 'xs', color: '#66675F', wrap: true, margin: 'sm' },
-    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: s.items.map(k => flexInfo(ITEM[k].label, sesTotal(s, k), th)) }];
+  const body = [...flexHead(t, `${t.title}・${window.t('sessionSummary')}`, sesName(s), th),
+    { type: 'text', text: `${sesLabel(s)}・${window.t('participants',{count:s.parts.length})}`, size: 'xs', color: '#66675F', wrap: true, margin: 'sm' },
+    { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: s.items.map(k => flexInfo(window.t(`count_${k}`), sesTotal(s, k), th)) }];
   if (cards.length) {
-    body.push({ type: 'separator', margin: 'lg' }, { type: 'text', text: `有效名單（${cards.length}）`, size: 'sm', weight: 'bold', color: '#22302A', margin: 'lg' });
+    body.push({ type: 'separator', margin: 'lg' }, { type: 'text', text: `${window.t('contactsSummary')} (${cards.length})`, size: 'sm', weight: 'bold', color: '#22302A', margin: 'lg' });
     body.push({ type: 'text', text: cards.slice(0, 40).map((c, i) => `${i + 1}. ${c.name || '—'}${c.urgent ? '★' : ''}（${[c.gender, c.age, c.open].filter(Boolean).join('／') || '—'}）${c.owner}`).join('\n'), size: 'sm', color: '#22302A', wrap: true, margin: 'sm' });
   }
-  return { type: 'flex', altText: `時段彙整：${sesName(s)} ${dayLabel(s.date)}`, contents: bubble(th, body, flexBtn('看完整彙整', liffUrl(`t=${encodeURIComponent(t.id)}&tab=ses&s=${encodeURIComponent(s.id)}`), th)) };
+  return { type: 'flex', altText: `${window.t('sessionSummary')}: ${sesName(s)} ${dayLabel(s.date)}`, contents: bubble(th, body, flexBtn(window.t('sessionSummary'), liffUrl(`t=${encodeURIComponent(t.id)}&tab=ses&s=${encodeURIComponent(s.id)}`), th)) };
 }
+// English share text is generated from the same records without changing stored values.
+const COPY_ZH = {...COPY};
+const cardBriefEn = (c, i) => `${i + 1}. ${c.name || window.t('unnamed')}${c.urgent ? ' ★' : ''} (${[choiceLabel(c.gender), choiceLabel(c.age), c.open].filter(Boolean).join(' / ') || '—'}) ${c.owner}`;
+const countLineEn = (s, get) => s.items.map(k => `${window.t(`count_${k}`)} ${get(k)}`).join(' | ');
+const COPY_EN = {
+  card: id => {
+    const c = TEAM.cards.find(x => x.id === id), ses = sesById(c.sessionId) || {};
+    return [`${c.name || window.t('unnamed')}${c.urgent ? ' ★ ' + window.t('urgent') : ''}`,
+      [choiceLabel(c.gender), choiceLabel(c.age), c.open ? choiceLabel(openLabel(c.open)) : ''].filter(Boolean).join(' / '),
+      c.phone && `${window.t('phone')}: ${c.phone}`, c.lineId && `LINE ID: ${c.lineId}`, c.address && `${window.t('address')}: ${c.address}`,
+      FLAGS.some(f => c[f.k]) && FLAGS.filter(f => c[f.k]).map(flagLong).join(', '), c.note && `${window.t('noteOptional')}: ${c.note}`,
+      `${window.t('outreachWorker')}: ${c.owner}${ses.date ? ` (${dayLabel(ses.date)} ${ses.place || ''})` : ''}`].filter(Boolean).join('\n');
+  },
+  sesinfo: id => { const s = sesById(id); return [`${window.t('outreachSessions')}: ${sesName(s)}`, sesLabel(s), s.note, window.t('createdBy',{name:s.creator}), window.t('participantList',{count:s.parts.length,names:s.parts.map(p => p.name).join(', ') || '—'}), liffUrl(`t=${encodeURIComponent(TEAM.team.id)}&s=${encodeURIComponent(s.id)}`)].filter(Boolean).join('\n'); },
+  rec: id => { const s = sesById(id), p = partOf(s, TEAM.me.userId), cards = cardsIn(id, TEAM.me.userId); return [`${window.t('records')}: ${sesName(s)}`, sesLabel(s), `${window.t('outreachWorker')}: ${TEAM.me.name}`, countLineEn(s,k => countOf(s,p,k)), ...cards.map(cardBriefEn)].join('\n'); },
+  sum: id => { const s = sesById(id), cards = sortCards(cardsIn(id)); return [`${window.t('sessionSummary')}: ${sesName(s)}`,sesLabel(s),window.t('participants',{count:s.parts.length}),`${window.t('total')}: ${countLineEn(s,k => sesTotal(s,k))}`,...s.parts.map(p => `${p.name}: ${countLineEn(s,k => countOf(s,p,k))}`), `${window.t('contactsSummary')} (${cards.length})`,...cards.map(cardBriefEn)].join('\n'); },
+  all: () => { const ss = sortSes(TEAM.sessions).filter(s => sesState(s) !== '即將' || s.parts.some(p => Object.keys(p.counts || {}).length)); return [`${window.t('overallSummary')}: ${TEAM.team.title}`, window.t('teamCount',{count:ss.length}), ITEMS.filter(x => ss.some(s => s.items.includes(x.k))).map(x => `${window.t(`count_${x.k}`)} ${ss.reduce((n,s) => n + (s.items.includes(x.k) ? sesTotal(s,x.k) : 0), 0)}`).join(' | '), ...ss.map(s => `${dayLabel(s.date)} ${sesName(s)}: ${countLineEn(s,k => sesTotal(s,k))}`)].join('\n'); },
+  list: () => { const cards = sortCards(TEAM.cards).filter(c => LIST_FILTER === 'all' || (LIST_FILTER === 'urgent' ? c.urgent : c.open === LIST_FILTER)); return [`${window.t('totalContacts')}: ${TEAM.team.title} (${cards.length})`,...cards.map(cardBriefEn)].join('\n'); },
+  pray: key => { const block = f => [`${flagLong(f)} (${prayNames(f.k).length})`, ...prayNames(f.k).map(c => `${c.urgent ? '★ ' : '• '}${c.name || window.t('unnamed')} (${c.owner})`)].join('\n'); return (key ? [FLAGS.find(f => f.k === key)] : FLAGS).map(block).join('\n\n'); }
+};
+Object.keys(COPY_EN).forEach(key => { COPY[key] = (...args) => (LANG === 'en' ? COPY_EN[key] : COPY_ZH[key])(...args); });

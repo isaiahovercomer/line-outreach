@@ -28,8 +28,8 @@ async function main() {
   } catch (e) { fatal(e); }
 }
 function fatal(e) {
-  view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">無法開啟</h2><p>${esc(e.message)}</p><p class="muted">請關閉後從 LINE 重新開啟一次。</p></div></div>
-    <button class="btn plain" style="margin-top:16px" onclick="location.href=location.pathname${DEMO ? "+'?demo'" : ''}">回到首頁</button></section>`);
+  view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('cannotOpen')}</h2><p>${esc(e.message)}</p><p class="muted">${window.t('reopenLine')}</p></div></div>
+    <button class="btn plain" style="margin-top:16px" onclick="location.href=location.pathname${DEMO ? "+'?demo'" : ''}">${window.t('home')}</button></section>`);
 }
 
 const brandHeader = () => `<header class="top"><a class="brand home-link" href="${location.pathname}${DEMO ? "?demo" : ""}" data-act="home" aria-label="${t('home')}"><img class="logo" src="img/logo.svg" alt="" width="34" height="44"><h1>${t('app')}</h1></a><button class="help" id="help" type="button" aria-label="${t('help')}" data-act="tour">?</button></header>
@@ -88,6 +88,22 @@ function teamForm(t, isNew) {
 }
 function bindTeamForm(onSubmit) {
   const f = $('team-form');
+  LANG_REFRESH = () => {
+    const isNew = !!f.elements.myTitle;
+    applyI18n();
+    f.querySelector('[type=submit]').textContent = window.t(isNew ? 'create' : 'save');
+    f.querySelectorAll('[data-tone]').forEach(button => {
+      const icon = button.querySelector('i');
+      button.textContent = window.t(`theme_${button.dataset.tone}`);
+      if (icon) button.prepend(icon);
+    });
+    const bar = document.querySelector('.subbar');
+    if (bar) {
+      const back = bar.querySelector('.back'), heading = bar.querySelector('h1');
+      if (back) back.textContent = `‹ ${window.t(isNew ? 'myTeams' : 'members')}`;
+      if (heading) heading.textContent = window.t(isNew ? 'create' : 'teamSettings');
+    }
+  };
   f.querySelectorAll('[data-tone]').forEach(b => b.onclick = () => f.querySelectorAll('[data-tone]').forEach(x => x.setAttribute('aria-checked', x === b)));
   const pv = () => { const u = f.elements.image.value.trim(); $('tf-pv').innerHTML = isHttps(u) || /^data:|^icons\/|^img\//.test(u) ? `<img src="${esc(u)}" alt="">` : esc((f.elements.title.value || '開').slice(0, 1)); $('tf-clear').hidden = !u; };
   f.elements.image.oninput = pv;
@@ -117,53 +133,57 @@ function newTeamFlow() {
     if (myname && ME) ME.name = myname;
     HOME = null; TEAM = null;
     teamFlow(r.team.id, 'mem', '');
-    toast('開展隊建立好了，發邀請連結給大家吧');
+    toast(window.t('createdTeam'));
   });
 }
 
 /* ================= 用邀請連結加入 ================= */
-async function joinFlow(code) {
-  view(loading());
-  const r = await api('invite', { code });
+async function joinFlow(code, cached = null, draft = null) {
+  if (!cached) view(loading());
+  const r = cached || await api('invite', { code });
   if (r.already) return teamFlow(r.team.id, 'rec', '');
   const t = r.team, th = themeOf(t);
-  document.title = `加入「${t.title}」`;
+  document.title = `${window.t('joinTeam')}: ${t.title}`;
   view(`<section class="solo" style="${themeVars(th)}">
-    <div class="ticket"><div class="main">${t.image ? `<img class="join-img" src="${esc(t.image)}" alt="">` : ''}<p class="kicker">邀請你加入開展隊</p><h2 class="title">${esc(t.title)}</h2>
-      <dl>${t.start || t.end ? `<dt>期間</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>負責人</dt><dd>${esc(t.owner)}</dd><dt>隊員</dt><dd>${r.memberCount} 人</dd></dl>
+    <div class="ticket"><div class="main">${t.image ? `<img class="join-img" src="${esc(t.image)}" alt="">` : ''}<p class="kicker">${window.t('inviteTitle')}</p><h2 class="title">${esc(t.title)}</h2>
+      <dl>${t.start || t.end ? `<dt>${window.t('period')}</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>${window.t('owner')}</dt><dd>${esc(t.owner)}</dd><dt>${window.t('members')}</dt><dd>${window.t('teamMembersCount',{count:r.memberCount})}</dd></dl>
       ${t.desc ? `<p class="desc">${esc(t.desc)}</p>` : ''}</div>
       <div class="perf"></div>
       <div class="result-msg">${t.open ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
-        <button class="btn send" type="button" id="j-go">加入開展隊</button>` : '<p>這個開展隊目前不開放加入，請向負責人詢問。</p>'}</div></div></section>`);
+        <button class="btn send" type="button" id="j-go">${window.t('joinTeam')}</button>` : `<p>${window.t('joiningClosed')}</p>`}</div></div></section>`);
+  if (draft !== null && $('j-name')) $('j-name').value = draft;
+  LANG_REFRESH = () => joinFlow(code, r, $('j-name') ? $('j-name').value : null);
   const go = $('j-go');
   if (go) go.onclick = async () => {
     const name = $('j-name').value.trim();
     if (!name) { toast('請填寫姓名'); return; }
-    go.disabled = true; go.textContent = '加入中…';
-    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast('已加入，一起出去開展吧！'); teamFlow(j.teamId, 'rec', ''); }
-    catch (e) { toast(e.message); go.disabled = false; go.textContent = '加入開展隊'; }
+    go.disabled = true; go.textContent = window.t('joining');
+    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast(window.t('joinedTeam')); teamFlow(j.teamId, 'rec', ''); }
+    catch (e) { toast(e.message); go.disabled = false; go.textContent = window.t('joinTeam'); }
   };
 }
 
 /* ================= 我的資料 ================= */
-async function myDataFlow() {
+async function myDataFlow(cached = null, draft = null) {
   setNav(null);
-  view(loading());
-  const d = await api('myData');
+  if (!cached) view(loading());
+  const d = cached || await api('myData');
   if (ME) ME.friendLink = d.friendLink || '';
-  view(`${subbar('返回', '我的資料')}
+  view(`${subbar(window.t('ui37'), window.t('myData'))}
     <div class="panel">
-      <label class="field"><span>姓名（顯示在開展隊、記名卡片上）</span><input id="md-name" value="${esc(d.name)}" maxlength="20"></label>
-      <button class="btn send" type="button" id="md-save">儲存</button>
-      <p class="muted small" style="margin-top:14px">加 LINE 好友的 QR 碼：${d.friendLink ? '已設定' : '還沒設定'}　<a href="#" data-act="friendSetup">${d.friendLink ? '修改' : '設定'}</a></p>
-      <p class="muted" style="margin-top:14px">LINE：${esc(d.lineName || '')}・加入 ${d.teams} 個開展隊・記了 ${d.cards} 張名單</p>
-      <p class="muted" style="margin-top:14px">刪除後，你的姓名、計數、你記的名單都會移除，並退出所有開展隊。你建立的開展隊要先刪除。</p>
-      <button class="btn cancel" type="button" id="md-del" style="margin-top:10px">刪除我的資料</button>
+      <label class="field"><span>${window.t('profileName')}</span><input id="md-name" value="${esc(d.name)}" maxlength="20"></label>
+      <button class="btn send" type="button" id="md-save">${window.t('save')}</button>
+      <p class="muted small" style="margin-top:14px">${window.t('addLine')} QR：${window.t(d.friendLink ? 'qrConfigured' : 'qrNotConfigured')}　<a href="#" data-act="friendSetup">${window.t(d.friendLink ? 'edit' : 'setup')}</a></p>
+      <p class="muted" style="margin-top:14px">LINE：${esc(d.lineName || '')}・${window.t('profileStats',{teams:d.teams,cards:d.cards})}</p>
+      <p class="muted" style="margin-top:14px">${window.t('profileDeleteHelp')}</p>
+      <button class="btn cancel" type="button" id="md-del" style="margin-top:10px">${window.t('deleteProfile')}</button>
     </div>`);
+  if (draft !== null) $('md-name').value = draft;
+  LANG_REFRESH = () => myDataFlow(d, $('md-name').value);
   $('md-save').onclick = async () => { try { const r = await api('saveProfile', { name: $('md-name').value.trim() }); if (ME) ME.name = r.profile.name; HOME = null; toast('已儲存'); } catch (e) { toast(e.message); } };
   $('md-del').onclick = async () => {
-    if (!await confirmBox({ title: '刪除我的資料？', text: '你的姓名、計數和你記的所有名單都會刪除，無法復原。', ok: '刪除' })) return;
-    try { const r = await api('deleteMyData'); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">已刪除你的資料</h2><p>已移除你的資料${r.cards ? `和 ${r.cards} 張名單` : ''}。</p></div></div></section>`); }
+    if (!await confirmBox({ title: window.t('deleteProfileConfirm'), text: window.t('deleteProfileWarning'), ok: '刪除' })) return;
+    try { const r = await api('deleteMyData'); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('profileDeleted')}</h2><p>${window.t('profileRemoved',{count:r.cards || 0})}</p></div></div></section>`); }
     catch (e) { toast(e.message); }
   };
 }
@@ -179,30 +199,29 @@ async function startInstall() {
 }
 function installFlow() {
   setNav(null);
-  document.title = '安裝「開展隊」';
-  const steps = isIOS()
-    ? `<ol class="install-steps"><li>用 <b>Safari</b> 開啟這個頁面</li><li>點下方的「分享」按鈕</li><li>往下滑，點「<b>加入主畫面</b>」</li><li>按右上角「新增」</li></ol>`
-    : `<ol class="install-steps"><li>點上面的「安裝到手機桌面」</li><li>如果沒有反應：點瀏覽器右上角「⋮」選單</li><li>選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」</li></ol>`;
+  document.title = window.t('install');
+  const steps = `<ol class="install-steps">${window.t(isIOS() ? 'iosSteps' : 'androidSteps')}</ol>`;
   view(`<section class="solo install">
-    <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96"><h1>開展隊</h1>
-    <p class="muted">把「開展隊記錄彙整代禱平台」放到手機桌面，出去開展時一點就能記錄。</p>
-    ${isStandalone() ? '<p class="posted">已經安裝好了，從桌面的圖示打開即可。</p>' : `<button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>安裝到手機桌面</button>${steps}`}
-    <p class="muted small">第一次從桌面打開時，會請你用 LINE 帳號登入一次。</p>
-    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?pwa=1'">前往平台</button></section>`);
+    <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96"><h1>${window.t('installTitle')}</h1>
+    <p class="muted">${window.t('installDescription')}</p>
+    ${isStandalone() ? `<p class="posted">${window.t('installed')}</p>` : `<button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>${window.t('install')}</button>${steps}`}
+    <p class="muted small">${window.t('installLogin')}</p>
+    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?pwa=1'">${window.t('goPlatform')}</button></section>`);
+  LANG_REFRESH = installFlow;
   const btn = $('do-install');
   if (btn) btn.onclick = async () => {
-    if (!installPrompt) { toast('請依照下面的步驟，從瀏覽器選單安裝'); return; }
+    if (!installPrompt) { toast(window.t('installHelp')); return; }
     installPrompt.prompt();
     const r = await installPrompt.userChoice.catch(() => null);
     installPrompt = null;
-    toast(r && r.outcome === 'accepted' ? '安裝完成，可以從桌面打開了' : '已取消安裝');
+    toast(window.t(r && r.outcome === 'accepted' ? 'installDone' : 'installCanceled'));
   };
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   // 網頁是先用手機裡存的版本打開（比較快）；背景發現有新版時，提示使用者點一下更新
   let updShown = false;
-  const askUpdate = () => { if (updShown || DEMO) return; updShown = true; notice('平台有新版本', '更新', () => location.reload()); };
+  const askUpdate = () => { if (updShown || DEMO) return; updShown = true; notice(window.t('updateAvailable'), window.t('update'), () => location.reload()); };
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'page-updated') askUpdate(); });
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl) askUpdate(); });

@@ -7,8 +7,8 @@ function loadQrLib() {
   if (window.qrcode) return Promise.resolve(window.qrcode);
   return QR_LIB || (QR_LIB = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = 'lib/qrcode-generator.js';
-    s.onload = () => window.qrcode ? res(window.qrcode) : rej(new Error('QR 碼工具載入失敗'));
-    s.onerror = () => { QR_LIB = null; rej(new Error('QR 碼工具載入失敗，請再試一次')); };
+    s.onload = () => window.qrcode ? res(window.qrcode) : rej(new Error(window.t('qrFailed')));
+    s.onerror = () => { QR_LIB = null; rej(new Error(window.t('qrRetry'))); };
     document.head.appendChild(s);
   }));
 }
@@ -30,25 +30,25 @@ async function showFriendQr() {
   const link = myFriendLink();
   if (!link) return friendSetup();
   const name = (TEAM && TEAM.me && TEAM.me.name) || (ME && ME.name) || '';
-  const box = sheetBox(`<div class="qr-card" id="qr-card"><p class="qr-k">掃我加 LINE 好友</p><div class="qr-img">${loading()}</div><p class="qr-name">${esc(name)}</p><p class="qr-tip">打開 LINE →「加入好友」→「行動條碼」掃描</p></div>
-    <div class="btn-row no-shot"><button type="button" class="btn plain" data-act="shot" data-id="qr-card" data-name="${esc(name)}-LINE QR碼"><span>存成圖片</span></button><button type="button" class="btn plain" data-act="friendSetup">修改連結</button></div>
-    <button type="button" class="btn send" data-close style="margin-top:10px">關閉</button>`);
+  const box = sheetBox(`<div class="qr-card" id="qr-card"><p class="qr-k">${window.t('scanLine')}</p><div class="qr-img">${loading()}</div><p class="qr-name">${esc(name)}</p><p class="qr-tip">${window.t('scanLineHelp')}</p></div>
+    <div class="btn-row no-shot"><button type="button" class="btn plain" data-act="shot" data-id="qr-card" data-name="${esc(name)}-LINE QR碼"><span>${window.t('saveImageLabel')}</span></button><button type="button" class="btn plain" data-act="friendSetup">${window.t('editLink')}</button></div>
+    <button type="button" class="btn send" data-close style="margin-top:10px">${window.t('close')}</button>`);
   try { box.querySelector('.qr-img').innerHTML = await qrSvg(link); }
   catch (e) { box.querySelector('.qr-img').textContent = e.message; }
 }
 function friendSetup() {
-  const box = sheetBox(`<h2>設定我的 LINE QR 碼</h2>
-    <p class="muted small">設定一次，之後按「加 LINE 好友」就會顯示你的 QR 碼，讓對方用 LINE 掃描加你。</p>
-    <ol class="fr-steps"><li>打開 LINE，點主頁右上角的「加入好友」圖示</li><li>點「行動條碼」→ 下方的「我的 QR 碼」</li><li>點「複製連結」，回到這裡貼上</li></ol>
-    <label class="field"><span>我的 QR 碼連結（或 LINE ID）</span><input class="inp" id="fr-link" inputmode="url" autocapitalize="off" placeholder="https://line.me/ti/p/…" value="${esc(myFriendLink())}"></label>
-    <p class="muted small">連結只存在平台的試算表裡，用來產生你的 QR 碼。</p>
-    <div class="btn-row"><button type="button" class="btn plain" data-close>取消</button><button type="button" class="btn send" id="fr-save">儲存並顯示</button></div>`);
+  const box = sheetBox(`<h2>${window.t('setupQr')}</h2>
+    <p class="muted small">${window.t('setupQrHelp')}</p>
+    <ol class="fr-steps"><li>${window.t('qrStep1')}</li><li>${window.t('qrStep2')}</li><li>${window.t('qrStep3')}</li></ol>
+    <label class="field"><span>${window.t('qrLink')}</span><input class="inp" id="fr-link" inputmode="url" autocapitalize="off" placeholder="https://line.me/ti/p/…" value="${esc(myFriendLink())}"></label>
+    <p class="muted small">${window.t('qrPrivacy')}</p>
+    <div class="btn-row"><button type="button" class="btn plain" data-close>${window.t('cancel')}</button><button type="button" class="btn send" id="fr-save">${window.t('saveAndShow')}</button></div>`);
   const inp = box.querySelector('#fr-link'), btn = box.querySelector('#fr-save');
   inp.focus();
   btn.onclick = async () => {
-    btn.disabled = true; btn.textContent = '儲存中…';
-    try { const r = await api('saveFriendLink', { link: inp.value.trim() }); setMyFriendLink(r.friendLink); box.remove(); if (r.friendLink) showFriendQr(); else toast('已清除'); }
-    catch (e) { toast(e.message); btn.disabled = false; btn.textContent = '儲存並顯示'; }
+    btn.disabled = true; btn.textContent = window.t('saving');
+    try { const r = await api('saveFriendLink', { link: inp.value.trim() }); setMyFriendLink(r.friendLink); box.remove(); if (r.friendLink) showFriendQr(); else toast(window.t('cleared')); }
+    catch (e) { toast(e.message); btn.disabled = false; btn.textContent = window.t('saveAndShow'); }
   };
 }
 Object.assign(ACTS, { myQr: () => showFriendQr(), friendSetup: () => friendSetup() });

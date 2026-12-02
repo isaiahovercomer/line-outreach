@@ -13,7 +13,7 @@ const ACTS = {
   newSes: () => sesFormFlow(null),
   sesFilter: b => { SES_FILTER = b.dataset.k; renderTeam(true); },
   openUrl: b => openUrl(b.dataset.url),
-  copyGospel: () => copyText(`送你一個 1 分鐘的小故事：「人生的奧秘」——人為什麼被造？人生的意義在哪裡？\n${GOSPEL.share}`, '已複製，可以貼給對方'),
+  copyGospel: () => copyText(window.t('gospelText',{url:GOSPEL.share}), '已複製，可以貼給對方'),
   timeMode: b => { TIME24 = b.dataset.v === '1'; try { localStorage.setItem(TIME_KEY, TIME24 ? '1' : '0'); } catch (e) {} redrawTimePicks(); },
   addSlot: () => { readSlots(); const last = SLOTS[SLOTS.length - 1], d = parseYmd(last.date) || now(); SLOTS.push({ date: ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), start: SLOTS[0].start, end: SLOTS[0].end }); drawSlots(); },
   rmSlot: b => { readSlots(); SLOTS.splice(+b.dataset.i, 1); drawSlots(); },
@@ -22,7 +22,7 @@ const ACTS = {
   editSes: b => sesFormFlow(sesById(b.dataset.id)),
   delSes: async b => {
     const s = sesById(b.dataset.id), n = cardsIn(s.id).length;
-    if (!await confirmBox({ title: `刪除「${sesName(s)}」？`, text: `這個時段所有人的計數${n ? `和 ${n} 張記名卡片` : ''}都會一起刪除，無法復原。`, ok: '刪除時段' })) return;
+    if (!await confirmBox({ title: `刪除「${sesName(s)}」？`, text: window.t('sessionDeleteInfo',{count:n}), ok: '刪除時段' })) return;
     // 畫面先拿掉，背景再告訴後端；失敗就重抓回來
     const tid = TEAM.team.id; TEAM.sessions = TEAM.sessions.filter(x => x.id !== s.id); TEAM.cards = TEAM.cards.filter(c => c.sessionId !== s.id); SUB = ''; renderTeam(false); toast('已刪除時段');
     try { const r = await api('deleteSession', { teamId: tid, sessionId: s.id }); if (TEAM && TEAM.team.id === tid) await applyTeam(r, true); } catch (e) { toast(e.message); if (TEAM && TEAM.team.id === tid) reloadTeam(true).catch(() => {}); }
@@ -49,7 +49,7 @@ const ACTS = {
   rmItem: async b => {
     const s = sesById(SUB), k = b.dataset.k;
     if (s.items.length <= 1) { toast('至少要留一個計數項目'); return; }
-    if (!await confirmBox({ title: `從這個時段移除「${ITEM[k].label}」？`, text: '大家都不會再看到、統計這個項目。之後加回來，原本記的數字還在。', ok: '移除' })) return;
+    if (!await confirmBox({ title: `從這個時段移除「${window.t(`count_${k}`)}」？`, text: '大家都不會再看到、統計這個項目。之後加回來，原本記的數字還在。', ok: '移除' })) return;
     await saveItems(s, s.items.filter(x => x !== k));
   },
   addItem: b => { const s = sesById(SUB); saveItems(s, ITEMS.map(x => x.k).filter(k => s.items.includes(k) || k === b.dataset.k)); },
@@ -68,7 +68,7 @@ const ACTS = {
     const c = TEAM.cards.find(x => x.id === b.dataset.id);
     if (!c) return;
     b.closest('.modal.on') && b.closest('.modal.on').remove();
-    if (!await confirmBox({ title: `刪除「${c.name || '這張記名卡片'}」？`, text: '刪除後無法復原，代禱牆上的名字也會一起移除。', ok: '刪除' })) return;
+    if (!await confirmBox({ title: `刪除「${c.name || window.t('deleteContactName')}」？`, text: '刪除後無法復原，代禱牆上的名字也會一起移除。', ok: '刪除' })) return;
     try { await api('deleteCard', { teamId: TEAM.team.id, cardId: c.id }); TEAM.cards = TEAM.cards.filter(x => x.id !== c.id); toast('已刪除'); renderTeam(true); } catch (e) { toast(e.message); }
   },
   flag: async b => {
@@ -86,14 +86,14 @@ const ACTS = {
   copy: b => { const [k, arg] = b.dataset.k.split(':'); syncDrafts(); copyText(COPY[k](arg)); },
   shot: async b => {
     const el = $(b.dataset.id); if (!el) return;
-    const label = b.querySelector('span'); const old = label.textContent; label.textContent = '產生中…'; b.disabled = true;
+    const label = b.querySelector('span'); const old = label.textContent; label.textContent = translateMessage('產生中…'); b.disabled = true;
     try { await saveBlob(await shotElement(el, fileName(b.dataset.name)), fileName(b.dataset.name)); }
     catch (e) { toast('存圖失敗：' + e.message); }
     finally { label.textContent = old; b.disabled = false; }
   },
   // 隊員
   sendInvite: () => pickAndSend(inviteFlex(TEAM.team), '已發出邀請'),
-  copyInvite: () => copyText(`邀請你加入「${TEAM.team.title}」開展隊，點連結用 LINE 登入就能加入：\n${liffUrl(`join=${TEAM.team.code}`)}`, '已複製邀請連結'),
+  copyInvite: () => copyText(window.t('inviteText',{name:TEAM.team.title,url:liffUrl(`join=${TEAM.team.code}`)}), '已複製邀請連結'),
   resetInvite: async () => {
     if (!await confirmBox({ title: '重設邀請連結？', text: '舊的邀請連結會失效，已經加入的隊員不受影響。', ok: '重設' })) return;
     try { const r = await api('resetInvite', { teamId: TEAM.team.id }); TEAM.team = r.team; toast('已產生新的邀請連結'); renderTeam(true); } catch (e) { toast(e.message); }
@@ -135,7 +135,7 @@ function showCardSheet(id) {
   const c = TEAM.cards.find(x => x.id === id); if (!c) return;
   const box = document.createElement('div');
   box.className = 'modal on';
-  box.innerHTML = `<div class="modal-panel wide" style="${themeVars(themeOf(TEAM.team))}">${cardHtml(c, { showSes: true, readonly: true })}<button class="btn plain" type="button" data-close style="margin-top:12px">關閉</button></div>`;
+  box.innerHTML = `<div class="modal-panel wide" style="${themeVars(themeOf(TEAM.team))}">${cardHtml(c, { showSes: true, readonly: true })}<button class="btn plain" type="button" data-close style="margin-top:12px">${window.t('close')}</button></div>`;
   document.body.append(box);
   box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); });
 }
@@ -196,7 +196,7 @@ function maybeStartTour() {
   if (seen >= TOUR_VERSION) return;
   markTour(w);
   const fresh = TOUR_STEPS.filter(s => s.since > seen && s.where === w);
-  if (fresh.length) notice(`新功能：${fresh.map(s => s.title).join('、')}`, '看介紹', () => startTour(fresh));
+  if (fresh.length) notice(window.t('newFeatures',{features:fresh.map(s => LANG === 'en' ? TOUR_EN[TOUR_STEPS.indexOf(s)][0] : s.title).join(', ')}), window.t('showIntro'), () => startTour(fresh));
 }
 function notice(text, action, fn) {
   const n = $('notice');
