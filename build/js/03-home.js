@@ -32,14 +32,14 @@ function fatal(e) {
     <button class="btn plain" style="margin-top:16px" onclick="location.href=location.pathname${DEMO ? "+'?demo'" : ''}">回到首頁</button></section>`);
 }
 
-const brandHeader = () => `<header class="top"><a class="brand home-link" href="${location.pathname}${DEMO ? "?demo" : ""}" data-act="home" aria-label="回到首頁"><img class="logo" src="img/logo.svg" alt="" width="34" height="44"><h1>開展隊記錄彙整代禱平台</h1></a><button class="help" id="help" type="button" aria-label="使用教學" data-act="tour">?</button></header>
-  ${DEMO ? `<p class="demo-note">預覽模式：目前使用範例資料。</p>` : ''}`;
+const brandHeader = () => `<header class="top"><a class="brand home-link" href="${location.pathname}${DEMO ? "?demo" : ""}" data-act="home" aria-label="${t('home')}"><img class="logo" src="img/logo.svg" alt="" width="34" height="44"><h1>${t('app')}</h1></a><button class="help" id="help" type="button" aria-label="${t('help')}" data-act="tour">?</button></header>
+  ${DEMO ? `<p class="demo-note">${t('demo')}</p>` : ''}`;
 const subbar = (label, title, act = 'home') => `<div class="subbar"><button class="back" type="button" data-act="${act}">‹ ${esc(label)}</button>${title ? `<h1>${esc(title)}</h1>` : '<span></span>'}</div>`;
 
 /* ================= 首頁：我的開展隊 ================= */
 async function homeFlow() {
   setNav(null);
-  document.title = '開展隊記錄彙整代禱平台';
+  document.title = t('app');
   setUrl(location.pathname + (DEMO ? '?demo' : ''));
   if (!HOME) view(`${brandHeader()}${loading()}`);
   const nav = NAV;
@@ -52,17 +52,17 @@ async function homeFlow() {
 }
 function renderHome() {
   const teams = HOME.teams || [];
-  const role = t => t.role === 'owner' ? '負責人' : t.role === 'admin' ? '管理' : t.role === 'platform' ? '平台管理' : '隊員';
+  const role = t => t.role === 'owner' ? window.t('owner') : t.role === 'admin' ? window.t('admin') : t.role === 'platform' ? window.t('platformAdmin') : window.t('member');
   view(`${brandHeader()}
-    <p class="hello">${ME.name ? `平安，${esc(ME.name)}！` : '平安！'}選一個開展隊，或建立新的開展隊。</p>
+    <p class="hello">${ME.name ? t('helloName', {name: esc(ME.name)}) : t('hello')} ${t('choose')}</p>
     <div class="team-list">${teams.map(t => { const th = themeOf(t); return `<button class="team-card" type="button" data-act="openTeam" data-id="${esc(t.id)}" style="--tc:${th.btn};--tn:${th.notch}">
       <span class="tc-band"></span>${teamIcon(t, 'tc-img')}
-      <span class="tc-main"><b>${esc(t.title)}</b><small>${esc(periodLabel(t.start, t.end) || '未設定期間')}・${esc(t.title2 || role(t))}</small>
-      <span class="tc-stats"><span><b>${t.sessionCount}</b>時段</span><span><b>${t.cardCount}</b>名單</span><span><b>${t.memberCount}</b>隊員</span></span></span></button>`; }).join('')
-      || `<div class="empty"><p>還沒有加入任何開展隊。</p><p class="muted">點負責人傳來的邀請連結就能加入；或自己建立一個開展隊，邀請大家一起來。</p></div>`}</div>
-    <button class="btn send" type="button" id="new-team" data-act="newTeam" style="margin-top:18px">${ICON.plus} 建立開展隊</button>
-    ${ME.isAdmin || teams.some(t => t.role === 'owner') ? `<button class="btn plain" type="button" id="to-admin" data-act="admin" style="margin-top:10px">${ICON.gear} 後台管理${ME.isAdmin ? '（平台管理員）' : ''}</button>` : ''}
-    <div class="page-foot"><a class="mydata-link" href="#" data-act="mydata">我的資料</a><a class="mydata-link" href="#" data-act="install">安裝到手機桌面</a></div>`);
+      <span class="tc-main"><b>${esc(t.title)}</b><small>${esc(periodLabel(t.start, t.end) || window.t('noPeriod'))}・${esc(t.title2 || role(t))}</small>
+      <span class="tc-stats"><span><b>${t.sessionCount}</b>${window.t('sessions')}</span><span><b>${t.cardCount}</b>${window.t('cards')}</span><span><b>${t.memberCount}</b>${window.t('members')}</span></span></span></button>`; }).join('')
+      || `<div class="empty"><p>${t('empty')}</p><p class="muted">${t('emptyHelp')}</p></div>`}</div>
+    <button class="btn send" type="button" id="new-team" data-act="newTeam" style="margin-top:18px">${ICON.plus} ${t('create')}</button>
+    ${ME.isAdmin || teams.some(t => t.role === 'owner') ? `<button class="btn plain" type="button" id="to-admin" data-act="admin" style="margin-top:10px">${ICON.gear} ${t('administration')}${ME.isAdmin ? t('administrator') : ''}</button>` : ''}
+    <div class="page-foot"><a class="mydata-link" href="#" data-act="mydata">${t('myData')}</a><a class="mydata-link" href="#" data-act="install">${t('install')}</a></div>`);
 }
 
 /* ================= 建立／修改開展隊 ================= */

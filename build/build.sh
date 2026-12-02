@@ -39,13 +39,14 @@ cat <<'H'
 </style>
 </head>
 <body>
+<button class="language-switch" id="language-switch" type="button" data-i18n-aria-label="language">中 / EN</button>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
 H
-echo "<footer class=\"app-ver\" id=\"app-ver\">開展隊記錄彙整代禱平台 $VER（$VDATE）</footer>"
+echo "<footer class=\"app-ver\" id=\"app-ver\"><span data-i18n="app">開展隊記錄彙整代禱平台</span> $VER（$VDATE）</footer>"
 cat <<'H'
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
-<div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉">×</button></div>
+<div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉" data-i18n-aria-label="close">×</button></div>
 <script>
 H
 js
