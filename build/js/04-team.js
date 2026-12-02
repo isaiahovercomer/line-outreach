@@ -97,9 +97,9 @@ function renderTeam(keepScroll) {
    官方網站不允許被嵌入其他網頁，所以在 LINE 裡用內建瀏覽器打開，關掉就回到平台 */
 const GOSPEL = { short: 'https://gospel.kgbr.co.kr/', long: 'https://gospel.kgbr.co.kr/long/', share: 'https://gospel.kgbr.co.kr/share/', icon: 'https://gospel.kgbr.co.kr/app-icon-192.png' };
 const gospelCard = compact => `<section class="gospel-card ${compact ? 'compact' : ''} no-shot" id="gospel-card">
-    <div class="gc-head"><img class="gc-ic" src="${GOSPEL.icon}" alt="人生的奧秘" width="42" height="42" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gc-ic fb',innerHTML:ICON.book}))"><div><b>人生的奧秘</b><small>傳講版・跟對方一起看，最後帶他禱告</small></div></div>
-    <div class="gc-btns"><button type="button" class="btn send small" data-act="openUrl" data-url="${GOSPEL.short}">1 分鐘版</button><button type="button" class="btn plain small" data-act="openUrl" data-url="${GOSPEL.long}">3 分鐘版</button></div>
-    <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} 傳給對方</button><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} 加 LINE 好友</button></div>
+    <div class="gc-head"><img class="gc-ic" src="${GOSPEL.icon}" alt="${t('mystery')}" width="42" height="42" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gc-ic fb',innerHTML:ICON.book}))"><div><b>${t('mystery')}</b><small>${t('mysteryHelp')}</small></div></div>
+    <div class="gc-btns"><button type="button" class="btn send small" data-act="openUrl" data-url="${GOSPEL.short}">${t('oneMinute')}</button><button type="button" class="btn plain small" data-act="openUrl" data-url="${GOSPEL.long}">${t('threeMinutes')}</button></div>
+    <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} ${t('shareWithThem')}</button><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} ${t('addLine')}</button></div>
   </section>`;
 async function openUrl(url) {
   if (inClient()) { try { await LIFF_READY; liff.openWindow({ url, external: false }); return; } catch (e) {} }
@@ -126,7 +126,7 @@ function renderRec() {
   const list = SES_FILTER ? all.filter(s => s.color === SES_FILTER) : all;
   const filterBar = used.length ? `<div class="chips ses-filter no-shot"><button class="chip ${!SES_FILTER ? 'on' : ''}" type="button" data-act="sesFilter" data-k="">全部 ${all.length}</button>${used.map(x => `<button class="chip cchip ${SES_FILTER === x.k ? 'on' : ''}" type="button" data-act="sesFilter" data-k="${x.k}" style="--sc:${x.c}"><i></i>${x.name} ${all.filter(s => s.color === x.k).length}</button>`).join('')}</div>` : '';
   const groups = [['進行中、今天', list.filter(s => ['進行中', '今天'].includes(sesState(s)))], ['接下來', list.filter(s => sesState(s) === '即將').reverse()], ['已結束', list.filter(s => sesState(s) === '已結束')]];
-  return `${gospelCard()}<div class="sec-h"><h2>開展時段</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} 建立時段</button>` : ''}</div>
+  return `${gospelCard()}<div class="sec-h"><h2>${t('outreachSessions')}</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} 建立時段</button>` : ''}</div>
     ${filterBar}
     ${list.length ? groups.filter(g => g[1].length).map(([h, l]) => `<h3 class="grp-h">${h}</h3><div class="ses-list">${l.map(s => sesCard(s, me)).join('')}</div>`).join('')
       : `<div class="empty"><p>還沒有開展時段。</p><p class="muted">${TEAM.me.perms.session ? '按右上角「建立時段」，填時間、地點，大家就能加入一起記錄。' : '等負責人或隊友建立開展時段後，就能加入記錄。'}</p></div>`}`;

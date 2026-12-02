@@ -757,13 +757,13 @@
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   }
 
-.language-switch{position:fixed;z-index:100;top:max(8px,env(safe-area-inset-top));right:8px;min-width:60px;min-height:44px;padding:8px 10px;border:1px solid #b8c9bf;border-radius:8px;background:#fff;color:#22483a;font:inherit;font-weight:700;cursor:pointer}.language-switch:focus-visible{outline:3px solid #2c6e5a;outline-offset:2px}header.top{padding-right:76px}
+.language-switch{position:fixed;z-index:1001;top:max(8px,env(safe-area-inset-top));right:8px;min-width:60px;min-height:44px;padding:8px 10px;border:1px solid #b8c9bf;border-radius:8px;background:#fff;color:#22483a;font:inherit;font-weight:700;cursor:pointer}.language-switch:focus-visible{outline:3px solid #2c6e5a;outline-offset:2px}header.top{padding-right:76px}
 </style>
 </head>
 <body>
 <button class="language-switch" id="language-switch" type="button" data-i18n-aria-label="language">中 / EN</button>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
-<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.29.0（2026/12/02）</footer>
+<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.30.0（2026/12/02）</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
 <div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉" data-i18n-aria-label="close">×</button></div>
@@ -789,6 +789,42 @@ function applyI18n(root = document) {
     });
   }
 }
+
+// Guide copy follows the stable order of TOUR_STEPS; no application data is translated.
+const TOUR_EN = [
+ ['Create an outreach team', 'Anyone can create a team for an outreach. The creator can invite others to join.'],
+ ['My outreach teams', 'Open a team to record outreach, view summaries and visit the prayer wall.'],
+ ['Manage teams', 'Team owners can search and manage their teams here. Platform administrators can see all teams.'],
+ ['Read the guide again', 'Select the question mark whenever you want to see this guide again.'],
+ ['Five tabs', 'Use the tabs below for outreach records, session summaries, overall summaries, the prayer wall and members.'],
+ ['Create an outreach session', 'Set the name, date, time, location, category and items to count. Create recurring sessions or reuse a previous session as a template.'],
+ ['Filter sessions', 'Select a category to show only sessions in that category.'],
+ ['The Mystery of Human Life', 'Open the one-minute or three-minute presentation to read with someone and lead them to pray. Share the link with them as well.'],
+ ['Add a LINE friend', 'Show your LINE QR code for the other person to scan. Set up the link to your QR code the first time.'],
+ ['Join a session and count', 'Join a session to record counts. Use the plus and minus buttons or enter a number; changes are saved automatically.'],
+ ['Contact cards', 'Add a card for someone who wishes to leave their details. Every field is optional.'],
+ ['Gospel, home, small group and district', 'Select the person’s current status to show their name on the prayer wall. Mark urgent prayer to make the name stand out.'],
+ ['Copy or save an image', 'Use the buttons at the top of a page or card to copy its text or save an image.'],
+ ['Session summary', 'Choose a session to see totals, individual counts and contacts. Open a contact row for its card or share the summary.'],
+ ['Overall summary', 'View totals for the outreach, counts by session and member, and a filterable contact list.'],
+ ['Prayer wall', 'Contacts are grouped by baptism, home meetings, small groups and Lord’s Day meetings. Select a name to view the card.'],
+ ['Invite and manage members', 'Share the invitation link on LINE. Owners can set members’ roles and permissions and edit team settings.'],
+ ['Read the guide again', 'Select the question mark whenever you want to see this guide again.']
+];
+Object.assign(I18N.zh, { skip: '跳過', previous: '上一步', next: '下一步', finish: '完成' });
+Object.assign(I18N.en, { skip: 'Skip', previous: 'Previous', next: 'Next', finish: 'Done' });
+
+Object.assign(I18N.zh, { yourName: '你的姓名（隊員會看到）', teamName: '開展隊名稱', teamExample: '例如：2026 秋季一中福音開展隊', description: '說明（選填）', descriptionExample: '目標、範圍、集合地點…', startDate: '開始日', endDate: '結束日（選填）', teamImage: '開展隊圖標（選填：顯示在列表、頁首和發到 LINE 的圖卡上）', uploadImage: '上傳圖片', removeImage: '移除圖片', imageUrl: '或貼上圖片網址 https://…', yourRole: '你在這個隊的職稱', theme: '色調', openInvites: '開放用邀請連結加入', save: '儲存', uploading: '上傳中…', uploaded: '已上傳', uploadFailed: '上傳失敗：', saving: '儲存中…' });
+Object.assign(I18N.en, { yourName: 'Your name (visible to members)', teamName: 'Team name', teamExample: 'For example: Autumn gospel outreach', description: 'Description (optional)', descriptionExample: 'Goal, area, meeting place…', startDate: 'Start date', endDate: 'End date (optional)', teamImage: 'Team image (optional; shown on the list, header and LINE cards)', uploadImage: 'Upload image', removeImage: 'Remove image', imageUrl: 'Or paste an image URL https://…', yourRole: 'Your role in this team', theme: 'Theme', openInvites: 'Allow people to join using an invitation link', save: 'Save', uploading: 'Uploading…', uploaded: 'Uploaded', uploadFailed: 'Upload failed: ', saving: 'Saving…' });
+
+Object.assign(I18N.zh, { myTeams: '我的開展隊', createHelp: '建立後，你就是這個開展隊的負責人，可以發邀請連結給大家加入。', theme_gospel: '福音綠', theme_classic: '海軍藍', theme_sky: '晴空藍', theme_harvest: '禾場金', theme_dawn: '晨曦紅', theme_youth: '青年紫', theme_kids: '兒童橘', theme_service: '湖水綠' });
+Object.assign(I18N.en, { myTeams: 'My outreach teams', createHelp: 'As the team owner, you can invite others to join after creating the team.', theme_gospel: 'Gospel green', theme_classic: 'Navy', theme_sky: 'Sky blue', theme_harvest: 'Harvest gold', theme_dawn: 'Dawn red', theme_youth: 'Youth purple', theme_kids: 'Children’s orange', theme_service: 'Lake green' });
+
+Object.assign(I18N.zh, { mystery: '人生的奧秘', mysteryHelp: '傳講版・跟對方一起看，最後帶他禱告', oneMinute: '1 分鐘版', threeMinutes: '3 分鐘版', shareWithThem: '傳給對方', addLine: '加 LINE 好友' });
+Object.assign(I18N.en, { mystery: 'The Mystery of Human Life', mysteryHelp: 'Read together and lead them to pray', oneMinute: '1-minute version', threeMinutes: '3-minute version', shareWithThem: 'Share with them', addLine: 'Add a LINE friend' });
+
+Object.assign(I18N.zh, { outreachSessions: '開展時段' });
+Object.assign(I18N.en, { outreachSessions: 'Outreach sessions' });
 /* ======== 只需要改這兩行 ======== */
 const LIFF_ID = '2012412693-u3yd2OOT';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwReI86HH_MunOwHiBdGuu6bHsJzoZtPep8bsX5IqNelgG5OC7MV9AozfQZ33ITIWgg/exec';
@@ -803,7 +839,7 @@ const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let NAV = 0; // 每換一次畫面加 1；背景抓到新資料時，只在使用者還停在同一個畫面才重畫
 let PAGE = ''; // 目前停在哪一種畫面（'team' = 開展隊頁），背景資料回來時用來判斷要不要重畫
-const view = (html, keepScroll) => { NAV++; PAGE = ''; const y = scrollY; $app.innerHTML = html; window.scrollTo(0, keepScroll ? y : 0); };
+const view = (html, keepScroll) => { NAV++; PAGE = ''; const y = scrollY; $app.innerHTML = html; applyI18n($app); window.scrollTo(0, keepScroll ? y : 0); };
 const $ = id => document.getElementById(id);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
@@ -1318,20 +1354,20 @@ function teamForm(t, isNew) {
   t = t || { title: '', desc: '', start: ymd(now()), end: '', theme: 'gospel', open: true };
   const needName = isNew && !(ME && ME.name);
   return `<form class="panel" id="team-form" autocomplete="off">
-    ${needName ? `<label class="field"><span>你的姓名（隊員會看到）</span><input name="myname" maxlength="20" required></label>` : ''}
-    <label class="field"><span>開展隊名稱</span><input name="title" maxlength="40" required value="${esc(t.title)}" placeholder="例如：2026 秋季一中福音開展隊"></label>
-    <label class="field"><span>說明（選填）</span><textarea name="desc" maxlength="300" placeholder="目標、範圍、集合地點…">${esc(t.desc)}</textarea></label>
-    <div class="row2"><label class="field"><span>開始日</span><input type="date" name="start" value="${esc(t.start)}"></label><label class="field"><span>結束日（選填）</span><input type="date" name="end" value="${esc(t.end)}"></label></div>
-    <div class="field"><span>開展隊圖標（選填：顯示在列表、頁首和發到 LINE 的圖卡上）</span>
+    ${needName ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input name="myname" maxlength="20" required></label>` : ''}
+    <label class="field"><span data-i18n="teamName">開展隊名稱</span><input name="title" maxlength="40" required value="${esc(t.title)}" placeholder="例如：2026 秋季一中福音開展隊" data-i18n-placeholder="teamExample"></label>
+    <label class="field"><span data-i18n="description">說明（選填）</span><textarea name="desc" maxlength="300" placeholder="目標、範圍、集合地點…" data-i18n-placeholder="descriptionExample">${esc(t.desc)}</textarea></label>
+    <div class="row2"><label class="field"><span data-i18n="startDate">開始日</span><input type="date" name="start" value="${esc(t.start)}"></label><label class="field"><span data-i18n="endDate">結束日（選填）</span><input type="date" name="end" value="${esc(t.end)}"></label></div>
+    <div class="field"><span data-i18n="teamImage">開展隊圖標（選填：顯示在列表、頁首和發到 LINE 的圖卡上）</span>
       <div class="img-field"><span class="img-pv" id="tf-pv" style="--tc:${themeOf(t).btn}">${t.image ? `<img src="${esc(t.image)}" alt="">` : esc((t.title || '開').slice(0, 1))}</span>
-        <div class="img-btns"><label class="btn plain small">${ICON.image} 上傳圖片<input type="file" accept="image/*" id="tf-file" hidden></label>
-          ${t.image ? '<button type="button" class="link-btn danger" id="tf-clear">移除圖片</button>' : '<button type="button" class="link-btn danger" id="tf-clear" hidden>移除圖片</button>'}</div></div>
-      <input name="image" class="inp" type="text" inputmode="url" autocapitalize="off" placeholder="或貼上圖片網址 https://…" value="${esc(t.image || '')}" style="margin-top:8px">
+        <div class="img-btns"><label class="btn plain small">${ICON.image} <span data-i18n="uploadImage">上傳圖片</span><input type="file" accept="image/*" id="tf-file" hidden></label>
+          ${t.image ? '<button type="button" class="link-btn danger" id="tf-clear" data-i18n="removeImage">移除圖片</button>' : '<button type="button" class="link-btn danger" id="tf-clear" hidden data-i18n="removeImage">移除圖片</button>'}</div></div>
+      <input name="image" class="inp" type="text" inputmode="url" autocapitalize="off" placeholder="或貼上圖片網址 https://…" data-i18n-placeholder="imageUrl" value="${esc(t.image || '')}" style="margin-top:8px">
       <p class="help" id="tf-st"></p></div>
-    ${isNew ? `<label class="field"><span>你在這個隊的職稱</span><input name="myTitle" maxlength="12" value="隊長"></label>` : ''}
-    <div class="field"><span>色調</span><div class="tones" role="radiogroup">${Object.entries(THEMES).map(([k, th]) => `<button type="button" role="radio" aria-checked="${t.theme === k}" data-tone="${k}" style="--sw:${th.btn};--sw2:${th.notch}"><i></i>${th.name}</button>`).join('')}</div></div>
-    ${isNew ? '' : `<label class="switch"><input type="checkbox" name="open" ${t.open ? 'checked' : ''}><span>開放用邀請連結加入</span></label>`}
-    <button class="btn send" type="submit">${isNew ? '建立開展隊' : '儲存'}</button>
+    ${isNew ? `<label class="field"><span data-i18n="yourRole">你在這個隊的職稱</span><input name="myTitle" maxlength="12" value="隊長"></label>` : ''}
+    <div class="field"><span data-i18n="theme">色調</span><div class="tones" role="radiogroup">${Object.entries(THEMES).map(([k, th]) => `<button type="button" role="radio" aria-checked="${t.theme === k}" data-tone="${k}" style="--sw:${th.btn};--sw2:${th.notch}"><i></i>${window.t(`theme_${k}`)}</button>`).join('')}</div></div>
+    ${isNew ? '' : `<label class="switch"><input type="checkbox" name="open" ${t.open ? 'checked' : ''}><span data-i18n="openInvites">開放用邀請連結加入</span></label>`}
+    <button class="btn send" type="submit">${isNew ? window.t('create') : window.t('save')}</button>
   </form>`;
 }
 function bindTeamForm(onSubmit) {
@@ -1344,22 +1380,22 @@ function bindTeamForm(onSubmit) {
   $('tf-file').onchange = async e => {
     const file = e.target.files[0]; e.target.value = '';
     if (!file) return;
-    $('tf-st').textContent = '上傳中…';
-    try { f.elements.image.value = (await api('uploadImage', { data: await shrinkImage(file, 800, 0.85), mime: 'image/jpeg' })).url; pv(); $('tf-st').textContent = '已上傳'; }
-    catch (err) { $('tf-st').textContent = ''; toast('上傳失敗：' + err.message); }
+    $('tf-st').textContent = window.t('uploading');
+    try { f.elements.image.value = (await api('uploadImage', { data: await shrinkImage(file, 800, 0.85), mime: 'image/jpeg' })).url; pv(); $('tf-st').textContent = window.t('uploaded'); }
+    catch (err) { $('tf-st').textContent = ''; toast(window.t('uploadFailed') + err.message); }
   };
   f.onsubmit = async e => {
     e.preventDefault();
     const v = n => (f.elements[n] ? f.elements[n].value : '').trim();
     const theme = (f.querySelector('[data-tone][aria-checked="true"]') || {}).dataset?.tone || 'gospel';
     const btn = f.querySelector('[type=submit]'), label = btn.textContent;
-    btn.disabled = true; btn.textContent = '儲存中…';
+    btn.disabled = true; btn.textContent = window.t('saving');
     try { await onSubmit({ title: v('title'), desc: v('desc'), start: v('start'), end: v('end'), theme, image: v('image'), myTitle: v('myTitle'), open: f.elements.open ? f.elements.open.checked : true }, v('myname')); }
     catch (err) { toast(err.message); btn.disabled = false; btn.textContent = label; }
   };
 }
 function newTeamFlow() {
-  view(`${subbar('我的開展隊', '建立開展隊')}${teamForm(null, true)}<p class="caption">建立後，你就是這個開展隊的負責人，可以發邀請連結給大家加入。</p>`);
+  view(`${subbar(window.t('myTeams'), window.t('create'))}${teamForm(null, true)}<p class="caption" data-i18n="createHelp">建立後，你就是這個開展隊的負責人，可以發邀請連結給大家加入。</p>`);
   bindTeamForm(async (team, myname) => {
     const r = await api('createTeam', { team, name: myname });
     if (myname && ME) ME.name = myname;
@@ -1381,7 +1417,7 @@ async function joinFlow(code) {
       <dl>${t.start || t.end ? `<dt>期間</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>負責人</dt><dd>${esc(t.owner)}</dd><dt>隊員</dt><dd>${r.memberCount} 人</dd></dl>
       ${t.desc ? `<p class="desc">${esc(t.desc)}</p>` : ''}</div>
       <div class="perf"></div>
-      <div class="result-msg">${t.open ? `<label class="field"><span>你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
+      <div class="result-msg">${t.open ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
         <button class="btn send" type="button" id="j-go">加入開展隊</button>` : '<p>這個開展隊目前不開放加入，請向負責人詢問。</p>'}</div></div></section>`);
   const go = $('j-go');
   if (go) go.onclick = async () => {
@@ -1554,9 +1590,9 @@ function renderTeam(keepScroll) {
    官方網站不允許被嵌入其他網頁，所以在 LINE 裡用內建瀏覽器打開，關掉就回到平台 */
 const GOSPEL = { short: 'https://gospel.kgbr.co.kr/', long: 'https://gospel.kgbr.co.kr/long/', share: 'https://gospel.kgbr.co.kr/share/', icon: 'https://gospel.kgbr.co.kr/app-icon-192.png' };
 const gospelCard = compact => `<section class="gospel-card ${compact ? 'compact' : ''} no-shot" id="gospel-card">
-    <div class="gc-head"><img class="gc-ic" src="${GOSPEL.icon}" alt="人生的奧秘" width="42" height="42" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gc-ic fb',innerHTML:ICON.book}))"><div><b>人生的奧秘</b><small>傳講版・跟對方一起看，最後帶他禱告</small></div></div>
-    <div class="gc-btns"><button type="button" class="btn send small" data-act="openUrl" data-url="${GOSPEL.short}">1 分鐘版</button><button type="button" class="btn plain small" data-act="openUrl" data-url="${GOSPEL.long}">3 分鐘版</button></div>
-    <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} 傳給對方</button><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} 加 LINE 好友</button></div>
+    <div class="gc-head"><img class="gc-ic" src="${GOSPEL.icon}" alt="${t('mystery')}" width="42" height="42" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gc-ic fb',innerHTML:ICON.book}))"><div><b>${t('mystery')}</b><small>${t('mysteryHelp')}</small></div></div>
+    <div class="gc-btns"><button type="button" class="btn send small" data-act="openUrl" data-url="${GOSPEL.short}">${t('oneMinute')}</button><button type="button" class="btn plain small" data-act="openUrl" data-url="${GOSPEL.long}">${t('threeMinutes')}</button></div>
+    <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} ${t('shareWithThem')}</button><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} ${t('addLine')}</button></div>
   </section>`;
 async function openUrl(url) {
   if (inClient()) { try { await LIFF_READY; liff.openWindow({ url, external: false }); return; } catch (e) {} }
@@ -1583,7 +1619,7 @@ function renderRec() {
   const list = SES_FILTER ? all.filter(s => s.color === SES_FILTER) : all;
   const filterBar = used.length ? `<div class="chips ses-filter no-shot"><button class="chip ${!SES_FILTER ? 'on' : ''}" type="button" data-act="sesFilter" data-k="">全部 ${all.length}</button>${used.map(x => `<button class="chip cchip ${SES_FILTER === x.k ? 'on' : ''}" type="button" data-act="sesFilter" data-k="${x.k}" style="--sc:${x.c}"><i></i>${x.name} ${all.filter(s => s.color === x.k).length}</button>`).join('')}</div>` : '';
   const groups = [['進行中、今天', list.filter(s => ['進行中', '今天'].includes(sesState(s)))], ['接下來', list.filter(s => sesState(s) === '即將').reverse()], ['已結束', list.filter(s => sesState(s) === '已結束')]];
-  return `${gospelCard()}<div class="sec-h"><h2>開展時段</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} 建立時段</button>` : ''}</div>
+  return `${gospelCard()}<div class="sec-h"><h2>${t('outreachSessions')}</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} 建立時段</button>` : ''}</div>
     ${filterBar}
     ${list.length ? groups.filter(g => g[1].length).map(([h, l]) => `<h3 class="grp-h">${h}</h3><div class="ses-list">${l.map(s => sesCard(s, me)).join('')}</div>`).join('')
       : `<div class="empty"><p>還沒有開展時段。</p><p class="muted">${TEAM.me.perms.session ? '按右上角「建立時段」，填時間、地點，大家就能加入一起記錄。' : '等負責人或隊友建立開展時段後，就能加入記錄。'}</p></div>`}`;
@@ -2355,8 +2391,9 @@ function startTour(steps) {
   el.innerHTML = `<div class="tour-catch"></div><div class="tour-hole" aria-hidden="true"></div>
     <div class="tour-bubble" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
       <div class="tour-head"><h2 id="tour-title"></h2><span class="tour-count"></span></div><p id="tour-text"></p>
-      <div class="tour-btns"><button type="button" class="tour-skip">跳過</button><button type="button" class="tour-prev">上一步</button><button type="button" class="tour-next">下一步</button></div></div>`;
+      <div class="tour-btns"><button type="button" class="tour-skip" data-i18n="skip"></button><button type="button" class="tour-prev" data-i18n="previous"></button><button type="button" class="tour-next"></button></div></div>`;
   document.body.append(el);
+  applyI18n(el);
   TOUR = { el, steps, i: -1, from: { tab: TAB, sub: SUB } };
   el.querySelector('.tour-catch').addEventListener('click', e => e.stopPropagation());
   el.querySelector('.tour-skip').onclick = endTour;
@@ -2393,11 +2430,12 @@ async function tourGo(i, dir) {
   t.i = i; t.target = el;
   const tall = el.getBoundingClientRect().height > innerHeight * 0.45;
   if (!el.closest('#bnav')) el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-  t.el.querySelector('#tour-title').textContent = s.title;
-  t.el.querySelector('#tour-text').textContent = s.text;
+  const copy = LANG === 'en' ? TOUR_EN[TOUR_STEPS.indexOf(s)] : null;
+  t.el.querySelector('#tour-title').textContent = copy ? copy[0] : s.title;
+  t.el.querySelector('#tour-text').textContent = copy ? copy[1] : s.text;
   t.el.querySelector('.tour-count').textContent = `${i + 1} / ${t.steps.length}`;
   t.el.querySelector('.tour-prev').disabled = i === 0;
-  t.el.querySelector('.tour-next').textContent = i === t.steps.length - 1 ? '完成' : '下一步';
+  t.el.querySelector('.tour-next').textContent = window.t(i === t.steps.length - 1 ? 'finish' : 'next');
   placeTour();
   await sleep(reducedMotion() ? 0 : 380);
   placeTour();
@@ -2578,7 +2616,8 @@ document.getElementById('language-switch').addEventListener('click', () => {
   LANG = LANG === 'zh' ? 'en' : 'zh';
   try { localStorage.setItem('lang', LANG); } catch (_) {}
   applyI18n();
-  if (document.querySelector('.team-list') && HOME) renderHome();
+  if (TOUR) { if (whereNow() === 'home' && HOME) renderHome(); tourGo(TOUR.i, 1); }
+  else if (document.querySelector('.team-list') && HOME) renderHome();
   else if (PAGE === 'team' && TEAM) renderTeam(true);
 });
 main();

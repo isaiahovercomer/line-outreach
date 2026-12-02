@@ -12,7 +12,7 @@ const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let NAV = 0; // 每換一次畫面加 1；背景抓到新資料時，只在使用者還停在同一個畫面才重畫
 let PAGE = ''; // 目前停在哪一種畫面（'team' = 開展隊頁），背景資料回來時用來判斷要不要重畫
-const view = (html, keepScroll) => { NAV++; PAGE = ''; const y = scrollY; $app.innerHTML = html; window.scrollTo(0, keepScroll ? y : 0); };
+const view = (html, keepScroll) => { NAV++; PAGE = ''; const y = scrollY; $app.innerHTML = html; applyI18n($app); window.scrollTo(0, keepScroll ? y : 0); };
 const $ = id => document.getElementById(id);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;

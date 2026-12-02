@@ -216,8 +216,9 @@ function startTour(steps) {
   el.innerHTML = `<div class="tour-catch"></div><div class="tour-hole" aria-hidden="true"></div>
     <div class="tour-bubble" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
       <div class="tour-head"><h2 id="tour-title"></h2><span class="tour-count"></span></div><p id="tour-text"></p>
-      <div class="tour-btns"><button type="button" class="tour-skip">跳過</button><button type="button" class="tour-prev">上一步</button><button type="button" class="tour-next">下一步</button></div></div>`;
+      <div class="tour-btns"><button type="button" class="tour-skip" data-i18n="skip"></button><button type="button" class="tour-prev" data-i18n="previous"></button><button type="button" class="tour-next"></button></div></div>`;
   document.body.append(el);
+  applyI18n(el);
   TOUR = { el, steps, i: -1, from: { tab: TAB, sub: SUB } };
   el.querySelector('.tour-catch').addEventListener('click', e => e.stopPropagation());
   el.querySelector('.tour-skip').onclick = endTour;
@@ -254,11 +255,12 @@ async function tourGo(i, dir) {
   t.i = i; t.target = el;
   const tall = el.getBoundingClientRect().height > innerHeight * 0.45;
   if (!el.closest('#bnav')) el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-  t.el.querySelector('#tour-title').textContent = s.title;
-  t.el.querySelector('#tour-text').textContent = s.text;
+  const copy = LANG === 'en' ? TOUR_EN[TOUR_STEPS.indexOf(s)] : null;
+  t.el.querySelector('#tour-title').textContent = copy ? copy[0] : s.title;
+  t.el.querySelector('#tour-text').textContent = copy ? copy[1] : s.text;
   t.el.querySelector('.tour-count').textContent = `${i + 1} / ${t.steps.length}`;
   t.el.querySelector('.tour-prev').disabled = i === 0;
-  t.el.querySelector('.tour-next').textContent = i === t.steps.length - 1 ? '完成' : '下一步';
+  t.el.querySelector('.tour-next').textContent = window.t(i === t.steps.length - 1 ? 'finish' : 'next');
   placeTour();
   await sleep(reducedMotion() ? 0 : 380);
   placeTour();

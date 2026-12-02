@@ -70,20 +70,20 @@ function teamForm(t, isNew) {
   t = t || { title: '', desc: '', start: ymd(now()), end: '', theme: 'gospel', open: true };
   const needName = isNew && !(ME && ME.name);
   return `<form class="panel" id="team-form" autocomplete="off">
-    ${needName ? `<label class="field"><span>你的姓名（隊員會看到）</span><input name="myname" maxlength="20" required></label>` : ''}
-    <label class="field"><span>開展隊名稱</span><input name="title" maxlength="40" required value="${esc(t.title)}" placeholder="例如：2026 秋季一中福音開展隊"></label>
-    <label class="field"><span>說明（選填）</span><textarea name="desc" maxlength="300" placeholder="目標、範圍、集合地點…">${esc(t.desc)}</textarea></label>
-    <div class="row2"><label class="field"><span>開始日</span><input type="date" name="start" value="${esc(t.start)}"></label><label class="field"><span>結束日（選填）</span><input type="date" name="end" value="${esc(t.end)}"></label></div>
-    <div class="field"><span>開展隊圖標（選填：顯示在列表、頁首和發到 LINE 的圖卡上）</span>
+    ${needName ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input name="myname" maxlength="20" required></label>` : ''}
+    <label class="field"><span data-i18n="teamName">開展隊名稱</span><input name="title" maxlength="40" required value="${esc(t.title)}" placeholder="例如：2026 秋季一中福音開展隊" data-i18n-placeholder="teamExample"></label>
+    <label class="field"><span data-i18n="description">說明（選填）</span><textarea name="desc" maxlength="300" placeholder="目標、範圍、集合地點…" data-i18n-placeholder="descriptionExample">${esc(t.desc)}</textarea></label>
+    <div class="row2"><label class="field"><span data-i18n="startDate">開始日</span><input type="date" name="start" value="${esc(t.start)}"></label><label class="field"><span data-i18n="endDate">結束日（選填）</span><input type="date" name="end" value="${esc(t.end)}"></label></div>
+    <div class="field"><span data-i18n="teamImage">開展隊圖標（選填：顯示在列表、頁首和發到 LINE 的圖卡上）</span>
       <div class="img-field"><span class="img-pv" id="tf-pv" style="--tc:${themeOf(t).btn}">${t.image ? `<img src="${esc(t.image)}" alt="">` : esc((t.title || '開').slice(0, 1))}</span>
-        <div class="img-btns"><label class="btn plain small">${ICON.image} 上傳圖片<input type="file" accept="image/*" id="tf-file" hidden></label>
-          ${t.image ? '<button type="button" class="link-btn danger" id="tf-clear">移除圖片</button>' : '<button type="button" class="link-btn danger" id="tf-clear" hidden>移除圖片</button>'}</div></div>
-      <input name="image" class="inp" type="text" inputmode="url" autocapitalize="off" placeholder="或貼上圖片網址 https://…" value="${esc(t.image || '')}" style="margin-top:8px">
+        <div class="img-btns"><label class="btn plain small">${ICON.image} <span data-i18n="uploadImage">上傳圖片</span><input type="file" accept="image/*" id="tf-file" hidden></label>
+          ${t.image ? '<button type="button" class="link-btn danger" id="tf-clear" data-i18n="removeImage">移除圖片</button>' : '<button type="button" class="link-btn danger" id="tf-clear" hidden data-i18n="removeImage">移除圖片</button>'}</div></div>
+      <input name="image" class="inp" type="text" inputmode="url" autocapitalize="off" placeholder="或貼上圖片網址 https://…" data-i18n-placeholder="imageUrl" value="${esc(t.image || '')}" style="margin-top:8px">
       <p class="help" id="tf-st"></p></div>
-    ${isNew ? `<label class="field"><span>你在這個隊的職稱</span><input name="myTitle" maxlength="12" value="隊長"></label>` : ''}
-    <div class="field"><span>色調</span><div class="tones" role="radiogroup">${Object.entries(THEMES).map(([k, th]) => `<button type="button" role="radio" aria-checked="${t.theme === k}" data-tone="${k}" style="--sw:${th.btn};--sw2:${th.notch}"><i></i>${th.name}</button>`).join('')}</div></div>
-    ${isNew ? '' : `<label class="switch"><input type="checkbox" name="open" ${t.open ? 'checked' : ''}><span>開放用邀請連結加入</span></label>`}
-    <button class="btn send" type="submit">${isNew ? '建立開展隊' : '儲存'}</button>
+    ${isNew ? `<label class="field"><span data-i18n="yourRole">你在這個隊的職稱</span><input name="myTitle" maxlength="12" value="隊長"></label>` : ''}
+    <div class="field"><span data-i18n="theme">色調</span><div class="tones" role="radiogroup">${Object.entries(THEMES).map(([k, th]) => `<button type="button" role="radio" aria-checked="${t.theme === k}" data-tone="${k}" style="--sw:${th.btn};--sw2:${th.notch}"><i></i>${window.t(`theme_${k}`)}</button>`).join('')}</div></div>
+    ${isNew ? '' : `<label class="switch"><input type="checkbox" name="open" ${t.open ? 'checked' : ''}><span data-i18n="openInvites">開放用邀請連結加入</span></label>`}
+    <button class="btn send" type="submit">${isNew ? window.t('create') : window.t('save')}</button>
   </form>`;
 }
 function bindTeamForm(onSubmit) {
@@ -96,22 +96,22 @@ function bindTeamForm(onSubmit) {
   $('tf-file').onchange = async e => {
     const file = e.target.files[0]; e.target.value = '';
     if (!file) return;
-    $('tf-st').textContent = '上傳中…';
-    try { f.elements.image.value = (await api('uploadImage', { data: await shrinkImage(file, 800, 0.85), mime: 'image/jpeg' })).url; pv(); $('tf-st').textContent = '已上傳'; }
-    catch (err) { $('tf-st').textContent = ''; toast('上傳失敗：' + err.message); }
+    $('tf-st').textContent = window.t('uploading');
+    try { f.elements.image.value = (await api('uploadImage', { data: await shrinkImage(file, 800, 0.85), mime: 'image/jpeg' })).url; pv(); $('tf-st').textContent = window.t('uploaded'); }
+    catch (err) { $('tf-st').textContent = ''; toast(window.t('uploadFailed') + err.message); }
   };
   f.onsubmit = async e => {
     e.preventDefault();
     const v = n => (f.elements[n] ? f.elements[n].value : '').trim();
     const theme = (f.querySelector('[data-tone][aria-checked="true"]') || {}).dataset?.tone || 'gospel';
     const btn = f.querySelector('[type=submit]'), label = btn.textContent;
-    btn.disabled = true; btn.textContent = '儲存中…';
+    btn.disabled = true; btn.textContent = window.t('saving');
     try { await onSubmit({ title: v('title'), desc: v('desc'), start: v('start'), end: v('end'), theme, image: v('image'), myTitle: v('myTitle'), open: f.elements.open ? f.elements.open.checked : true }, v('myname')); }
     catch (err) { toast(err.message); btn.disabled = false; btn.textContent = label; }
   };
 }
 function newTeamFlow() {
-  view(`${subbar('我的開展隊', '建立開展隊')}${teamForm(null, true)}<p class="caption">建立後，你就是這個開展隊的負責人，可以發邀請連結給大家加入。</p>`);
+  view(`${subbar(window.t('myTeams'), window.t('create'))}${teamForm(null, true)}<p class="caption" data-i18n="createHelp">建立後，你就是這個開展隊的負責人，可以發邀請連結給大家加入。</p>`);
   bindTeamForm(async (team, myname) => {
     const r = await api('createTeam', { team, name: myname });
     if (myname && ME) ME.name = myname;
@@ -133,7 +133,7 @@ async function joinFlow(code) {
       <dl>${t.start || t.end ? `<dt>期間</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>負責人</dt><dd>${esc(t.owner)}</dd><dt>隊員</dt><dd>${r.memberCount} 人</dd></dl>
       ${t.desc ? `<p class="desc">${esc(t.desc)}</p>` : ''}</div>
       <div class="perf"></div>
-      <div class="result-msg">${t.open ? `<label class="field"><span>你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
+      <div class="result-msg">${t.open ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
         <button class="btn send" type="button" id="j-go">加入開展隊</button>` : '<p>這個開展隊目前不開放加入，請向負責人詢問。</p>'}</div></div></section>`);
   const go = $('j-go');
   if (go) go.onclick = async () => {
