@@ -220,3 +220,6 @@ Object.assign(MESSAGE_EN, {'已開放加入':'Joining is open', '已關閉加入
 
 I18N.zh.weeklyDays = '每{days}（依每組的開始日期）';
 I18N.en.weeklyDays = 'Every {days} (based on each start date)';
+
+I18N.zh.sessionFallback = '開展時段';
+I18N.en.sessionFallback = 'Outreach session';

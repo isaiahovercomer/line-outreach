@@ -29,6 +29,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(1000)
         if page.locator('.tour-skip').is_visible(): page.locator('.tour-skip').click()
         english(page.locator('#gospel-card, .sec-h, #bnav'))
+        assert page.evaluate('sesName({})') == 'Outreach session'
         page.screenshot(path=str(SHOTS / f'after-{width}.png'), full_page=True)
         fits(page)
         page.locator('#new-ses').click()

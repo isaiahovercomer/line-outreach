@@ -773,7 +773,7 @@ header.top .help { min-width: 44px; min-height: 44px; }
 <body>
 <button class="language-switch" id="language-switch" type="button" data-i18n-aria-label="language">中 / EN</button>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
-<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.32.0（2026/12/02）</footer>
+<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.32.1（2026/12/02）</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
 <div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉" data-i18n-aria-label="close">×</button></div>
@@ -1000,6 +1000,9 @@ Object.assign(MESSAGE_EN, {'已開放加入':'Joining is open', '已關閉加入
 
 I18N.zh.weeklyDays = '每{days}（依每組的開始日期）';
 I18N.en.weeklyDays = 'Every {days} (based on each start date)';
+
+I18N.zh.sessionFallback = '開展時段';
+I18N.en.sessionFallback = 'Outreach session';
 /* ======== 只需要改這兩行 ======== */
 const LIFF_ID = '2012412693-u3yd2OOT';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwReI86HH_MunOwHiBdGuu6bHsJzoZtPep8bsX5IqNelgG5OC7MV9AozfQZ33ITIWgg/exec';
@@ -1040,7 +1043,7 @@ const periodLabel = (a, b) => a || b ? `${a ? dayLabel(a) : ''}～${b ? dayLabel
 const timeRange = s => s.start || s.end ? `${s.start || ''}${s.end ? '–' + s.end : ''}` : '';
 /** 時段的標題：「11/20（四）14:00–16:00・一中街」 */
 const sesLabel = s => [`${dayLabel(s.date)} ${timeRange(s)}`.trim(), s.place].filter(Boolean).join('・');
-const sesName = s => s.title || s.place || '開展時段';
+const sesName = s => s.title || s.place || window.t('sessionFallback');
 /** 時段狀態：還沒開始／進行中／已結束 */
 function sesState(s) {
   const now = DEMO ? DEMO_NOW : new Date();
