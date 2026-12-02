@@ -38,7 +38,7 @@ const periodLabel = (a, b) => a || b ? `${a ? dayLabel(a) : ''}～${b ? dayLabel
 const timeRange = s => s.start || s.end ? `${s.start || ''}${s.end ? '–' + s.end : ''}` : '';
 /** 時段的標題：「11/20（四）14:00–16:00・一中街」 */
 const sesLabel = s => [`${dayLabel(s.date)} ${timeRange(s)}`.trim(), s.place].filter(Boolean).join('・');
-const sesName = s => s.title || s.place || '開展時段';
+const sesName = s => s.title || s.place || window.t('sessionFallback');
 /** 時段狀態：還沒開始／進行中／已結束 */
 function sesState(s) {
   const now = DEMO ? DEMO_NOW : new Date();
