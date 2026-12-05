@@ -5,7 +5,10 @@ const I18N = {
 };
 let LANG;
 try { LANG = localStorage.getItem('lang'); } catch (_) {}
-if (LANG !== 'zh' && LANG !== 'en') LANG = /^en\b/i.test(navigator.language || '') ? 'en' : 'zh';
+if (LANG !== 'zh' && LANG !== 'en') {
+  const languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  LANG = languages.some(language => /^zh(?:-|$)/i.test(language)) ? 'zh' : 'en';
+}
 function t(key, args = {}) {
   return (I18N[LANG][key] || I18N.zh[key] || key).replace(/\{(\w+)\}/g, (_, k) => args[k] ?? '');
 }
