@@ -773,7 +773,7 @@ header.top .help { min-width: 44px; min-height: 44px; }
 <body>
 <button class="language-switch" id="language-switch" type="button" data-i18n-aria-label="language">中 / EN</button>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
-<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.32.1（2026/12/02）</footer>
+<footer class="app-ver" id="app-ver"><span data-i18n=app>開展隊記錄彙整代禱平台</span> v1.32.2（2026/12/06）</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
 <div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉" data-i18n-aria-label="close">×</button></div>
@@ -785,7 +785,10 @@ const I18N = {
 };
 let LANG;
 try { LANG = localStorage.getItem('lang'); } catch (_) {}
-if (LANG !== 'zh' && LANG !== 'en') LANG = /^en\b/i.test(navigator.language || '') ? 'en' : 'zh';
+if (LANG !== 'zh' && LANG !== 'en') {
+  const languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  LANG = languages.some(language => /^zh(?:-|$)/i.test(language)) ? 'zh' : 'en';
+}
 function t(key, args = {}) {
   return (I18N[LANG][key] || I18N.zh[key] || key).replace(/\{(\w+)\}/g, (_, k) => args[k] ?? '');
 }
