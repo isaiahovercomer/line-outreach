@@ -1,7 +1,7 @@
 // 安裝到手機桌面用的 Service Worker。
 // 網頁本身：直接用上次存下來的（馬上打開，不用等網路），同時在背景抓最新版；有新版時通知頁面，跳出「有新版本」讓使用者點一下更新。
 // 圖示、程式庫：直接用存下來的（很快），同時在背景更新。
-const CACHE = 'outreach-v1.33.0';
+const CACHE = 'outreach-v1.33.1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg', './img/logo.svg', './lib/modern-screenshot.js', './lib/qrcode-generator.js'];
 
 self.addEventListener('install', e => {
