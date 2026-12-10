@@ -14,6 +14,7 @@ async function main() {
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
       api('session').then(setSession).catch(() => {}); // 背景建立 60 天通行證
     }
+    if (PARAMS.get('fwd') || DEMO_MODE === 'fwd') return forwardFlow(PARAMS.get('fwd') || 'invite');
     if (PARAMS.has('mydata')) return myDataFlow();
     if (PARAMS.has('admin') || DEMO_MODE === 'admin') return adminFlow();
     const join = PARAMS.get('join') || (DEMO_MODE === 'join' ? 'K7Q2M9XA' : '');
@@ -26,6 +27,38 @@ async function main() {
     }
     await homeFlow();
   } catch (e) { fatal(e); }
+}
+/* ================= 轉傳圖卡：從 LINE 圖卡上的「轉傳到其他群組或好友」進來 ================= */
+async function forwardFlow(kind) {
+  view(loading());
+  const code = PARAMS.get('code') || (DEMO ? 'K7Q2M9XA' : ''), tid = PARAMS.get('t') || (DEMO ? 'T1' : ''), sid = PARAMS.get('s') || (DEMO ? 'S5' : '');
+  let msg, heading = '', back = '', backLabel = window.t('home');
+  if (kind === 'invite') {
+    const r = await api('invite', { code });
+    msg = inviteFlex({ ...r.team, code }); heading = `${window.t('inviteTitle')}・${r.team.title}`;
+    if (r.already) { back = `t=${encodeURIComponent(r.team.id)}`; backLabel = window.t('backToTeam'); } else back = `join=${encodeURIComponent(code)}`;
+  } else {
+    try { TEAM = await apiCached('team', { teamId: tid }); }
+    catch (e) {
+      if (e.message !== 'NOT_MEMBER') throw e;
+      const j = PARAMS.get('j');
+      view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('forwardTitle')}</h2><p>${window.t('forwardNeedMember')}</p></div></div>
+        ${j ? `<button class="btn send" type="button" style="margin-top:16px" onclick="location.href='?${DEMO ? 'demo&' : ''}join=${encodeURIComponent(j)}'">${window.t('joinTeam')}</button>` : ''}</section>`);
+      return;
+    }
+    const s = sesById(sid); if (!s) throw new Error('找不到這個開展時段，可能已經被刪除');
+    msg = kind === 'sum' ? sumFlex(s) : sesFlex(s); heading = `${TEAM.team.title}・${sesName(s)}（${kind === 'sum' ? window.t('sessionSummary') : sesLabel(s)}）`;
+    back = `t=${encodeURIComponent(tid)}&s=${encodeURIComponent(sid)}${kind === 'sum' ? '&tab=ses' : ''}`; backLabel = window.t('backToTeam');
+  }
+  document.title = window.t('forwardTitle');
+  view(`<section class="solo">
+    <div class="ticket"><div class="main"><p class="kicker">${window.t('forwardTitle')}</p><p>${window.t('forwardCardIntro')}</p><h2 class="title">${esc(heading)}</h2><p class="muted small">${window.t('forwardHelp')}</p></div>
+      <div class="perf"></div>
+      <div class="result-msg"><button class="btn send" type="button" id="fw-go">${ICON.send} ${window.t('forwardPick')}</button></div></div>
+    <button class="btn plain" type="button" id="fw-back" style="margin-top:14px">${esc(backLabel)}</button></section>`);
+  $('fw-back').onclick = () => { location.href = `${location.pathname}?${DEMO ? 'demo&' : ''}${back}`; };
+  $('fw-go').onclick = () => pickAndSend(msg, window.t('forwardDone'));
+  if (!DEMO) pickAndSend(msg, window.t('forwardDone')); // 一進來就直接跳出 LINE 的群組、好友選單
 }
 function fatal(e) {
   view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('cannotOpen')}</h2><p>${esc(e.message)}</p><p class="muted">${window.t('reopenLine')}</p></div></div>

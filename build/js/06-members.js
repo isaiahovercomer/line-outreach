@@ -12,7 +12,8 @@ function renderMembers() {
       <h2>${window.t('inviteMembers')}</h2>
       ${t.code && t.open ? `<p class="muted small">${window.t('inviteHelp')}</p>
         <div class="invite-link"><code>${esc(liffUrl(`join=${t.code}`))}</code></div>
-        <div class="btn-row"><button class="btn send" type="button" data-act="sendInvite">${ICON.send} ${window.t('sendLine')}</button><button class="btn plain" type="button" data-act="copyInvite">${ICON.copy} ${window.t('copyLink')}</button></div>
+        <div class="btn-row"><button class="btn send" type="button" data-act="sendInvite">${ICON.send} ${window.t('forwardBtn')}</button><button class="btn plain" type="button" data-act="copyInvite">${ICON.copy} ${window.t('copyLink')}</button></div>
+        <p class="muted small">${window.t('forwardHelp')}</p>
         ${can ? `<p class="small"><a href="#" data-act="resetInvite">${window.t('resetLink')}</a>${window.t('oldLinkInvalid')}</p>` : ''}`
       : `<p class="muted">${window.t(t.open ? 'noInviteAccess' : 'closedInvites')}${can ? window.t('enableInvites') : ''}</p>`}
     </section>

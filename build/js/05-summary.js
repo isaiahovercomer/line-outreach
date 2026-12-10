@@ -130,10 +130,12 @@ const COPY = {
 const flexInfo = (k, v, th) => ({ type: 'box', layout: 'baseline', spacing: 'md', contents: [
   { type: 'text', text: String(k), color: '#7A7A72', size: 'sm', flex: 0 },
   { type: 'text', text: String(v === '' || v == null ? '—' : v), wrap: true, color: '#22302A', size: 'sm', flex: 1, weight: 'bold' } ] });
-const flexBtn = (label, uri, th) => ({ type: 'box', layout: 'vertical', paddingAll: '16px', contents: [
+/** 圖卡下方按鈕；fwd＝「轉傳到其他群組或好友」的連結（LINE 圖卡常常不能長按轉傳，所以放一顆按鈕） */
+const flexBtn = (label, uri, th, fwd) => ({ type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
   { type: 'box', layout: 'horizontal', spacing: 'md', contents: [
     { type: 'box', layout: 'vertical', width: '6px', cornerRadius: '3px', backgroundColor: th.notch, contents: [] },
-    { type: 'button', style: 'primary', color: th.btn, height: 'sm', flex: 1, action: { type: 'uri', label: String(label).slice(0, 20), uri } } ] }] });
+    { type: 'button', style: 'primary', color: th.btn, height: 'sm', flex: 1, action: { type: 'uri', label: String(label).slice(0, 20), uri } } ] },
+  ...(fwd ? [{ type: 'button', style: 'link', color: th.btn, height: 'sm', action: { type: 'uri', label: String(window.t('forwardFlexBtn')).slice(0, 40), uri: fwd } }] : [])] });
 /** 圖卡上方：開展隊圖標（有的話）＋小標＋標題 */
 function flexHead(t, kicker, title, th) {
   const texts = { type: 'box', layout: 'vertical', flex: 1, contents: [
@@ -151,7 +153,7 @@ function inviteFlex(t) {
   const body = [...flexHead(t, window.t('inviteTitle'), t.title, th),
     { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo(window.t('period'), periodLabel(t.start, t.end), th), flexInfo(window.t('owner'), t.owner, th)] }];
   if (t.desc) body.push({ type: 'text', text: t.desc.slice(0, 300), size: 'sm', color: '#66675F', wrap: true, margin: 'lg' });
-  return { type: 'flex', altText: `${window.t('inviteTitle')}: ${t.title}`, contents: bubble(th, body, flexBtn(window.t('joinTeam'), liffUrl(`join=${t.code}`), th)) };
+  return { type: 'flex', altText: `${window.t('inviteTitle')}: ${t.title}`, contents: bubble(th, body, flexBtn(window.t('joinTeam'), liffUrl(`join=${t.code}`), th, liffUrl(`fwd=invite&code=${encodeURIComponent(t.code)}`))) };
 }
 function sesFlex(s) {
   const t = TEAM.team, th = themeOf(t);
@@ -159,7 +161,7 @@ function sesFlex(s) {
     { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', contents: [flexInfo(window.t('date'), dayLabel(s.date), th), flexInfo(window.t('ui4'), timeRange(s), th), flexInfo(window.t('ui12'), s.place, th), flexInfo(window.t('members'), String(s.parts.length), th)] }];
   if (s.note) body.push({ type: 'text', text: s.note.slice(0, 300), size: 'sm', color: '#66675F', wrap: true, margin: 'lg' });
   const q = `t=${encodeURIComponent(t.id)}&s=${encodeURIComponent(s.id)}${t.open && t.code ? `&j=${t.code}` : ''}`;
-  return { type: 'flex', altText: `${window.t('outreachSessions')}: ${sesLabel(s)}`, contents: bubble(th, body, flexBtn(window.t('ui29'), liffUrl(q), th)) };
+  return { type: 'flex', altText: `${window.t('outreachSessions')}: ${sesLabel(s)}`, contents: bubble(th, body, flexBtn(window.t('ui29'), liffUrl(q), th, liffUrl(`fwd=ses&${q}`))) };
 }
 function sumFlex(s) {
   const t = TEAM.team, th = themeOf(t), cards = sortCards(cardsIn(s.id));
@@ -170,7 +172,7 @@ function sumFlex(s) {
     body.push({ type: 'separator', margin: 'lg' }, { type: 'text', text: `${window.t('contactsSummary')} (${cards.length})`, size: 'sm', weight: 'bold', color: '#22302A', margin: 'lg' });
     body.push({ type: 'text', text: cards.slice(0, 40).map((c, i) => `${i + 1}. ${c.name || '—'}${c.urgent ? '★' : ''}（${[c.gender, c.age, c.open].filter(Boolean).join('／') || '—'}）${c.owner}`).join('\n'), size: 'sm', color: '#22302A', wrap: true, margin: 'sm' });
   }
-  return { type: 'flex', altText: `${window.t('sessionSummary')}: ${sesName(s)} ${dayLabel(s.date)}`, contents: bubble(th, body, flexBtn(window.t('sessionSummary'), liffUrl(`t=${encodeURIComponent(t.id)}&tab=ses&s=${encodeURIComponent(s.id)}`), th)) };
+  return { type: 'flex', altText: `${window.t('sessionSummary')}: ${sesName(s)} ${dayLabel(s.date)}`, contents: bubble(th, body, flexBtn(window.t('sessionSummary'), liffUrl(`t=${encodeURIComponent(t.id)}&tab=ses&s=${encodeURIComponent(s.id)}`), th, liffUrl(`fwd=sum&t=${encodeURIComponent(t.id)}&s=${encodeURIComponent(s.id)}`))) };
 }
 // English share text is generated from the same records without changing stored values.
 const COPY_ZH = {...COPY};
