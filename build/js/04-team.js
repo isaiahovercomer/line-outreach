@@ -529,7 +529,8 @@ function claimFormFlow() {
     const ses = list.filter(s => ids.includes(s.id));
     const first = ses[0], last = ses[ses.length - 1];
     const dt = (d, tm) => d ? `${d}T${tm || '00:00'}` : '';
-    const data = { title: f.elements.title.value.trim(), desc: f.elements.desc.value.trim(), place: '', slots: ses.map(slotText),
+    const join = TEAM.team.code && TEAM.team.open ? `\n${t('claimFormJoinLine')}https://liff.line.me/${LIFF_ID}?join=${TEAM.team.code}` : '';
+    const data = { title: f.elements.title.value.trim(), desc: (f.elements.desc.value.trim() + join).trim(), place: '', slots: ses.map(slotText),
       start: dt(first.date, first.start), end: dt(last.date, last.end || last.start) };
     const url = `https://liff.line.me/${SIGNUP_LIFF}?prefill=${b64uJson(data)}`;
     if (DEMO) { console.log(url); return toast(window.t('claimFormGo', { n: ses.length })); }

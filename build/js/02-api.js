@@ -101,6 +101,7 @@ async function demoApi(action, p) {
     case 'removeMember': d.members = d.members.filter(x => x.userId !== p.userId); return { ok: true, ...demoTeam() };
     case 'leaveTeam': return { ok: true };
     case 'createSession': { const id = 'S' + Date.now(); d.sessions.push({ ...p.ses, id, creatorId: me }); d.counts.push({ sid: id, userId: me, counts: {} }); return { ok: true, sessionId: id }; }
+    case 'addSessionParts': { const ses = d.sessions.find(x => x.id === p.sessionId); let added = 0; (p.people || []).forEach(([uid, name]) => { if (!d.counts.some(c => c.sid === p.sessionId && c.userId === uid)) { d.counts.push({ sid: p.sessionId, userId: uid, counts: {} }); added++; } if (!d.members.some(m => m.userId === uid)) d.members.push({ userId: uid, name, title: '隊員', perms: 'session' }); }); return { ok: true, added, ses }; }
     case 'createSessions': { const ids = p.slots.map((sl, i) => { const id = 'S' + Date.now() + i; d.sessions.push({ ...p.ses, ...sl, id, creatorId: me }); d.counts.push({ sid: id, userId: me, counts: {} }); return id; }); return { ok: true, ids }; }
     case 'updateSession': Object.assign(S(p.sessionId), p.ses); return { ok: true };
     case 'deleteSession': d.sessions = d.sessions.filter(x => x.id !== p.sessionId); d.cards = d.cards.filter(c => c.sessionId !== p.sessionId); return { ok: true };

@@ -103,6 +103,7 @@ function doPost(e) {
       case 'updateSession': updateSession(T(), req.sessionId, req.ses || {}); out = { ok: true, ...teamPayload(user, T()) }; break;
       case 'deleteSession': deleteSessionRow(T(), req.sessionId); out = { ok: true, ...teamPayload(user, T()) }; break;
       case 'joinSession':   joinSession(T(), req.sessionId); out = { ok: true }; break;
+      case 'addSessionParts': need(T(), 'session'); out = { ok: true, added: addSessionParts(T(), req.sessionId, req.people) }; Object.assign(out, teamPayload(user, T())); break;
       case 'leaveSession':  leaveSession(T(), req.sessionId); out = { ok: true, ...teamPayload(user, T()) }; break;
       case 'saveCounts':    out = { ok: true, counts: saveCounts(T(), req.sessionId, req.counts) }; break;
       // 記名卡片
@@ -526,6 +527,27 @@ function joinSession(ctx, sid) {
   withLock(() => {
     if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === sid && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow([sid, ctx.tid, ctx.uid, '{}', new Date(), new Date()]);
   });
+}
+/** 活動登記平台的認領表匯入：認領的人自動加入開展隊（還不是隊員就加成隊員）並加入這個開展時段 */
+function addSessionParts(ctx, sid, people) {
+  findSession(ctx, sid);
+  const list = (Array.isArray(people) ? people : []).slice(0, 60)
+    .map(p => ({ uid: String((p && p[0]) || ''), name: str(p && p[1], 20) }))
+    .filter(p => /^U[0-9a-f]{32}$/.test(p.uid) && p.name);
+  if (!list.length) return 0;
+  let added = 0;
+  withLock(() => {
+    const now = new Date();
+    const people = new Set(rows(SH.PEOPLE).map(r => String(r[0])));
+    const members = new Set(memberRows(ctx.tid).map(r => String(r[MB.UID])));
+    const parts = new Set(rows(SH.COUNTS).filter(r => String(r[CT.SID]) === sid).map(r => String(r[CT.UID])));
+    list.forEach(p => {
+      if (!people.has(p.uid)) { sheet(SH.PEOPLE).appendRow([p.uid, p.name, '', now]); people.add(p.uid); }
+      if (!members.has(p.uid)) { sheet(SH.MEMBERS).appendRow([ctx.tid, p.uid, p.name, '隊員', 'session', now]); members.add(p.uid); }
+      if (!parts.has(p.uid)) { sheet(SH.COUNTS).appendRow([sid, ctx.tid, p.uid, '{}', now, now]); parts.add(p.uid); added++; }
+    });
+  });
+  return added;
 }
 function leaveSession(ctx, sid) {
   findSession(ctx, sid);

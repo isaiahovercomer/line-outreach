@@ -78,7 +78,7 @@ async function importSesFlow(code) {
   let data;
   try { data = unb64uJson(code); } catch (e) { throw new Error('匯入連結不完整，請回活動登記平台再按一次'); }
   const year = +data.y || now().getFullYear();
-  const slots = (data.s || []).map(([text, names]) => ({ text, names: names || [], p: parseSlot(text, year) }));
+  const slots = (data.s || []).map(([text, names, people]) => ({ text, names: names || [], people: people || [], p: parseSlot(text, year) }));
   HOME = await apiCached('home');
   const teams = HOME.teams || [];
   if (!teams.length) { view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${t('impTitle')}</h2><p>${t('impNoTeam')}</p></div></div></section>`); return; }
@@ -86,11 +86,11 @@ async function importSesFlow(code) {
   const draw = async () => {
     view(loading());
     try { team = await apiCached('team', { teamId: tid }); } catch (e) { toast(e.message); team = null; }
-    const has = p => team && team.sessions.some(x => x.date === p.date && (x.start || '') === p.start && (x.place || '') === p.place);
+    const has = (p, text) => team && findSlotSession(team.sessions, text, p);
     view(`<section class="solo"><div class="ticket"><div class="main">
       <p class="kicker">${t('impTitle')}</p><h2 class="title">${esc(data.t || '')}</h2><p class="muted small">${t('impHelp')}</p>
       <label class="field"><span>${t('impTeam')}</span><select id="imp-team">${teams.map(x => `<option value="${esc(x.id)}" ${x.id === tid ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
-      <div class="cf-list">${slots.map((x, i) => { const bad = !x.p, dup = x.p && has(x.p); return `<label class="check cf-item ${bad || dup ? 'off' : ''}"><input type="checkbox" name="imp" value="${i}" ${bad || dup ? '' : 'checked'} ${bad ? 'disabled' : ''}><span><b>${esc(x.p ? `${dayLabel(x.p.date)} ${x.p.start}${x.p.end ? '-' + x.p.end : ''}` : x.text)}</b><small>${esc(x.p ? x.p.place : '')}${x.names.length ? `・${esc(window.t('impNoteNames', { names: x.names.join('、') }))}` : ''}${bad ? ` ⚠ ${t('impBad')}` : dup ? ` ・${t('impDup')}` : ''}</small></span></label>`; }).join('')}</div>
+      <div class="cf-list">${slots.map((x, i) => { const bad = !x.p, dup = !!has(x.p, x.text), skip = bad || (dup && !x.people.length); return `<label class="check cf-item ${skip ? 'off' : ''}"><input type="checkbox" name="imp" value="${i}" ${skip ? '' : 'checked'} ${bad ? 'disabled' : ''}><span><b>${esc(x.p ? `${dayLabel(x.p.date)} ${x.p.start}${x.p.end ? '-' + x.p.end : ''}` : x.text)}</b><small>${esc(x.p ? x.p.place : '')}${x.names.length ? `・${esc(window.t('impNoteNames', { names: x.names.join('、') }))}` : ''}${bad ? ` ⚠ ${t('impBad')}` : dup ? ` ・${x.people.length ? t('impDupJoin') : t('impDup')}` : ''}</small></span></label>`; }).join('')}</div>
       <button class="btn send" type="button" id="imp-go"></button></div></div></section>`);
     const go = $('imp-go'), pick = () => [...document.querySelectorAll('[name=imp]:checked')].map(x => slots[+x.value]);
     const sync = () => { go.textContent = window.t('impGo', { n: pick().length }); go.disabled = !pick().length; };
@@ -101,12 +101,18 @@ async function importSesFlow(code) {
       go.disabled = true; go.textContent = t('impWorking');
       let n = 0;
       try {
+        let joined = 0;
         for (const x of list) {
-          const note = x.names.length ? window.t('impNoteNames', { names: x.names.join('、') }).slice(0, 300) : '';
-          await api('createSessions', { teamId: tid, ses: { title: '', place: x.p.place, items: ITEMS.map(i => i.k), note, color: '' }, slots: [{ date: x.p.date, start: x.p.start, end: x.p.end }] });
-          n++;
+          let sid = (has(x.p, x.text) || {}).id;
+          if (!sid) {
+            const note = x.names.length ? window.t('impNoteNames', { names: x.names.join('、') }).slice(0, 300) : '';
+            const r = await api('createSessions', { teamId: tid, ses: { title: '', place: x.p.place, items: ITEMS.map(i => i.k), note, color: '' }, slots: [{ date: x.p.date, start: x.p.start, end: x.p.end }] });
+            sid = r.ids && r.ids[0]; n++;
+          }
+          // 認領的人自動加入這個開展時段（還不是隊員的會一起加成隊員）
+          if (sid && x.people.length) joined += (await api('addSessionParts', { teamId: tid, sessionId: sid, people: x.people })).added || 0;
         }
-        toast(window.t('impDone', { n }));
+        toast(window.t('impDone', { n }) + (joined ? window.t('impJoined', { n: joined }) : ''));
         afterWrite && afterWrite('createSessions');
         location.href = `${location.pathname}?${DEMO ? 'demo&' : ''}t=${encodeURIComponent(tid)}`;
       } catch (e) { toast(n ? `${window.t('impDone', { n })}；${e.message}` : e.message); go.disabled = false; sync(); }
@@ -225,10 +231,30 @@ function newTeamFlow() {
 }
 
 /* ================= 用邀請連結加入 ================= */
+/* 從活動登記平台認領完按「加入開展隊」來的：帶著自己認領的時段（cl），加入開展隊後自動加入這些開展時段 */
+const claimInfo = () => { try { const c = PARAMS.get('cl'); return c ? unb64uJson(c) : null; } catch (e) { return null; } };
+const cleanName = s => String(s || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+/** 認領表上的時段文字 → 開展隊裡對應的開展時段（同日期、同開始時間；有好幾個時再比地點） */
+function findSlotSession(sessions, text, p) {
+  if (!p) return null;
+  const c = sessions.filter(x => x.date === p.date && (x.start || '') === p.start);
+  return c.find(x => slotText(x) === text) || c.find(x => x.place && String(text).includes(x.place)) || (c.length === 1 ? c[0] : null);
+}
+async function autoJoinClaimed(teamId) {
+  const cl = claimInfo(); if (!cl || !Array.isArray(cl.s) || !cl.s.length) return 0;
+  const tm = await api('team', { teamId });
+  let n = 0;
+  for (const text of cl.s.slice(0, 20)) {
+    const s = findSlotSession(tm.sessions, text, parseSlot(text, +cl.y || now().getFullYear()));
+    if (s && !s.parts.some(p => p.userId === tm.me.userId)) { await api('joinSession', { teamId, sessionId: s.id }); n++; }
+  }
+  if (n) toast(window.t('claimJoined', { n }));
+  return n;
+}
 async function joinFlow(code, cached = null, draft = null) {
   if (!cached) view(loading());
   const r = cached || await api('invite', { code });
-  if (r.already) return teamFlow(r.team.id, 'rec', '');
+  if (r.already) { await autoJoinClaimed(r.team.id).catch(e => toast(e.message)); return teamFlow(r.team.id, 'rec', ''); }
   const t = r.team, th = themeOf(t);
   document.title = `${window.t('joinTeam')}: ${t.title}`;
   view(`<section class="solo" style="${themeVars(th)}">
@@ -236,7 +262,7 @@ async function joinFlow(code, cached = null, draft = null) {
       <dl>${t.start || t.end ? `<dt>${window.t('period')}</dt><dd>${esc(periodLabel(t.start, t.end))}</dd>` : ''}<dt>${window.t('owner')}</dt><dd>${esc(t.owner)}</dd><dt>${window.t('members')}</dt><dd>${window.t('teamMembersCount',{count:r.memberCount})}</dd></dl>
       ${t.desc ? `<p class="desc">${esc(t.desc)}</p>` : ''}</div>
       <div class="perf"></div>
-      <div class="result-msg">${t.open ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name)}"></label>
+      <div class="result-msg">${t.open ? `<label class="field"><span data-i18n="yourName">你的姓名（隊員會看到）</span><input id="j-name" maxlength="20" value="${esc(r.name || cleanName((claimInfo() || {}).n))}">${claimInfo() ? `<p class="muted small">${window.t('claimJoinHint')}</p>` : ''}</label>
         <button class="btn send" type="button" id="j-go">${window.t('joinTeam')}</button>` : `<p>${window.t('joiningClosed')}</p>`}</div></div></section>`);
   if (draft !== null && $('j-name')) $('j-name').value = draft;
   LANG_REFRESH = () => joinFlow(code, r, $('j-name') ? $('j-name').value : null);
@@ -245,7 +271,7 @@ async function joinFlow(code, cached = null, draft = null) {
     const name = $('j-name').value.trim();
     if (!name) { toast('請填寫姓名'); return; }
     go.disabled = true; go.textContent = window.t('joining');
-    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast(window.t('joinedTeam')); teamFlow(j.teamId, 'rec', ''); }
+    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast(window.t('joinedTeam')); await autoJoinClaimed(j.teamId).catch(e => toast(e.message)); teamFlow(j.teamId, 'rec', ''); }
     catch (e) { toast(e.message); go.disabled = false; go.textContent = window.t('joinTeam'); }
   };
 }

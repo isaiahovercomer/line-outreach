@@ -248,3 +248,10 @@ Object.assign(I18N.zh, {claimFormBtn: '認領登記表', claimFormTitle: '產生
   impTitle: '匯入開展時段', impHelp: '從活動登記平台的認領表帶來的時段。選一個開展隊，勾選要建立的時段。', impTeam: '建立到哪個開展隊', impNoTeam: '你還沒有開展隊，先建立一個開展隊再匯入。', impBad: '看不懂日期或時間', impDup: '這個開展隊已經有這個時段', impGo: '建立 {n} 個開展時段', impDone: '已建立 {n} 個開展時段', impNoteNames: '認領：{names}', impWorking: '正在建立…'});
 Object.assign(I18N.en, {claimFormBtn: 'Sign-up form', claimFormTitle: 'Make a sign-up form', claimFormHelp: 'Pick the sessions people can sign up for (up to 10). They go to the LINE sign-up platform as a claim form, ready to post to a group.', claimFormNone: 'No sessions from today on yet. Create a session first.', claimFormEvTitle: 'Form title', claimFormDesc: 'Description', claimFormDescDefault: 'Write “Name (district)” under the sessions you will join.', claimFormGo: 'Open in the sign-up platform ({n})', claimFormPickOne: 'Pick at least one session', claimFormMax: 'Up to 10 sessions', claimFormSuffix: ' sign-up',
   impTitle: 'Import sessions', impHelp: 'Sessions from a sign-up form. Choose a team and tick the sessions to create.', impTeam: 'Create in team', impNoTeam: 'You have no team yet. Create a team first.', impBad: 'Date or time not recognised', impDup: 'This team already has this session', impGo: 'Create {n} sessions', impDone: '{n} sessions created', impNoteNames: 'Signed up: {names}', impWorking: 'Creating…'});
+
+Object.assign(I18N.zh, {impDupJoin: '已有這個時段，會把認領的人加入', impJoined: '，{n} 人自動加入時段'});
+Object.assign(I18N.en, {impDupJoin: 'Session exists; claimants will be added', impJoined: ', {n} people added to sessions'});
+
+Object.assign(I18N.zh, {claimJoined: '已自動加入你認領的 {n} 個開展時段', claimJoinHint: '加入後，會自動幫你加入在登記表認領的開展時段。'});
+Object.assign(I18N.en, {claimJoined: 'Added you to the {n} sessions you signed up for', claimJoinHint: 'After joining, you will be added to the sessions you signed up for.'});
+Object.assign(I18N.zh, {claimFormJoinLine: '加入開展隊：'}); Object.assign(I18N.en, {claimFormJoinLine: 'Join the outreach team: '});
