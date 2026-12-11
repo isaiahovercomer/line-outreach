@@ -234,3 +234,7 @@ Object.assign(I18N.en, {forwardBtn: 'Forward card', forwardFlexBtn: 'Forward to 
 // 記名名單一鍵加到「金香壇代禱卡」的「馬路」
 Object.assign(I18N.zh, {toPrayCard: '加到代禱卡', allToPrayCard: '全部加到代禱卡「馬路」', toPrayCardHelp: '加到「我的代禱卡」的「馬路」類別', toPrayCardNone: '這裏還沒有寫名字的記名卡片', toPrayCardOpening: '正在打開代禱卡…'});
 Object.assign(I18N.en, {toPrayCard: 'Add to prayer card', allToPrayCard: 'Add all to prayer card (Street)', toPrayCardHelp: 'Add to “Street” on My Prayer Card', toPrayCardNone: 'No named contact cards here yet', toPrayCardOpening: 'Opening the prayer card…'});
+
+// Instagram 官網按鈕
+Object.assign(I18N.zh, {igScan: '掃描追蹤 Instagram', igScanHelp: '用手機相機或 IG 掃描這個 QR 碼', igOpen: '打開 IG', igChange: '更換 IG 網址', igSetup: '設定 Instagram 官網', igSetupHelp: '貼上要分享的 IG 頁面網址（或 @帳號），存在這支手機上，之後一按就顯示 QR 碼。', igLink: 'IG 頁面網址', igBad: '請貼 Instagram 的網址，例如 https://www.instagram.com/帳號/，或輸入 @帳號', igCopied: '已複製 IG 連結，可以貼到 LINE'});
+Object.assign(I18N.en, {igScan: 'Scan to follow on Instagram', igScanHelp: 'Scan this QR code with the camera or Instagram', igOpen: 'Open Instagram', igChange: 'Change IG link', igSetup: 'Set up Instagram page', igSetupHelp: 'Paste the Instagram page link (or @handle) to share. It is saved on this phone, and next time one tap shows the QR code.', igLink: 'Instagram page link', igBad: 'Please paste an Instagram link like https://www.instagram.com/name/ or type @name', igCopied: 'Instagram link copied'});

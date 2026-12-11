@@ -52,3 +52,42 @@ function friendSetup() {
   };
 }
 Object.assign(ACTS, { myQr: () => showFriendQr(), friendSetup: () => friendSetup() });
+
+/* ================= Instagram 官網：顯示 IG 頁面的 QR 碼給對方掃、打開、複製連結 =================
+   IG 頁面網址存在這支手機上（第一次按會請你貼上）；IG_OFFICIAL 有填時，大家預設都用這個官網 */
+const IG_OFFICIAL = '';
+const IG_KEY = 'outreach.igLink';
+const myIgLink = () => { try { return localStorage.getItem(IG_KEY) || IG_OFFICIAL; } catch (e) { return IG_OFFICIAL; } };
+function normIg(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  const h = v.match(/^@?([A-Za-z0-9._]{1,30})$/); if (h) return `https://www.instagram.com/${h[1]}/`;
+  if (/^(www\.)?instagram\.com\//i.test(v)) v = 'https://' + v;
+  if (/^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\//i.test(v)) return v;
+  return null;
+}
+async function showIgQr() {
+  const link = myIgLink();
+  if (!link) return igSetup();
+  const handle = (link.match(/instagram\.com\/([^/?#]+)/i) || [])[1] || 'Instagram';
+  const box = sheetBox(`<div class="qr-card ig-card" id="ig-card"><p class="qr-k">${window.t('igScan')}</p><div class="qr-img">${loading()}</div><p class="qr-name">@${esc(handle)}</p><p class="qr-tip">${window.t('igScanHelp')}</p></div>
+    <div class="btn-row no-shot"><button type="button" class="btn ig" data-act="openUrl" data-url="${esc(link)}">${ICON.ig} ${window.t('igOpen')}</button><button type="button" class="btn plain" data-act="igCopy">${ICON.copy} ${window.t('copyLink')}</button></div>
+    <div class="btn-row no-shot" style="margin-top:8px"><button type="button" class="btn plain" data-act="shot" data-id="ig-card" data-name="${esc(handle)}-IG QR碼">${ICON.image} ${window.t('saveImageLabel')}</button><button type="button" class="btn plain" data-act="igSetup">${window.t('igChange')}</button></div>
+    <button type="button" class="btn send" data-close style="margin-top:10px">${window.t('close')}</button>`);
+  try { box.querySelector('.qr-img').innerHTML = await qrSvg(link); }
+  catch (e) { box.querySelector('.qr-img').textContent = e.message; }
+}
+function igSetup() {
+  const box = sheetBox(`<h2>${window.t('igSetup')}</h2>
+    <p class="muted small">${window.t('igSetupHelp')}</p>
+    <label class="field"><span>${window.t('igLink')}</span><input class="inp" id="ig-link" inputmode="url" autocapitalize="off" placeholder="https://www.instagram.com/… 或 @帳號" value="${esc(myIgLink())}"></label>
+    <div class="btn-row"><button type="button" class="btn plain" data-close>${window.t('cancel')}</button><button type="button" class="btn ig" id="ig-save">${window.t('saveAndShow')}</button></div>`);
+  const inp = box.querySelector('#ig-link');
+  inp.focus();
+  box.querySelector('#ig-save').onclick = () => {
+    const v = normIg(inp.value);
+    if (v === null) return toast(window.t('igBad'));
+    try { v ? localStorage.setItem(IG_KEY, v) : localStorage.removeItem(IG_KEY); } catch (e) {}
+    box.remove(); if (myIgLink()) showIgQr(); else toast(window.t('cleared'));
+  };
+}
+Object.assign(ACTS, { igQr: () => showIgQr(), igSetup: () => igSetup(), igCopy: () => copyText(myIgLink(), window.t('igCopied')) });

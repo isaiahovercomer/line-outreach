@@ -423,3 +423,12 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .cards-h { flex-wrap: wrap; gap: 8px; }
 .pray-bar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 .pc-acts { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Instagram 按鈕與 QR 卡：用 Instagram 的漸層配色 */
+.btn.ig { background: linear-gradient(45deg, #F58529 0%, #DD2A7B 45%, #8134AF 75%, #515BD4 100%); color: #fff; border: 0; }
+.btn.ig:active { filter: brightness(.92); }
+.btn.ig svg { width: 18px; height: 18px; }
+.ig-card { border: 0; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(45deg, #F58529, #DD2A7B, #8134AF, #515BD4) border-box; border: 3px solid transparent; }
+.ig-card .qr-k { background: linear-gradient(90deg, #DD2A7B, #8134AF); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.gc-btns .btn.small svg { width: 17px; height: 17px; }
+.gc-social .btn.small { font-weight: 800; }

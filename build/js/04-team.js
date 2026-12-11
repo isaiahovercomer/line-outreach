@@ -99,7 +99,8 @@ const GOSPEL = { short: 'https://gospel.kgbr.co.kr/', long: 'https://gospel.kgbr
 const gospelCard = compact => `<section class="gospel-card ${compact ? 'compact' : ''} no-shot" id="gospel-card">
     <div class="gc-head"><img class="gc-ic" src="${GOSPEL.icon}" alt="${t('mystery')}" width="42" height="42" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gc-ic fb',innerHTML:ICON.book}))"><div><b>${t('mystery')}</b><small>${t('mysteryHelp')}</small></div></div>
     <div class="gc-btns"><button type="button" class="btn send small" data-act="openUrl" data-url="${GOSPEL.short}">${t('oneMinute')}</button><button type="button" class="btn plain small" data-act="openUrl" data-url="${GOSPEL.long}">${t('threeMinutes')}</button></div>
-    <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} ${t('shareWithThem')}</button><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} ${t('addLine')}</button></div>
+    <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} ${t('shareWithThem')}</button></div>
+    <div class="gc-btns gc-social"><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} ${t('addLine')}</button><button type="button" class="btn ig small" data-act="igQr">${ICON.ig} Instagram</button></div>
   </section>`;
 /* ---------- 記名名單 → 「我的代禱卡．金香壇代禱卡」的「馬路」：打開代禱卡，登入後自動加進去（還沒用過的人會先請他用 LINE 登入） ---------- */
 const PRAYCARD_LIFF = '2012412693-LFVpYPMf';
