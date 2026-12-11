@@ -101,6 +101,16 @@ const gospelCard = compact => `<section class="gospel-card ${compact ? 'compact'
     <div class="gc-btns"><button type="button" class="btn send small" data-act="openUrl" data-url="${GOSPEL.short}">${t('oneMinute')}</button><button type="button" class="btn plain small" data-act="openUrl" data-url="${GOSPEL.long}">${t('threeMinutes')}</button></div>
     <div class="gc-btns"><button type="button" class="btn plain small" data-act="copyGospel">${ICON.copy} ${t('shareWithThem')}</button><button type="button" class="btn line-green small" data-act="myQr">${ICON.qr} ${t('addLine')}</button></div>
   </section>`;
+/* ---------- 記名名單 → 「我的代禱卡．金香壇代禱卡」的「馬路」：打開代禱卡，登入後自動加進去（還沒用過的人會先請他用 LINE 登入） ---------- */
+const PRAYCARD_LIFF = '2012412693-LFVpYPMf';
+const PRAYCARD_CATS = ['家人', '親戚', '好友', '同事(學)', '鄰居', '聖徒', '馬路'];
+function prayCardUrl(names) {
+  const list = { days: PRAYCARD_CATS.map((cat, i) => ({ cat, names: i === 6 ? names : [] })) };
+  const b = new TextEncoder().encode(JSON.stringify(list)); let o = ''; b.forEach(x => o += String.fromCharCode(x));
+  const code = btoa(o).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `https://liff.line.me/${PRAYCARD_LIFF}?import=GIA1.${code}&from=outreach`;
+}
+const prayBtn = (ids, label, cls = '') => `<button class="pc-btn pray no-shot ${cls}" type="button" data-act="toPrayCard" data-ids="${esc(ids.join(','))}" title="${t('toPrayCardHelp')}">${ICON.pray}${label}</button>`;
 async function openUrl(url) {
   if (inClient()) { try { await LIFF_READY; liff.openWindow({ url, external: false }); return; } catch (e) {} }
   window.open(url, '_blank', 'noopener');
@@ -337,7 +347,7 @@ function renderSession(s) {
       <div class="counters" id="counters">${s.items.map(k => counterHtml(s, part, k, editable)).join('')}</div>
       ${editable && missing.length ? `<div class="add-items no-shot"><span>${window.t('ui27')}</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${window.t(`count_${x.k}`)}</button>`).join('')}</div>` : ''}
       <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || t('autoSaveCounts')}</p>
-      <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2></div>
+      <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2>${mine.some(c => c.name) ? prayBtn(mine.filter(c => c.name).map(c => c.id), t('allToPrayCard')) : ''}</div>
       <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
         ${!mine.length && !editing.length ? `<p class="muted empty-cards">${window.t('ui25')}</p>` : ''}</div>
       <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} ${t('newCard')}</button>
@@ -397,7 +407,7 @@ function cardHtml(c, opt = {}) {
     ${c.hidden ? `<p class="muted small">${window.t('ui31')}</p>` : ''}
     ${c.photos && c.photos.length ? `<div class="pc-photos">${c.photos.map(u => `<img src="${esc(u)}" alt="${window.t('photoAlt', {name:esc(c.name)})}" loading="lazy" crossorigin="anonymous">`).join('')}</div>` : ''}
     <div class="pc-foot"><span>${window.t('outreachWorker')} ${esc(c.owner)}${opt.showSes && s.date ? `・${esc(dayLabel(s.date))} ${esc(s.place || '')}` : ''}</span>
-      ${can || sheetCan ? `<span class="pc-acts no-shot"><button class="pc-btn" type="button" data-act="${sheetCan ? 'editCardGo' : 'editCard'}" data-id="${esc(c.id)}">${ICON.edit}${window.t('edit')}</button><button class="pc-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">${ICON.trash}${window.t('ui33')}</button></span>` : ''}</div>
+      ${c.name || can || sheetCan ? `<span class="pc-acts no-shot">${c.name ? prayBtn([c.id], t('toPrayCard')) : ''}${can || sheetCan ? `<button class="pc-btn" type="button" data-act="${sheetCan ? 'editCardGo' : 'editCard'}" data-id="${esc(c.id)}">${ICON.edit}${window.t('edit')}</button><button class="pc-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">${ICON.trash}${window.t('ui33')}</button>` : ''}</span>` : ''}</div>
   </article>`;
 }
 function cardEditHtml(key, d) {

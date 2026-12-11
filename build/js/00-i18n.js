@@ -230,3 +230,7 @@ I18N.en.sessionFallback = 'Outreach session';
 // 轉傳圖卡到其他群組／好友
 Object.assign(I18N.zh, {forwardBtn: '轉傳圖卡', forwardFlexBtn: '轉傳到其他群組或好友', forwardHelp: '可以轉傳到不同的群組或個人 LINE，一次能勾選多個；之後也可以再按一次，轉到別的地方。', forwardTitle: '轉傳圖卡', forwardPick: '選擇群組或好友', forwardDone: '已轉傳', forwardNeedMember: '要先加入這個開展隊，才能轉傳時段圖卡。', forwardCardIntro: '把下面這張圖卡轉傳到其他 LINE 群組或好友：', backToTeam: '回到開展隊'});
 Object.assign(I18N.en, {forwardBtn: 'Forward card', forwardFlexBtn: 'Forward to other groups or friends', forwardHelp: 'You can pick several groups or friends at once, and forward again to other places later.', forwardTitle: 'Forward card', forwardPick: 'Choose groups or friends', forwardDone: 'Forwarded', forwardNeedMember: 'Join this team first to forward its session cards.', forwardCardIntro: 'Forward this card to other LINE groups or friends:', backToTeam: 'Back to team'});
+
+// 記名名單一鍵加到「金香壇代禱卡」的「馬路」
+Object.assign(I18N.zh, {toPrayCard: '加到代禱卡', allToPrayCard: '全部加到代禱卡「馬路」', toPrayCardHelp: '加到「我的代禱卡」的「馬路」類別', toPrayCardNone: '這裏還沒有寫名字的記名卡片', toPrayCardOpening: '正在打開代禱卡…'});
+Object.assign(I18N.en, {toPrayCard: 'Add to prayer card', allToPrayCard: 'Add all to prayer card (Street)', toPrayCardHelp: 'Add to “Street” on My Prayer Card', toPrayCardNone: 'No named contact cards here yet', toPrayCardOpening: 'Opening the prayer card…'});

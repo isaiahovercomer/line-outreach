@@ -416,3 +416,10 @@ header.top { padding-right: 86px; }
 header.top .help { min-width: 44px; min-height: 44px; }
 .subbar { padding-right: 80px; }
 @media (max-width: 480px) { .team-top { padding-right: 16px; padding-top: calc(60px + env(safe-area-inset-top)); } .team-top .plat { max-width: calc(100% - 130px); position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+
+/* 加到代禱卡（馬路） */
+.pc-btn.pray { color: #9b2c3b; border-color: #e7c3c8; }
+.pc-btn.pray svg { width: 15px; height: 15px; }
+.cards-h { flex-wrap: wrap; gap: 8px; }
+.pray-bar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.pc-acts { flex-wrap: wrap; justify-content: flex-end; }

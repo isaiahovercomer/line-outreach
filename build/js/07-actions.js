@@ -80,6 +80,16 @@ const ACTS = {
   },
   flagDraft: b => { syncDrafts(); const d = EDIT[b.dataset.key], k = b.dataset.k; d[k] = !d[k]; b.setAttribute('aria-pressed', d[k]); },
   rmPhoto: b => { syncDrafts(); EDIT[b.dataset.key].photos.splice(+b.dataset.i, 1); rerenderCard(b.dataset.key); },
+  // 記名名單一鍵加到代禱卡的「馬路」
+  toPrayCard: b => {
+    const ids = (b.dataset.ids || '').split(',').filter(Boolean);
+    const names = [...new Set(ids.map(id => (TEAM.cards.find(c => c.id === id) || {}).name).map(n => String(n || '').trim().slice(0, 20)).filter(Boolean))].slice(0, 60);
+    if (!names.length) return toast(t('toPrayCardNone'));
+    const url = prayCardUrl(names);
+    if (DEMO) { toast(`${t('toPrayCardOpening')}（${names.join('、')}）`); console.log(url); return; }
+    toast(t('toPrayCardOpening'));
+    if (inClient()) location.href = url; else window.open(url, '_blank', 'noopener');
+  },
   toggleRow: b => { const id = b.dataset.id; OPEN_ROWS.has(id) ? OPEN_ROWS.delete(id) : OPEN_ROWS.add(id); renderTeam(true); },
   listFilter: b => { LIST_FILTER = b.dataset.k; renderTeam(true); },
   prayCard: b => showCardSheet(b.dataset.id),
