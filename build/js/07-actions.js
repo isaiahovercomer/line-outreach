@@ -12,7 +12,18 @@ const ACTS = {
   toSum: b => { flushCounts(); TAB = 'ses'; SUB = b.dataset.id; renderTeam(); },
   newSes: () => sesFormFlow(null),
   sesFilter: b => { SES_FILTER = b.dataset.k; renderTeam(true); },
-  openUrl: b => openUrl(b.dataset.url),
+  // 「人生的奧秘」網站不能用網址指定語言，它跟著手機語言（或上次在網站選的語言）；英文介面時提醒怎麼切成英文
+  openUrl: async b => {
+    const url = b.dataset.url || '';
+    if (LANG === 'en' && /gospel\.kgbr\.co\.kr/.test(url)) {
+      let seen = false; try { seen = !!localStorage.getItem('outreach.gospelEnTip'); } catch (e) {}
+      if (!seen) {
+        if (!await confirmBox({ title: window.t('gospelEnTitle'), text: window.t('gospelEnTip'), ok: window.t('gospelEnOpen'), danger: false })) return;
+        try { localStorage.setItem('outreach.gospelEnTip', '1'); } catch (e) {}
+      }
+    }
+    openUrl(url);
+  },
   copyGospel: () => copyText(window.t('gospelText',{url:GOSPEL.share}), '已複製，可以貼給對方'),
   timeMode: b => { TIME24 = b.dataset.v === '1'; try { localStorage.setItem(TIME_KEY, TIME24 ? '1' : '0'); } catch (e) {} redrawTimePicks(); },
   addSlot: () => { readSlots(); const last = SLOTS[SLOTS.length - 1], d = parseYmd(last.date) || now(); SLOTS.push({ date: ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), start: SLOTS[0].start, end: SLOTS[0].end }); drawSlots(); },
