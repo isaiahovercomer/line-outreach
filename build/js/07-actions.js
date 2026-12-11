@@ -101,6 +101,7 @@ const ACTS = {
     toast(t('toPrayCardOpening'));
     if (inClient()) location.href = url; else window.open(url, '_blank', 'noopener');
   },
+  claimForm: () => claimFormFlow(),
   toggleRow: b => { const id = b.dataset.id; OPEN_ROWS.has(id) ? OPEN_ROWS.delete(id) : OPEN_ROWS.add(id); renderTeam(true); },
   listFilter: b => { LIST_FILTER = b.dataset.k; renderTeam(true); },
   prayCard: b => showCardSheet(b.dataset.id),

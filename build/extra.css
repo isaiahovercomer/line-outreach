@@ -432,3 +432,12 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .ig-card .qr-k { background: linear-gradient(90deg, #DD2A7B, #8134AF); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
 .gc-btns .btn.small svg { width: 17px; height: 17px; }
 .gc-social .btn.small { font-weight: 800; }
+
+/* 認領登記表／匯入開展時段 */
+.sec-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.cf-list { display: grid; gap: 8px; margin: 12px 0 16px; }
+.cf-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--sky-2, #d9e3ee); border-radius: 12px; background: #fff; }
+.cf-item span { display: grid; gap: 2px; }
+.cf-item small { color: var(--ink-2, #666); font-size: 13px; }
+.cf-item.off { opacity: .6; }
+.cf-item input { margin-top: 3px; width: 20px; height: 20px; flex: none; }

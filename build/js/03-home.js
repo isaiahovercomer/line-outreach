@@ -15,6 +15,7 @@ async function main() {
       api('session').then(setSession).catch(() => {}); // 背景建立 60 天通行證
     }
     if (PARAMS.get('fwd') || DEMO_MODE === 'fwd') return forwardFlow(PARAMS.get('fwd') || 'invite');
+    if (PARAMS.get('impses')) return importSesFlow(PARAMS.get('impses'));
     if (PARAMS.has('mydata')) return myDataFlow();
     if (PARAMS.has('admin') || DEMO_MODE === 'admin') return adminFlow();
     const join = PARAMS.get('join') || (DEMO_MODE === 'join' ? 'K7Q2M9XA' : '');
@@ -59,6 +60,59 @@ async function forwardFlow(kind) {
   $('fw-back').onclick = () => { location.href = `${location.pathname}?${DEMO ? 'demo&' : ''}${back}`; };
   $('fw-go').onclick = () => pickAndSend(msg, window.t('forwardDone'));
   if (!DEMO) pickAndSend(msg, window.t('forwardDone')); // 一進來就直接跳出 LINE 的群組、好友選單
+}
+/* ================= 活動登記平台的認領表 → 開展時段：選開展隊，一鍵建立 ================= */
+function parseSlot(text, year) {
+  const s = String(text || '');
+  const dm = s.match(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*日?/);
+  const tm = s.match(/(\d{1,2})[:：](\d{2})\s*(?:[-~～–—至到]\s*(\d{1,2})[:：](\d{2}))?/);
+  if (!dm || !tm) return null;
+  const p2 = n => String(n).padStart(2, '0');
+  const date = `${year}-${p2(dm[1])}-${p2(dm[2])}`;
+  if (!parseYmd(date)) return null;
+  const rest = s.replace(dm[0], ' ').replace(tm[0], ' ').replace(/[（(]\s*[日一二三四五六天]\s*[）)]|[（(]\s*(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\.?\s*[）)]/i, ' ').replace(/\s+/g, ' ').trim();
+  return { date, start: `${p2(tm[1])}:${tm[2]}`, end: tm[3] ? `${p2(tm[3])}:${tm[4]}` : '', place: rest.slice(0, 80) };
+}
+async function importSesFlow(code) {
+  view(loading());
+  let data;
+  try { data = unb64uJson(code); } catch (e) { throw new Error('匯入連結不完整，請回活動登記平台再按一次'); }
+  const year = +data.y || now().getFullYear();
+  const slots = (data.s || []).map(([text, names]) => ({ text, names: names || [], p: parseSlot(text, year) }));
+  HOME = await apiCached('home');
+  const teams = HOME.teams || [];
+  if (!teams.length) { view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${t('impTitle')}</h2><p>${t('impNoTeam')}</p></div></div></section>`); return; }
+  let tid = PARAMS.get('t') || teams[0].id, team = null;
+  const draw = async () => {
+    view(loading());
+    try { team = await apiCached('team', { teamId: tid }); } catch (e) { toast(e.message); team = null; }
+    const has = p => team && team.sessions.some(x => x.date === p.date && (x.start || '') === p.start && (x.place || '') === p.place);
+    view(`<section class="solo"><div class="ticket"><div class="main">
+      <p class="kicker">${t('impTitle')}</p><h2 class="title">${esc(data.t || '')}</h2><p class="muted small">${t('impHelp')}</p>
+      <label class="field"><span>${t('impTeam')}</span><select id="imp-team">${teams.map(x => `<option value="${esc(x.id)}" ${x.id === tid ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
+      <div class="cf-list">${slots.map((x, i) => { const bad = !x.p, dup = x.p && has(x.p); return `<label class="check cf-item ${bad || dup ? 'off' : ''}"><input type="checkbox" name="imp" value="${i}" ${bad || dup ? '' : 'checked'} ${bad ? 'disabled' : ''}><span><b>${esc(x.p ? `${dayLabel(x.p.date)} ${x.p.start}${x.p.end ? '-' + x.p.end : ''}` : x.text)}</b><small>${esc(x.p ? x.p.place : '')}${x.names.length ? `・${esc(window.t('impNoteNames', { names: x.names.join('、') }))}` : ''}${bad ? ` ⚠ ${t('impBad')}` : dup ? ` ・${t('impDup')}` : ''}</small></span></label>`; }).join('')}</div>
+      <button class="btn send" type="button" id="imp-go"></button></div></div></section>`);
+    const go = $('imp-go'), pick = () => [...document.querySelectorAll('[name=imp]:checked')].map(x => slots[+x.value]);
+    const sync = () => { go.textContent = window.t('impGo', { n: pick().length }); go.disabled = !pick().length; };
+    document.querySelectorAll('[name=imp]').forEach(x => x.onchange = sync); sync();
+    $('imp-team').onchange = e => { tid = e.target.value; draw(); };
+    go.onclick = async () => {
+      const list = pick(); if (!list.length) return;
+      go.disabled = true; go.textContent = t('impWorking');
+      let n = 0;
+      try {
+        for (const x of list) {
+          const note = x.names.length ? window.t('impNoteNames', { names: x.names.join('、') }).slice(0, 300) : '';
+          await api('createSessions', { teamId: tid, ses: { title: '', place: x.p.place, items: ITEMS.map(i => i.k), note, color: '' }, slots: [{ date: x.p.date, start: x.p.start, end: x.p.end }] });
+          n++;
+        }
+        toast(window.t('impDone', { n }));
+        afterWrite && afterWrite('createSessions');
+        location.href = `${location.pathname}?${DEMO ? 'demo&' : ''}t=${encodeURIComponent(tid)}`;
+      } catch (e) { toast(n ? `${window.t('impDone', { n })}；${e.message}` : e.message); go.disabled = false; sync(); }
+    };
+  };
+  await draw();
 }
 function fatal(e) {
   view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('cannotOpen')}</h2><p>${esc(e.message)}</p><p class="muted">${window.t('reopenLine')}</p></div></div>

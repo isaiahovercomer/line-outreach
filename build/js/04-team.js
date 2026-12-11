@@ -137,7 +137,7 @@ function renderRec() {
   const list = SES_FILTER ? all.filter(s => s.color === SES_FILTER) : all;
   const filterBar = used.length ? `<div class="chips ses-filter no-shot"><button class="chip ${!SES_FILTER ? 'on' : ''}" type="button" data-act="sesFilter" data-k="">${t('all')} ${all.length}</button>${used.map(x => `<button class="chip cchip ${SES_FILTER === x.k ? 'on' : ''}" type="button" data-act="sesFilter" data-k="${x.k}" style="--sc:${x.c}"><i></i>${sessionColorLabel(x)} ${all.filter(s => s.color === x.k).length}</button>`).join('')}</div>` : '';
   const groups = [[t('ongoingToday'), list.filter(s => ['進行中', '今天'].includes(sesState(s)))], [t('upcoming'), list.filter(s => sesState(s) === '即將').reverse()], [t('ended'), list.filter(s => sesState(s) === '已結束')]];
-  return `${gospelCard()}<div class="sec-h"><h2>${t('outreachSessions')}</h2>${TEAM.me.perms.session ? `<button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} ${t('newSession')}</button>` : ''}</div>
+  return `${gospelCard()}<div class="sec-h"><h2>${t('outreachSessions')}</h2>${TEAM.me.perms.session ? `<div class="sec-acts"><button class="btn plain small" type="button" data-act="claimForm">${ICON.copy} ${t('claimFormBtn')}</button><button class="btn send small" type="button" id="new-ses" data-act="newSes">${ICON.plus} ${t('newSession')}</button></div>` : ''}</div>
     ${filterBar}
     ${list.length ? groups.filter(g => g[1].length).map(([h, l]) => `<h3 class="grp-h">${h}</h3><div class="ses-list">${l.map(s => sesCard(s, me)).join('')}</div>`).join('')
       : `<div class="empty"><p>${t('noSessions')}</p><p class="muted">${t(TEAM.me.perms.session ? 'emptySessionsOwner' : 'emptySessionsMember')}</p></div>`}`;
@@ -490,4 +490,49 @@ async function saveCardDraft(key, btn) {
     toast(window.t('ui62'));
     renderTeam(true);
   } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = window.t('ui63'); }
+}
+
+
+/* ================= 開展時段 → 「LINE簡易活動登記建立平台」的認領表 =================
+   勾選近期的開展時段，帶到活動登記平台變成「認領表模式」的新活動草稿（每個時段一題，大家在底下填名字） */
+const SIGNUP_LIFF = '2012412693-a7phfbWa';
+const b64uJson = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64uJson = c => { const s = atob(String(c).replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, ch => ch.charCodeAt(0)))); };
+/** 認領表上每個時段的文字，例如「12/12（六）11:00-12:00 東海大學-路思易」 */
+function slotText(s) {
+  const d = parseYmd(s.date);
+  const day = d ? `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）` : '';
+  const time = s.start ? `${s.start}${s.end ? '-' + s.end : ''}` : '';
+  const where = [s.place, s.title && s.title !== s.place ? s.title : ''].filter(Boolean).join(' ');
+  return `${day}${time} ${where}`.trim();
+}
+function claimFormFlow() {
+  const today = ymd(now());
+  const list = TEAM.sessions.filter(s => s.date >= today).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || ''))).slice(0, 40);
+  NAV++; setNav(TAB);
+  view(`<div class="team-wrap" style="${themeVars(themeOf(TEAM.team))}">${subbar(window.t('ui37'), t('claimFormTitle'), 'backRec')}
+    <form class="panel" id="cf-form" autocomplete="off">
+      <p class="muted small">${t('claimFormHelp')}</p>
+      ${list.length ? `<div class="cf-list">${list.map((s, i) => `<label class="check cf-item"><input type="checkbox" name="ses" value="${esc(s.id)}" ${i < 5 ? 'checked' : ''}><span><b>${esc(dayLabel(s.date))} ${esc(timeRange(s))}</b><small>${esc([s.place, s.title && s.title !== s.place ? s.title : ''].filter(Boolean).join('・') || sesName(s))}</small></span></label>`).join('')}</div>` : `<p class="muted">${t('claimFormNone')}</p>`}
+      <label class="field"><span>${t('claimFormEvTitle')}</span><input name="title" maxlength="60" value="${esc(TEAM.team.title + t('claimFormSuffix'))}"></label>
+      <label class="field"><span>${t('claimFormDesc')}</span><textarea name="desc" maxlength="300">${esc(t('claimFormDescDefault'))}</textarea></label>
+      ${list.length ? `<button class="btn send" type="submit" id="cf-go"></button>` : ''}
+    </form></div>`);
+  const f = $('cf-form'), go = $('cf-go');
+  const picked = () => [...f.querySelectorAll('[name=ses]:checked')].map(x => x.value);
+  const sync = () => { if (go) go.textContent = window.t('claimFormGo', { n: picked().length }); };
+  f.onchange = e => { if (e.target.name === 'ses' && picked().length > 10) { e.target.checked = false; toast(t('claimFormMax')); } sync(); };
+  sync();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const ids = picked(); if (!ids.length) return toast(t('claimFormPickOne'));
+    const ses = list.filter(s => ids.includes(s.id));
+    const first = ses[0], last = ses[ses.length - 1];
+    const dt = (d, tm) => d ? `${d}T${tm || '00:00'}` : '';
+    const data = { title: f.elements.title.value.trim(), desc: f.elements.desc.value.trim(), place: '', slots: ses.map(slotText),
+      start: dt(first.date, first.start), end: dt(last.date, last.end || last.start) };
+    const url = `https://liff.line.me/${SIGNUP_LIFF}?prefill=${b64uJson(data)}`;
+    if (DEMO) { console.log(url); return toast(window.t('claimFormGo', { n: ses.length })); }
+    if (inClient()) location.href = url; else window.open(url, '_blank', 'noopener');
+  };
 }
