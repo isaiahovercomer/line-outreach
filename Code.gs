@@ -12,7 +12,7 @@ const CONFIG = {
 const SH = { PEOPLE: '使用者', TEAMS: '開展隊', MEMBERS: '隊員', SESSIONS: '時段', COUNTS: '計數', CARDS: '名單卡', ADMINS: '管理員' };
 const HEADERS = {
   '使用者': ['LINE userId', '姓名', 'LINE名稱', '更新時間', '加好友連結'],
-  '開展隊': ['隊代碼', '名稱', '說明', '開始日', '結束日', '色調', '邀請碼', '開放加入', '建立者', '建立時間', '圖片'],
+  '開展隊': ['隊代碼', '名稱', '說明', '開始日', '結束日', '色調', '邀請碼', '開放加入', '建立者', '建立時間', '圖片', 'IG官網'],
   '隊員': ['隊代碼', 'LINE userId', '姓名', '職稱', '權限', '加入時間'],
   '時段': ['時段代碼', '隊代碼', '名稱', '日期', '開始', '結束', '地點', '計數項目', '建立者 userId', '建立者', '建立時間', '備註', '分類色調'],
   '計數': ['時段代碼', '隊代碼', 'LINE userId', '計數', '加入時間', '更新時間'],
@@ -20,7 +20,7 @@ const HEADERS = {
     '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間'],
   '管理員': ['LINE userId', '名稱'],
 };
-const TM = { ID: 0, TITLE: 1, DESC: 2, START: 3, END: 4, THEME: 5, CODE: 6, OPEN: 7, CREATOR: 8, CREATED: 9, IMAGE: 10 };
+const TM = { ID: 0, TITLE: 1, DESC: 2, START: 3, END: 4, THEME: 5, CODE: 6, OPEN: 7, CREATOR: 8, CREATED: 9, IMAGE: 10, IG: 11 };
 const MB = { TID: 0, UID: 1, NAME: 2, TITLE: 3, PERMS: 4, JOINED: 5 };
 const SS = { ID: 0, TID: 1, TITLE: 2, DATE: 3, START: 4, END: 5, PLACE: 6, ITEMS: 7, CUID: 8, CNAME: 9, CREATED: 10, NOTE: 11, COLOR: 12 };
 /** 時段分類色調（前端顯示名稱與顏色） */
@@ -85,6 +85,7 @@ function doPost(e) {
       case 'invite':        out = { ok: true, ...invitePreview(user, req.code) }; break;
       case 'joinTeam':      out = { ok: true, ...joinTeam(user, req.code, req.name) }; break;
       case 'team':          out = { ok: true, ...teamPayload(user, T()) }; break;
+      case 'setTeamIg':     T(); out = { ok: true, ig: setTeamIg(req.teamId, req.link) }; break;
       case 'updateTeam':    need(T(), 'manage'); out = { ok: true, team: updateTeam(req.teamId, req.team || {}) }; break;
       case 'resetInvite':   need(T(), 'manage'); out = { ok: true, team: resetInvite(req.teamId) }; break;
       case 'deleteTeam':    needOwner(T()); deleteTeam(req.teamId); out = { ok: true }; break;
@@ -333,7 +334,7 @@ function ownerOf(r) { const m = /\((U[0-9a-f]+)\)\s*$/.exec(String(r[TM.CREATOR]
 function rowToTeam(r) {
   return { id: String(r[TM.ID]), title: String(r[TM.TITLE]), desc: String(r[TM.DESC] || ''), start: ymdOf(r[TM.START]), end: ymdOf(r[TM.END]),
     theme: THEMES.indexOf(String(r[TM.THEME])) >= 0 ? String(r[TM.THEME]) : 'gospel', code: String(r[TM.CODE] || ''), open: isTrue(r[TM.OPEN]),
-    ownerId: ownerOf(r), owner: String(r[TM.CREATOR] || '').replace(/\s*\(U[0-9a-f]+\)\s*$/, ''), created: r[TM.CREATED] instanceof Date ? fmt(r[TM.CREATED], 'yyyy/M/d') : '', image: cleanImage(r[TM.IMAGE]) };
+    ownerId: ownerOf(r), owner: String(r[TM.CREATOR] || '').replace(/\s*\(U[0-9a-f]+\)\s*$/, ''), created: r[TM.CREATED] instanceof Date ? fmt(r[TM.CREATED], 'yyyy/M/d') : '', image: cleanImage(r[TM.IMAGE]), ig: cleanIg(r[TM.IG]) };
 }
 /** 開展隊圖標：上傳到雲端硬碟的照片，或使用者貼的 https 圖片網址 */
 function cleanImage(v) { const u = str(v, 600); return /^https:\/\/[^\s"'<>]+$/.test(u) ? u : ''; }
@@ -362,6 +363,23 @@ function updateTeam(id, input) {
     if (input.image != null) sheet(SH.TEAMS).getRange(f.row, TM.IMAGE + 1).setValue(cleanImage(input.image));
   });
   return rowToTeam(findTeam(id).r);
+}
+/** 開展隊共用的 Instagram 官網：隊裡任何人設定一次，大家就同步 */
+function cleanIg(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  const h = /^@?([A-Za-z0-9._]{1,30})$/.exec(v); if (h) return 'https://www.instagram.com/' + h[1] + '/';
+  if (/^(www\.)?instagram\.com\//i.test(v)) v = 'https://' + v;
+  return /^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/[^\s<>"']{1,200}$/i.test(v) ? v : '';
+}
+function setTeamIg(id, link) {
+  const v = cleanIg(link);
+  if (String(link || '').trim() && !v) throw new Error('請貼 Instagram 的網址，例如 https://www.instagram.com/帳號/，或輸入 @帳號');
+  withLock(() => {
+    const sh = sheet(SH.TEAMS);
+    if (!sh.getRange(1, TM.IG + 1, 1, 1).getValues()[0][0]) sh.getRange(1, TM.IG + 1, 1, 1).setValues([['IG官網']]);
+    sh.getRange(findTeam(id).row, TM.IG + 1).setValue(v);
+  });
+  return v;
 }
 function resetInvite(id) { withLock(() => { const f = findTeam(id); sheet(SH.TEAMS).getRange(f.row, TM.CODE + 1).setValue(inviteCode()); }); return rowToTeam(findTeam(id).r); }
 function deleteTeam(id) {
@@ -405,7 +423,7 @@ function invitePreview(user, code) {
   const t = rows(SH.TEAMS).map(rowToTeam).filter(x => x.code && x.code === str(code, 20).toUpperCase())[0];
   if (!t) throw new Error('邀請連結已失效，請向負責人索取新的連結');
   const mem = memberRows(t.id);
-  return { team: { id: t.id, title: t.title, desc: t.desc, start: t.start, end: t.end, theme: t.theme, owner: t.owner, open: t.open, image: t.image },
+  return { team: { id: t.id, title: t.title, desc: t.desc, start: t.start, end: t.end, theme: t.theme, owner: t.owner, open: t.open, image: t.image, ig: t.ig },
     memberCount: mem.length, already: mem.some(r => String(r[MB.UID]) === user.userId), name: nameOf(user.userId) };
 }
 function joinTeam(user, code, name) {
@@ -631,7 +649,7 @@ function adminTeams(user) {
   const mem = rows(SH.MEMBERS), ses = rows(SH.SESSIONS), cards = rows(SH.CARDS), cnt = rows(SH.COUNTS);
   const teams = rows(SH.TEAMS).map(rowToTeam).filter(t => admin || t.ownerId === user.userId).map(t => {
     const ss = ses.filter(r => String(r[SS.TID]) === t.id).map(r => ymdOf(r[SS.DATE])).sort();
-    return { id: t.id, title: t.title, desc: t.desc, start: t.start, end: t.end, theme: t.theme, open: t.open, code: t.code, image: t.image,
+    return { id: t.id, title: t.title, desc: t.desc, start: t.start, end: t.end, theme: t.theme, open: t.open, code: t.code, image: t.image, ig: t.ig,
       owner: names[t.ownerId] || t.owner, mine: t.ownerId === user.userId, created: t.created,
       member: mem.some(r => String(r[MB.TID]) === t.id && String(r[MB.UID]) === user.userId),
       memberCount: mem.filter(r => String(r[MB.TID]) === t.id).length, sessionCount: ss.length, lastDate: ss[ss.length - 1] || '',
@@ -646,7 +664,7 @@ function listTeams(user) {
     const m = mem.filter(r => String(r[MB.TID]) === t.id), mine = m.filter(r => String(r[MB.UID]) === user.userId)[0];
     if (!mine) return null; // 首頁只列自己加入的；平台管理員在「後台」看全部
     const ss = ses.filter(r => String(r[SS.TID]) === t.id).map(r => ymdOf(r[SS.DATE])).sort();
-    return { id: t.id, title: t.title, desc: t.desc, start: t.start, end: t.end, theme: t.theme, owner: t.owner, image: t.image,
+    return { id: t.id, title: t.title, desc: t.desc, start: t.start, end: t.end, theme: t.theme, owner: t.owner, image: t.image, ig: t.ig,
       member: !!mine, title2: mine ? String(mine[MB.TITLE] || '') : '', role: mine ? (String(mine[MB.PERMS]) === 'owner' ? 'owner' : (parsePerms(mine[MB.PERMS]).manage ? 'admin' : 'member')) : 'platform',
       memberCount: m.length, sessionCount: ss.length, lastDate: ss[ss.length - 1] || '', cardCount: cards.filter(r => String(r[CD.TID]) === t.id).length };
   }).filter(Boolean).reverse();

@@ -54,10 +54,10 @@ function friendSetup() {
 Object.assign(ACTS, { myQr: () => showFriendQr(), friendSetup: () => friendSetup() });
 
 /* ================= Instagram 官網：顯示 IG 頁面的 QR 碼給對方掃、打開、複製連結 =================
-   IG 頁面網址存在這支手機上（第一次按會請你貼上）；IG_OFFICIAL 有填時，大家預設都用這個官網 */
+   IG 網址存在開展隊的資料裡：隊裡任何一個人設定一次，全隊同步；後端還沒更新時先存在這支手機上 */
 const IG_OFFICIAL = '';
 const IG_KEY = 'outreach.igLink';
-const myIgLink = () => { try { return localStorage.getItem(IG_KEY) || IG_OFFICIAL; } catch (e) { return IG_OFFICIAL; } };
+const myIgLink = () => { if (TEAM && TEAM.team && TEAM.team.ig) return TEAM.team.ig; try { return localStorage.getItem(IG_KEY) || IG_OFFICIAL; } catch (e) { return IG_OFFICIAL; } };
 function normIg(v) {
   v = String(v || '').trim(); if (!v) return '';
   const h = v.match(/^@?([A-Za-z0-9._]{1,30})$/); if (h) return `https://www.instagram.com/${h[1]}/`;
@@ -83,10 +83,16 @@ function igSetup() {
     <div class="btn-row"><button type="button" class="btn plain" data-close>${window.t('cancel')}</button><button type="button" class="btn ig" id="ig-save">${window.t('saveAndShow')}</button></div>`);
   const inp = box.querySelector('#ig-link');
   inp.focus();
-  box.querySelector('#ig-save').onclick = () => {
+  const btn = box.querySelector('#ig-save');
+  btn.onclick = async () => {
     const v = normIg(inp.value);
     if (v === null) return toast(window.t('igBad'));
     try { v ? localStorage.setItem(IG_KEY, v) : localStorage.removeItem(IG_KEY); } catch (e) {}
+    if (TEAM && TEAM.team && !DEMO) {
+      btn.disabled = true; btn.textContent = window.t('saving');
+      try { const r = await api('setTeamIg', { teamId: TEAM.team.id, link: v }); TEAM.team.ig = r.ig; cachePut('team', { teamId: TEAM.team.id }, TEAM); toast(window.t('igSynced')); }
+      catch (e) { if (!/未知的動作/.test(e.message)) { toast(e.message); btn.disabled = false; btn.textContent = window.t('saveAndShow'); return; } TEAM.team.ig = v; }
+    } else if (TEAM && TEAM.team) TEAM.team.ig = v;
     box.remove(); if (myIgLink()) showIgQr(); else toast(window.t('cleared'));
   };
 }
