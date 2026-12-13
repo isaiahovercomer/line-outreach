@@ -469,3 +469,5 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .ej-sheet .ej-text { font-size: 21px; line-height: 1.8; letter-spacing: .02em; margin: 0 0 12px; }
 .ej-sheet .ej-part { font-size: 18px; margin: 0 0 6px; }
 .ej-sheet .ej-from { font-size: 13px; color: var(--ink-2, #777); margin: 0 0 12px; }
+.ej-tag { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #eef3ec; color: #4f7a5a; font-size: 12px; font-style: normal; font-weight: 600; vertical-align: 2px; }
+.ej-sheet .ej-text sup { font-size: 12px; color: #2f6b4f; margin: 0 2px 0 4px; }

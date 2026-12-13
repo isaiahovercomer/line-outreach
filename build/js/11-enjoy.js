@@ -5,6 +5,11 @@ function enjoyUsed() { try { const o = JSON.parse(localStorage.getItem(enjoyKey(
 function enjoySave(u) { try { localStorage.setItem(enjoyKey(), JSON.stringify(u)); } catch (e) {} }
 let ENJOY_TAB = 'v';
 const enjoyList = k => k === 'v' ? ENJOY.verses : ENJOY.hymns;
+/** 經文：多節時每節前面加小節號 */
+const vPlain = x => x.vs.map(([n, t]) => (x.vs.length > 1 && n ? `${n} ` : '') + t).join('');
+const vHtml = x => x.vs.map(([n, t]) => (x.vs.length > 1 && n ? `<sup>${n}</sup>` : '') + esc(t)).join('');
+const isExtra = x => (x.src || []).some(s => s.startsWith('補充'));
+const extraTag = x => isExtra(x) ? `<em class="ej-tag">${window.t('enjoyExtra')}</em>` : '';
 const hymnUrl = h => `https://www.hymnal.net/zh/hymn/${h.book}/${h.no}`;
 const hymnLabel = h => `${h.book === 'ts' ? window.t('enjoyHymnTs') : window.t('enjoyHymnCh')} ${h.no}`;
 
@@ -16,8 +21,8 @@ function enjoyFlow() {
   const used = enjoyUsed(), list = enjoyList(ENJOY_TAB), u = used[ENJOY_TAB];
   const fresh = list.filter(x => !u.includes(x.id)), done = list.filter(x => u.includes(x.id));
   const row = x => ENJOY_TAB === 'v'
-    ? `<button class="ej-item" type="button" data-act="enjoyOpen" data-id="${x.id}"><b>${esc(x.ref)}</b><span>${esc(x.text)}</span></button>`
-    : `<button class="ej-item" type="button" data-act="enjoyOpen" data-id="${x.id}"><b>${esc(hymnLabel(x))}</b><span>${esc(x.title)}・${esc(x.part)}</span></button>`;
+    ? `<button class="ej-item" type="button" data-act="enjoyOpen" data-id="${x.id}"><b>${esc(x.ref)}${extraTag(x)}</b><span>${esc(vPlain(x))}</span></button>`
+    : `<button class="ej-item" type="button" data-act="enjoyOpen" data-id="${x.id}"><b>${esc(hymnLabel(x))}${extraTag(x)}</b><span>${esc(x.title)}・${esc(x.part)}</span></button>`;
   view(`<div class="team-wrap" style="${themeVars(themeOf(TEAM.team))}">${subbar(window.t('ui37'), window.t('enjoyTitle'), 'backRec')}
     <div class="panel enjoy">
       <div class="seg ej-tabs"><button type="button" class="${ENJOY_TAB === 'v' ? 'on' : ''}" data-act="enjoyTab" data-k="v">${window.t('enjoyVerses')}<small>${ENJOY.verses.length}</small></button><button type="button" class="${ENJOY_TAB === 'h' ? 'on' : ''}" data-act="enjoyTab" data-k="h">${window.t('enjoyHymns')}<small>${ENJOY.hymns.length}</small></button></div>
@@ -31,9 +36,9 @@ function enjoyFlow() {
 function enjoyOpen(id) {
   const k = id[0], item = enjoyList(k).find(x => x.id === id); if (!item) return;
   const u = enjoyUsed(); if (!u[k].includes(id)) { u[k].push(id); enjoySave(u); }
-  const src = `<p class="ej-from">${window.t('enjoyFrom')}${item.src.map(esc).join('；')}</p>`;
+  const src = `<p class="ej-from">${isExtra(item) ? window.t('enjoyExtraFrom') : window.t('enjoyFrom') + item.src.map(esc).join('；')}</p>`;
   const body = k === 'v'
-    ? `<p class="kicker">${window.t('enjoyVerses')}</p><h2 class="ej-ref">${esc(item.ref)}<small>${esc(item.book)}</small></h2><p class="ej-text" id="ej-text">${esc(item.text)}</p>${src}
+    ? `<p class="kicker">${window.t('enjoyVerses')}</p><h2 class="ej-ref">${esc(item.ref)}<small>${esc(item.book)}</small></h2><p class="ej-text" id="ej-text">${vHtml(item)}</p>${src}
        <div class="btn-row"><button type="button" class="btn plain" data-act="enjoyCopy" data-id="${id}">${ICON.copy} ${window.t('copy')}</button><button type="button" class="btn plain" data-act="enjoyRandom">${ICON.shuffle} ${window.t('enjoyNext')}</button></div>`
     : `<p class="kicker">${window.t('enjoyHymns')}</p><h2 class="ej-ref">${esc(hymnLabel(item))}<small>${esc(item.title)}</small></h2><p class="ej-part">${window.t('enjoyPart')}${esc(item.part)}</p><p class="muted small">${window.t('enjoyHymnHelp')}</p>${src}
        <button type="button" class="btn send" data-act="openUrl" data-url="${esc(hymnUrl(item))}">${window.t('enjoyOpenLyrics')}</button>
@@ -55,6 +60,6 @@ Object.assign(ACTS, {
   enjoyReset: () => { const u = enjoyUsed(); u[ENJOY_TAB] = []; enjoySave(u); enjoyFlow(); },
   enjoyCopy: b => {
     const id = b.dataset.id, k = id[0], x = enjoyList(k).find(y => y.id === id);
-    copyText(k === 'v' ? `${x.ref}\n${x.text}` : `${hymnLabel(x)} ${x.title}（${x.part}）\n${hymnUrl(x)}`);
+    copyText(k === 'v' ? `${x.ref}\n${vPlain(x)}` : `${hymnLabel(x)} ${x.title}（${x.part}）\n${hymnUrl(x)}`);
   },
 });
