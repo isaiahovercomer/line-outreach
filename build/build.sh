@@ -42,7 +42,7 @@ cat <<'H'
 <button class="language-switch" id="language-switch" type="button" data-i18n-aria-label="language">中 / EN</button>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
 H
-echo "<footer class=\"app-ver\" id=\"app-ver\"><span data-i18n="app">開展隊記錄彙整代禱平台</span> $VER（$VDATE）</footer>"
+echo "<footer class=\"app-ver\" id=\"app-ver\"><span data-i18n="app">開展隊記錄彙整代禱平台</span> $VER（$VDATE） · <a data-i18n=\"overview\" href=\"https://isaiah-hub.pages.dev/\" style=\"color:inherit;text-decoration:underline\">網頁總覽</a></footer>"
 cat <<'H'
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottom-nav" id="bnav" hidden></nav>
