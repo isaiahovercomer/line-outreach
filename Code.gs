@@ -12,7 +12,7 @@ const CONFIG = {
 const SH = { PEOPLE: '使用者', TEAMS: '開展隊', MEMBERS: '隊員', SESSIONS: '時段', COUNTS: '計數', CARDS: '名單卡', ADMINS: '管理員' };
 const HEADERS = {
   '使用者': ['LINE userId', '姓名', 'LINE名稱', '更新時間', '加好友連結'],
-  '開展隊': ['隊代碼', '名稱', '說明', '開始日', '結束日', '色調', '邀請碼', '開放加入', '建立者', '建立時間', '圖片', 'IG官網'],
+  '開展隊': ['隊代碼', '名稱', '說明', '開始日', '結束日', '色調', '邀請碼', '開放加入', '建立者', '建立時間', '圖片', 'IG官網', '名單試算表'],
   '隊員': ['隊代碼', 'LINE userId', '姓名', '職稱', '權限', '加入時間'],
   '時段': ['時段代碼', '隊代碼', '名稱', '日期', '開始', '結束', '地點', '計數項目', '建立者 userId', '建立者', '建立時間', '備註', '分類色調'],
   '計數': ['時段代碼', '隊代碼', 'LINE userId', '計數', '加入時間', '更新時間'],
@@ -20,7 +20,7 @@ const HEADERS = {
     '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間', '受浸日期', '受浸記錄者'],
   '管理員': ['LINE userId', '名稱'],
 };
-const TM = { ID: 0, TITLE: 1, DESC: 2, START: 3, END: 4, THEME: 5, CODE: 6, OPEN: 7, CREATOR: 8, CREATED: 9, IMAGE: 10, IG: 11 };
+const TM = { ID: 0, TITLE: 1, DESC: 2, START: 3, END: 4, THEME: 5, CODE: 6, OPEN: 7, CREATOR: 8, CREATED: 9, IMAGE: 10, IG: 11, SHEET: 12 };
 const MB = { TID: 0, UID: 1, NAME: 2, TITLE: 3, PERMS: 4, JOINED: 5 };
 const SS = { ID: 0, TID: 1, TITLE: 2, DATE: 3, START: 4, END: 5, PLACE: 6, ITEMS: 7, CUID: 8, CNAME: 9, CREATED: 10, NOTE: 11, COLOR: 12 };
 /** 時段分類色調（前端顯示名稱與顏色） */
@@ -57,6 +57,7 @@ function setup() {
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   sessionSheet();
   photoFolder();
+  installSyncTrigger(); // 記名名單試算表每 5 分鐘自動同步
   bumpVersions(CACHED_TABLES);
   try { addFirstAdmin(); } catch (e) { Logger.log(e.message); }
 }
@@ -76,6 +77,7 @@ function doPost(e) {
       case 'session':       out = { ok: true, ...createSession(user) }; break;
       case 'home':          out = { ok: true, me: meOf(user), teams: listTeams(user) }; break;
       case 'saveProfile':   out = { ok: true, profile: saveProfile(user, req.name) }; break;
+      case 'exportCards':   out = Object.assign({ ok: true }, exportCards(T())); break;
       case 'saveFriendLink': out = { ok: true, friendLink: saveFriendLink(user, req.link) }; break;
       case 'myData':        out = { ok: true, ...myData(user) }; break;
       case 'deleteMyData':  out = { ok: true, ...deleteMyData(user) }; break;
@@ -316,6 +318,71 @@ function saveFriendLink(user, link) {
     return v;
   });
 }
+/* ---------- 記名名單 Google 試算表：每個開展隊一份，建在平台雲端硬碟「開展隊匯出名單」資料夾，設成「知道連結的人都可以編輯」，連結只在開展隊裡給成員
+   名單一有變動（新增、修改、刪除卡片、受浸、時段改名）就記下來，每 5 分鐘自動同步最新資料；按按鈕時也會立刻同步 ---------- */
+const SHEET_HEAD = ['時段日期', '開展時段', '姓名', '身分', '年齡段', '手機', 'LINE ID', '地址', '敞開程度', '福（受浸）', '家（家聚會）', '排（小排）', '區（主日）', '迫切代禱', '受浸日期', '備註', '開展者', '建立時間'];
+function cardSheetRows(tid) {
+  const ses = {}; rows(SH.SESSIONS).filter(r => String(r[SS.TID]) === tid).forEach(r => { ses[String(r[SS.ID])] = r; });
+  const sesDate = s => s ? (s[SS.DATE] instanceof Date ? fmt(s[SS.DATE], 'yyyy/MM/dd') : String(s[SS.DATE] || '')) : '';
+  const sesName = s => s ? String(s[SS.TITLE] || s[SS.PLACE] || '') : '';
+  const yes = v => v ? '✓' : '';
+  return rows(SH.CARDS).filter(r => String(r[CD.TID]) === tid).map(rowToCard)
+    .sort((a, b) => (sesDate(ses[a.sessionId]) + a.created).localeCompare(sesDate(ses[b.sessionId]) + b.created))
+    .map(c => { const s = ses[c.sessionId]; return [sesDate(s), sesName(s), c.name, c.gender, c.age, c.phone, c.lineId, c.address, c.open, yes(c.fu), yes(c.jia), yes(c.pai), yes(c.qu), yes(c.urgent), c.baptized ? c.baptized.slice(0, 10) : '', c.note, c.owner, c.created]; });
+}
+/** 把最新名單整份寫進那個開展隊的試算表 */
+function writeCardSheet(tid, sheetId) {
+  const ss = SpreadsheetApp.openById(sheetId), sh = ss.getSheets()[0], body = cardSheetRows(tid), w = SHEET_HEAD.length;
+  sh.clearContents();
+  sh.getRange(1, 1, 1, w).setValues([SHEET_HEAD]).setFontWeight('bold').setBackground('#F3EBDD');
+  if (body.length) sh.getRange(2, 1, body.length, w).setNumberFormat('@').setValues(body);
+  const extra = sh.getMaxRows() - (body.length + 1); if (extra > 5) sh.deleteRows(body.length + 3, extra - 2);
+  sh.setFrozenRows(1);
+  ss.getSheets()[0].getRange(1, w + 2).setValue('最後同步：' + fmt(new Date(), 'yyyy/MM/dd HH:mm'));
+  return body.length;
+}
+function markSheetDirty(tid) {
+  try { const p = PropertiesService.getScriptProperties(), d = JSON.parse(p.getProperty('sheetDirty') || '{}'); d[tid] = 1; p.setProperty('sheetDirty', JSON.stringify(d)); } catch (e) {}
+}
+/** 每 5 分鐘由時間觸發器執行：有變動的開展隊才同步 */
+function syncDirtySheets() {
+  const p = PropertiesService.getScriptProperties(), d = JSON.parse(p.getProperty('sheetDirty') || '{}');
+  const tids = Object.keys(d); if (!tids.length) return;
+  p.setProperty('sheetDirty', '{}');
+  tids.forEach(tid => {
+    const f = findRow(SH.TEAMS, TM.ID, tid), id = f && String(f.r[TM.SHEET] || '');
+    if (!id) return;
+    try { writeCardSheet(tid, id); } catch (e) { console.log('同步失敗 ' + tid + '：' + e.message); }
+  });
+}
+/** 在編輯器執行一次：每 5 分鐘自動同步名單試算表 */
+function installSyncTrigger() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'syncDirtySheets').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('syncDirtySheets').timeBased().everyMinutes(5).create();
+}
+/** 開展隊成員按「Google 試算表」：沒有就建立，立刻同步最新名單，設成「知道連結的人都可以編輯」，回傳連結（只給開展隊成員） */
+function exportCards(ctx) {
+  const f = findRow(SH.TEAMS, TM.ID, ctx.tid);
+  let id = String(f.r[TM.SHEET] || ''), fresh = false;
+  if (id) { try { DriveApp.getFileById(id).getName(); } catch (e) { id = ''; } }
+  if (!id) {
+    const ss = SpreadsheetApp.create(`${ctx.team.title} 記名名單（自動同步）`, 2, SHEET_HEAD.length);
+    ss.getSheets()[0].setName('記名名單');
+    id = ss.getId(); fresh = true;
+    const it = DriveApp.getFoldersByName('開展隊匯出名單'), folder = it.hasNext() ? it.next() : DriveApp.createFolder('開展隊匯出名單');
+    DriveApp.getFileById(id).moveTo(folder);
+    withLock(() => {
+      const t = sheet(SH.TEAMS);
+      if (!t.getRange(1, TM.SHEET + 1, 1, 1).getValues()[0][0]) t.getRange(1, TM.SHEET + 1, 1, 1).setValues([['名單試算表']]);
+      t.getRange(findTeam(ctx.tid).row, TM.SHEET + 1, 1, 1).setValues([[id]]);
+    });
+  }
+  const count = writeCardSheet(ctx.tid, id);
+  if (fresh) SpreadsheetApp.openById(id).getSheets()[0].autoResizeColumns(1, SHEET_HEAD.length);
+  const file = DriveApp.getFileById(id);
+  if (fresh) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
+  return { url: `https://docs.google.com/spreadsheets/d/${id}/edit`, title: file.getName(), count };
+}
 function saveProfile(user, name) {
   const nm = str(name, 20);
   if (!nm) throw new Error('請填寫姓名');
@@ -505,6 +572,7 @@ function createSessionRows(ctx, base, slots) {
   return ids;
 }
 function updateSession(ctx, sid, input) {
+  markSheetDirty(ctx.tid);
   const f = findSession(ctx, sid);
   if (!canEditSession(ctx, f)) throw new Error('只有建立這個時段的人可以修改');
   const v = sessionValues(input);
@@ -515,6 +583,7 @@ function updateSession(ctx, sid, input) {
   });
 }
 function deleteSessionRow(ctx, sid) {
+  markSheetDirty(ctx.tid);
   const f = findSession(ctx, sid);
   if (!canEditSession(ctx, f)) throw new Error('只有建立這個時段的人可以刪除');
   withLock(() => {
@@ -592,6 +661,7 @@ function cardValues(c) {
     !!c.fu, !!c.jia, !!c.pai, !!c.qu, !!c.urgent, str(c.note, 300)];
 }
 function saveCard(ctx, c) {
+  markSheetDirty(ctx.tid);
   const v = cardValues(c), now = new Date();
   if (!v.slice(0, 7).some(x => x) && !v[7]) throw new Error('至少填一個欄位再儲存');
   return withLock(() => {
@@ -612,6 +682,7 @@ function saveCard(ctx, c) {
   });
 }
 function setCardFlags(ctx, id, flags) {
+  markSheetDirty(ctx.tid);
   return withLock(() => {
     const f = findRow(SH.CARDS, CD.ID, id), sh = sheet(SH.CARDS);
     if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片');
@@ -622,18 +693,21 @@ function setCardFlags(ctx, id, flags) {
     return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
   });
 }
-/** 代禱牆「福」：帶他受浸得救了！隊裡任何人都可以按；取消只有按的人、記名者或管理者可以 */
+/** 代禱牆「福」：帶他受浸得救了！從「福」移到「家」（已在「家」就合併）；隊裡任何人都可以按；取消只有按的人、記名者或管理者可以（取消時放回「福」） */
 function markBaptized(ctx, id, on) {
+  markSheetDirty(ctx.tid);
   return withLock(() => {
     const f = findRow(SH.CARDS, CD.ID, id), sh = sheet(SH.CARDS);
     if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片');
     if (!sh.getRange(1, CD.BAPT + 1, 1, 2).getValues()[0][0]) sh.getRange(1, CD.BAPT + 1, 1, 2).setValues([['受浸日期', '受浸記錄者']]);
     if (on) {
       if (!(f.r[CD.BAPT] instanceof Date)) sh.getRange(f.row, CD.BAPT + 1, 1, 2).setValues([[new Date(), ctx.name || nameOf(ctx.uid)]]);
-      sh.getRange(f.row, CD.FU + 1).setValue(true);
+      sh.getRange(f.row, CD.FU + 1).setValue(false);
+      sh.getRange(f.row, CD.JIA + 1).setValue(true);
     } else {
       if (String(f.r[CD.BAPTBY]) !== (ctx.name || nameOf(ctx.uid)) && !canEditCard(ctx, f.r)) throw new Error('只有記錄的人、記名者或管理者可以取消');
       sh.getRange(f.row, CD.BAPT + 1, 1, 2).setValues([['', '']]);
+      sh.getRange(f.row, CD.FU + 1).setValue(true);
     }
     sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
     const c = rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);
@@ -643,6 +717,7 @@ function markBaptized(ctx, id, on) {
   });
 }
 function deleteCard(ctx, id) {
+  markSheetDirty(ctx.tid);
   withLock(() => {
     const f = findRow(SH.CARDS, CD.ID, id);
     if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片，可能已經被刪除');

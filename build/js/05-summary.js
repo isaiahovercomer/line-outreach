@@ -61,7 +61,7 @@ function renderAll() {
       <h3 class="tbl-h">${window.t('memberCounts')}</h3>${countTable(Object.values(people).map(r => ({ label: `${r.label}<small>${window.t('countTimes',{count:r.n})}</small>`, v: r.v })), used, window.t('members'))}` : ''}
     </section>
     <section class="panel sum" id="sum-list">
-      <div class="sec-h"><h2>${window.t('totalContacts')}<span class="n">${all.length}</span></h2>${tools('list', 'sum-list', `${t.title}-累積名單`)}</div>
+      <div class="sec-h"><h2>${window.t('totalContacts')}<span class="n">${all.length}</span></h2>${tools('list', 'sum-list', `${t.title}-累積名單`, exportBtn())}</div>
       <div class="chips no-shot">${filters.map(([k, l, n]) => `<button class="chip ${LIST_FILTER === k ? 'on' : ''}" type="button" data-act="listFilter" data-k="${k}">${l} ${n}</button>`).join('')}</div>
       ${LIST_FILTER !== 'all' ? `<p class="shot-only shot-cap">${window.t('filter')}${filters.find(f => f[0] === LIST_FILTER)[1]}</p>` : ''}
       ${listTable(shown, 'tbl-all', { showSes: true })}

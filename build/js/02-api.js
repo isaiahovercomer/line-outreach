@@ -114,7 +114,7 @@ async function demoApi(action, p) {
       const x = { ...c, id: 'C' + Date.now(), ownerId: me, created: `${md(now())} ${pad(now().getHours())}:${pad(now().getMinutes())}` };
       d.cards.push(x); return { ok: true, card: { ...x, owner: d.people[me], canEdit: true } };
     }
-    case 'markBaptized': { const x = d.cards.find(y => y.id === p.cardId); if (p.on === false) { x.baptized = ''; x.baptizedBy = ''; } else { const n = new Date(); x.baptized = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T10:00`; x.baptizedBy = '示範者'; x.fu = true; } return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
+    case 'markBaptized': { const x = d.cards.find(y => y.id === p.cardId); if (p.on === false) { x.baptized = ''; x.baptizedBy = ''; x.fu = true; } else { const n = new Date(); x.baptized = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T10:00`; x.baptizedBy = '示範者'; x.fu = false; x.jia = true; } return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
     case 'setCardFlags': { const x = d.cards.find(y => y.id === p.cardId); Object.assign(x, p.flags); return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
     case 'deleteCard': d.cards = d.cards.filter(y => y.id !== p.cardId); return { ok: true };
     case 'adminTeams': return { ok: true, ...demoAdmin() };

@@ -546,3 +546,4 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .pj-dots { display: flex; gap: 6px; margin-right: 8px; } .pj-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.3); } .pj-dots i.on { background: #f2c94c; }
 .pj-tip { position: absolute; left: 50%; bottom: 11vh; transform: translateX(-50%); max-width: min(90vw, 640px); margin: 0; padding: 10px 16px; border-radius: 12px; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; text-align: center; }
 .tool.proj-btn { color: #2C5D8F; }
+.tool.sheet-btn { color: #1E7B45; }
