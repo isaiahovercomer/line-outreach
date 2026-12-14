@@ -515,9 +515,10 @@ function claimFormFlow() {
   view(`<div class="team-wrap" style="${themeVars(themeOf(TEAM.team))}">${subbar(window.t('ui37'), t('claimFormTitle'), 'backRec')}
     <form class="panel" id="cf-form" autocomplete="off">
       <p class="muted small">${t('claimFormHelp')}</p>
-      ${list.length ? `<div class="cf-list">${list.map((s, i) => `<label class="check cf-item"><input type="checkbox" name="ses" value="${esc(s.id)}" ${i < 5 ? 'checked' : ''}><span><b>${esc(dayLabel(s.date))} ${esc(timeRange(s))}</b><small>${esc([s.place, s.title && s.title !== s.place ? s.title : ''].filter(Boolean).join('・') || sesName(s))}</small></span></label>`).join('')}</div>` : `<p class="muted">${t('claimFormNone')}</p>`}
+      ${list.length ? `<div class="cf-list">${list.map((s, i) => `<label class="check cf-item"><input type="checkbox" name="ses" value="${esc(s.id)}" ${i < 5 ? 'checked' : ''}><span><b>${esc(dayLabel(s.date))} ${esc(timeRange(s))}</b><small>${esc([s.place, s.title && s.title !== s.place ? s.title : ''].filter(Boolean).join('・') || sesName(s))}</small>${s.parts.length ? `<small class="cf-names">${t('claimFormHave', { names: esc(s.parts.map(p => p.name).join('、')) })}</small>` : ''}</span></label>`).join('')}</div>` : `<p class="muted">${t('claimFormNone')}</p>`}
       <label class="field"><span>${t('claimFormEvTitle')}</span><input name="title" maxlength="60" value="${esc(TEAM.team.title + t('claimFormSuffix'))}"></label>
       <label class="field"><span>${t('claimFormDesc')}</span><textarea name="desc" maxlength="300">${esc(t('claimFormDescDefault'))}</textarea></label>
+      ${list.some(s => s.parts.length) ? `<label class="check cf-pre"><input type="checkbox" name="pre" checked><span><b>${t('claimFormPre')}</b><small>${t('claimFormPreHelp')}</small></span></label>` : ''}
       ${list.length ? `<button class="btn send" type="submit" id="cf-go"></button>` : ''}
     </form></div>`);
   const f = $('cf-form'), go = $('cf-go');
@@ -532,8 +533,11 @@ function claimFormFlow() {
     const first = ses[0], last = ses[ses.length - 1];
     const dt = (d, tm) => d ? `${d}T${tm || '00:00'}` : '';
     const join = TEAM.team.code && TEAM.team.open ? `\n${t('claimFormJoinLine')}https://liff.line.me/${LIFF_ID}?join=${TEAM.team.code}` : '';
+    // 已在時段裡的隊員：[名字, LINE userId, [時段序號...]]，活動登記平台發送時先列在接龍上
+    const pre = new Map();
+    if (f.elements.pre && f.elements.pre.checked) ses.forEach((s, i) => s.parts.forEach(p => { const k = p.userId || p.name; if (!pre.has(k)) pre.set(k, [String(p.name || '').slice(0, 40), p.userId || '', []]); pre.get(k)[2].push(i); }));
     const data = { title: f.elements.title.value.trim(), desc: (f.elements.desc.value.trim() + join).trim(), place: '', slots: ses.map(slotText),
-      start: dt(first.date, first.start), end: dt(last.date, last.end || last.start) };
+      start: dt(first.date, first.start), end: dt(last.date, last.end || last.start), pre: [...pre.values()].filter(x => x[0]).slice(0, 80) };
     const url = `https://liff.line.me/${SIGNUP_LIFF}?prefill=${b64uJson(data)}`;
     if (DEMO) { console.log(url); return toast(window.t('claimFormGo', { n: ses.length })); }
     if (inClient()) location.href = url; else window.open(url, '_blank', 'noopener');

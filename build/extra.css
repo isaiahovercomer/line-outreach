@@ -551,3 +551,8 @@ header.top .help { min-width: 44px; min-height: 44px; }
 /* 開展隊頁首：放到手機桌面 */
 .team-top .tt-install { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; min-height: 34px; border-radius: 999px; border: 1px solid rgba(232, 176, 75, .75); background: rgba(255, 255, 255, .08); color: var(--marigold); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .team-top .tt-install svg { width: 16px; height: 16px; }
+
+/* 認領表：時段已有的隊員、先列上接龍 */
+.cf-item .cf-names { display: block; color: var(--leaf, #2C7A55); margin-top: 2px; }
+.cf-pre { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(44, 122, 85, .08); }
+.cf-pre small { display: block; color: var(--ink-2); font-weight: 400; margin-top: 2px; }

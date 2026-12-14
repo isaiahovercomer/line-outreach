@@ -275,3 +275,6 @@ Object.assign(I18N.en, {exportSheet: 'Google Sheet', exportSheetTitle: 'Contact 
 // 只把這個開展隊放到手機桌面
 Object.assign(I18N.zh, {teamInstall: '放到手機桌面', teamInstallDescription: '把「{name}」放到手機桌面，以後點桌面圖示就直接進這個開展隊，隨時看時段、加入新的時段、記錄開展。', goTeam: '回到開展隊'});
 Object.assign(I18N.en, {teamInstall: 'Add to home screen', teamInstallDescription: 'Put “{name}” on your home screen. Tap the icon anytime to open this team, see sessions, join new ones and record outreach.', goTeam: 'Back to the team'});
+// 認領表：已在時段裡的隊員先列在接龍上
+Object.assign(I18N.zh, {claimFormPre: '已在時段裡的隊員先列在接龍上', claimFormPreHelp: '發到群組時，接龍上就先有這些名字，大家更有空氣繼續認領。', claimFormHave: '已有：{names}'});
+Object.assign(I18N.en, {claimFormPre: 'List members already in the sessions', claimFormPreHelp: 'Their names appear on the sign-up list when posted, encouraging others to join.', claimFormHave: 'Already: {names}'});
