@@ -72,6 +72,7 @@ function demoTeam() {
   const perms = myM ? DPERM(myM.perms) : DPERM('');
   const nm = u => d.people[u] || '';
   return {
+    enjoy: JSON.parse(JSON.stringify(d.enjoy || (d.enjoy = { cur: null, used: { v: [], h: [] } }))),
     team: { ...d.team },
     me: { userId: me, name: nm(me), perms, member: !!myM, isAdmin: false, friendLink: d.friendLink || '' },
     members: d.members.map(m => ({ userId: m.userId, name: nm(m.userId), title: m.title, perms: DPERM(m.perms), joined: m.joined })),
@@ -91,6 +92,9 @@ async function demoApi(action, p) {
     case 'home': return { ok: true, me: { ...d.me, name: d.people[me] || '' }, teams: [{ ...d.team, member: true, title2: '隊長', role: 'owner', memberCount: d.members.length, sessionCount: d.sessions.length, lastDate: '2026-11-21', cardCount: d.cards.length }, ...d.teams] };
     case 'saveProfile': if (!String(p.name || '').trim()) throw new Error('請填寫姓名'); d.people[me] = p.name.trim(); return { ok: true, profile: { name: d.people[me] } };
     case 'team': return { ok: true, ...demoTeam() };
+    case 'enjoyState': return { ok: true, enjoy: demoTeam().enjoy };
+    case 'enjoyPick': { const st = demoTeam().enjoy, k = p.id[0]; st.cur = { id: p.id, by: d.people[me] || '', uid: me, at: new Date().toISOString() }; if (!st.used[k].includes(p.id)) st.used[k].push(p.id); d.enjoy = st; return { ok: true, enjoy: JSON.parse(JSON.stringify(st)) }; }
+    case 'enjoyReset': { const st = demoTeam().enjoy; st.used[p.k] = []; d.enjoy = st; return { ok: true, enjoy: JSON.parse(JSON.stringify(st)) }; }
     case 'invite': return { ok: true, team: d.team, memberCount: d.members.length, already: DEMO_MODE !== 'join', name: d.people[me] || '' };
     case 'joinTeam': if (p.name) d.people[me] = p.name; if (!d.members.some(m => m.userId === me)) d.members.push({ userId: me, title: '隊員', perms: 'session', joined: '' }); return { ok: true, teamId: 'T1' };
     case 'createTeam': d.team = { ...d.team, ...p.team, id: 'T1' }; return { ok: true, team: d.team };

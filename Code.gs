@@ -77,6 +77,9 @@ function doPost(e) {
       case 'session':       out = { ok: true, ...createSession(user) }; break;
       case 'home':          out = { ok: true, me: meOf(user), teams: listTeams(user) }; break;
       case 'saveProfile':   out = { ok: true, profile: saveProfile(user, req.name) }; break;
+      case 'enjoyState':    out = { ok: true, enjoy: enjoyState(T().tid) }; break;
+      case 'enjoyPick':     out = { ok: true, enjoy: enjoyPick(T(), req.id) }; break;
+      case 'enjoyReset':    out = { ok: true, enjoy: enjoyReset(T(), req.k) }; break;
       case 'exportCards':   out = Object.assign({ ok: true }, exportCards(T())); break;
       case 'saveFriendLink': out = { ok: true, friendLink: saveFriendLink(user, req.link) }; break;
       case 'myData':        out = { ok: true, ...myData(user) }; break;
@@ -765,7 +768,7 @@ function teamPayload(user, ctx) {
   });
   const team = ctx.team;
   if (!ctx.perms.manage) team.code = ctx.team.open ? team.code : '';
-  return { team, me: { userId: ctx.uid, name: ctx.name, perms: ctx.perms, member: ctx.member, isAdmin: isAdmin(ctx.uid), friendLink: friendLinkOf(ctx.uid) }, members, sessions, cards };
+  return { team, me: { userId: ctx.uid, name: ctx.name, perms: ctx.perms, member: ctx.member, isAdmin: isAdmin(ctx.uid), friendLink: friendLinkOf(ctx.uid) }, members, sessions, cards, enjoy: enjoyState(ctx.tid) };
 }
 
 /** 後台：建立者看自己建立的，平台管理員看全部 */
@@ -845,4 +848,27 @@ function addFirstAdmin() {
   adm.appendRow([uid, nameOf(uid) || String(s[2])]);
   bumpVersions(['管理員']);
   Logger.log('已設為管理員：' + uid);
+}
+
+/* ---------- 出訪享受材料：全隊同步（一人選了，其他隊員自動跳出；用過的全隊一起變灰） ----------
+   記在指令碼屬性 enjoy.<隊代碼>：{ cur: { id, by, uid, at }, used: { v: [...], h: [...] } }，不動試算表、不影響快取 */
+function enjoyState(tid) {
+  try { const o = JSON.parse(PropertiesService.getScriptProperties().getProperty('enjoy.' + tid) || '{}'); return { cur: o.cur || null, used: { v: (o.used && o.used.v) || [], h: (o.used && o.used.h) || [] } }; }
+  catch (e) { return { cur: null, used: { v: [], h: [] } }; }
+}
+function enjoySaveState(tid, st) { PropertiesService.getScriptProperties().setProperty('enjoy.' + tid, JSON.stringify(st)); return st; }
+function enjoyPick(ctx, id) {
+  id = String(id || '');
+  if (!/^[vh][0-9a-z]{1,6}$/.test(id)) throw new Error('材料代碼不正確');
+  return withLock(() => {
+    const st = enjoyState(ctx.tid), k = id[0];
+    st.cur = { id, by: ctx.name, uid: ctx.uid, at: new Date().toISOString() };
+    if (st.used[k].indexOf(id) < 0) st.used[k].push(id);
+    st.used[k] = st.used[k].slice(-300);
+    return enjoySaveState(ctx.tid, st);
+  });
+}
+function enjoyReset(ctx, k) {
+  if (k !== 'v' && k !== 'h') throw new Error('材料類別不正確');
+  return withLock(() => { const st = enjoyState(ctx.tid); st.used[k] = []; return enjoySaveState(ctx.tid, st); });
 }

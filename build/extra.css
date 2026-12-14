@@ -561,3 +561,9 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .pcard .pc-head { align-items: flex-start; }
 .pcard .pc-avatar { flex: none; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; margin-right: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #eee; }
 .pcard .pc-head .pc-name { flex: 1; min-width: 0; }
+
+/* 享受材料：別人選的，上方標示是誰選的 */
+.ej-who { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: rgba(44, 122, 85, .1); color: var(--leaf, #2C7A55); font-weight: 700; font-size: 14px; }
+.ej-who svg { width: 18px; height: 18px; flex: none; }
+.modal .ej-who, .modal .ej-who span { color: #1F6B47 !important; font-size: 14px !important; font-weight: 700 !important; margin: 0 !important; }
+.modal .ej-who { margin: 0 0 12px !important; background: #E3F1E8; }
