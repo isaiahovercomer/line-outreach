@@ -23,6 +23,7 @@ cat <<'H'
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="開展隊">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* 安裝單一開展隊到手機桌面：換成這個開展隊自己的名字和起始頁 */(function(){var q=new URLSearchParams(location.search),t=q.get('t');if(!q.has('install')||!t)return;var n=(q.get('n')||'開展隊').slice(0,40);document.querySelector('link[rel=manifest]').href='app-manifest?t='+encodeURIComponent(t)+'&n='+encodeURIComponent(n);document.querySelector('meta[name=apple-mobile-web-app-title]').content=n.slice(0,12);document.title=n})()</script>
 <title>開展隊記錄彙整代禱平台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

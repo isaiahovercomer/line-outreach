@@ -310,16 +310,37 @@ async function startInstall() {
   if (inClient()) { await LIFF_READY; liff.openWindow({ url: `${location.origin}${location.pathname}?install=1`, external: true }); return; }
   installFlow();
 }
+/* ---------- 只把「這個開展隊」放到手機桌面：圖示名字是開展隊名稱，點開直接進這個開展隊 ---------- */
+const teamInstallUrl = t => `${location.origin}${location.pathname}?install=1&t=${encodeURIComponent(t.id)}&n=${encodeURIComponent(String(t.title || '').slice(0, 40))}`;
+async function startTeamInstall() {
+  const url = teamInstallUrl(TEAM.team);
+  if (DEMO) { toast(url.slice(0, 90)); return; }
+  if (inClient()) { await LIFF_READY; liff.openWindow({ url, external: true }); return; } // LINE 裡不能安裝，改用手機瀏覽器打開
+  location.href = url;
+}
+/** 確認每隊的安裝設定拿得到；拿不到（例如還沒部署伺服器小程式）就在網頁裡直接產生一份 */
+async function ensureTeamManifest(tid, name) {
+  const link = document.querySelector('link[rel=manifest]');
+  try { const r = await fetch(link.href, { cache: 'no-cache' }); if (/json/.test(r.headers.get('content-type') || '')) return; } catch (e) {}
+  const base = location.origin + location.pathname, abs = u => new URL(u, base).href;
+  const m = { id: abs(`./?t=${tid}`), name, short_name: name.slice(0, 12), lang: 'zh-Hant', start_url: abs(`./?t=${encodeURIComponent(tid)}&pwa=1`), scope: abs('./'), display: 'standalone', background_color: '#F7F4EC', theme_color: '#22483A',
+    icons: [{ src: abs('icons/icon-192.png'), sizes: '192x192', type: 'image/png' }, { src: abs('icons/icon-512.png'), sizes: '512x512', type: 'image/png' }, { src: abs('icons/maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
+}
 function installFlow() {
+  const tid = PARAMS.get('t'), tname = (PARAMS.get('n') || '').slice(0, 40) || window.t('installTitle');
+  // 從桌面圖示打開時（有些手機會存成安裝頁的網址），直接進這個開展隊
+  if (tid && isStandalone()) { location.replace(`${location.pathname}?t=${encodeURIComponent(tid)}&pwa=1`); return; }
+  if (tid) ensureTeamManifest(tid, tname);
   setNav(null);
-  document.title = window.t('install');
+  document.title = tid ? tname : window.t('install');
   const steps = `<ol class="install-steps">${window.t(isIOS() ? 'iosSteps' : 'androidSteps')}</ol>`;
   view(`<section class="solo install">
-    <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96"><h1>${window.t('installTitle')}</h1>
-    <p class="muted">${window.t('installDescription')}</p>
+    <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96"><h1>${tid ? esc(tname) : window.t('installTitle')}</h1>
+    <p class="muted">${tid ? window.t('teamInstallDescription', { name: esc(tname) }) : window.t('installDescription')}</p>
     ${isStandalone() ? `<p class="posted">${window.t('installed')}</p>` : `<button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>${window.t('install')}</button>${steps}`}
     <p class="muted small">${window.t('installLogin')}</p>
-    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?pwa=1'">${window.t('goPlatform')}</button></section>`);
+    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?${tid ? `t=${encodeURIComponent(tid)}&` : ''}pwa=1'">${window.t(tid ? 'goTeam' : 'goPlatform')}</button></section>`);
   LANG_REFRESH = installFlow;
   const btn = $('do-install');
   if (btn) btn.onclick = async () => {

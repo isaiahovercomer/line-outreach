@@ -547,3 +547,7 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .pj-tip { position: absolute; left: 50%; bottom: 11vh; transform: translateX(-50%); max-width: min(90vw, 640px); margin: 0; padding: 10px 16px; border-radius: 12px; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; text-align: center; }
 .tool.proj-btn { color: #2C5D8F; }
 .tool.sheet-btn { color: #1E7B45; }
+
+/* 開展隊頁首：放到手機桌面 */
+.team-top .tt-install { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; min-height: 34px; border-radius: 999px; border: 1px solid rgba(232, 176, 75, .75); background: rgba(255, 255, 255, .08); color: var(--marigold); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.team-top .tt-install svg { width: 16px; height: 16px; }

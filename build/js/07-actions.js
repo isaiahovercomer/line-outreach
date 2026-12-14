@@ -5,6 +5,7 @@ const ACTS = {
   newTeam: () => newTeamFlow(),
   mydata: () => myDataFlow(),
   install: () => startInstall(),
+  teamInstall: () => startTeamInstall(),
   tour: () => startTour(TOUR_STEPS.filter(s => s.where === whereNow())),
   tab: b => { flushCounts(); syncDrafts(); TAB = b.dataset.k; if (TAB !== 'ses') SUB = TAB === 'rec' ? '' : SUB; MEM_EDIT = ''; TEAM_EDIT = false; renderTeam(); },
   backRec: () => { flushCounts(); TAB = 'rec'; SUB = ''; renderTeam(); },
