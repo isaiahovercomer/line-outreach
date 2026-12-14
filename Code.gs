@@ -17,7 +17,7 @@ const HEADERS = {
   '時段': ['時段代碼', '隊代碼', '名稱', '日期', '開始', '結束', '地點', '計數項目', '建立者 userId', '建立者', '建立時間', '備註', '分類色調'],
   '計數': ['時段代碼', '隊代碼', 'LINE userId', '計數', '加入時間', '更新時間'],
   '名單卡': ['卡片代碼', '隊代碼', '時段代碼', '開展者 userId', '開展者', '姓名', '身分', '年齡段', '手機', 'LINE ID', '地址', '敞開程度', '照片',
-    '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間'],
+    '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間', '受浸日期', '受浸記錄者'],
   '管理員': ['LINE userId', '名稱'],
 };
 const TM = { ID: 0, TITLE: 1, DESC: 2, START: 3, END: 4, THEME: 5, CODE: 6, OPEN: 7, CREATOR: 8, CREATED: 9, IMAGE: 10, IG: 11 };
@@ -28,7 +28,7 @@ const SES_COLORS = ['street', 'campus', 'door', 'park', 'youth', 'event', 'home'
 function sesColor(v) { return SES_COLORS.indexOf(String(v || '')) >= 0 ? String(v) : ''; }
 const CT = { SID: 0, TID: 1, UID: 2, COUNTS: 3, JOINED: 4, UPDATED: 5 };
 const CD = { ID: 0, TID: 1, SID: 2, UID: 3, UNAME: 4, NAME: 5, GENDER: 6, AGE: 7, PHONE: 8, LINEID: 9, ADDR: 10, OPEN: 11, PHOTOS: 12,
-  FU: 13, JIA: 14, PAI: 15, QU: 16, URGENT: 17, NOTE: 18, CREATED: 19, UPDATED: 20 };
+  FU: 13, JIA: 14, PAI: 15, QU: 16, URGENT: 17, NOTE: 18, CREATED: 19, UPDATED: 20, BAPT: 21, BAPTBY: 22 };
 
 /** 計數項目（順序就是畫面上的順序） */
 const ITEMS = ['contact', 'visit', 'tract', 'preach', 'call', 'valid'];
@@ -108,6 +108,7 @@ function doPost(e) {
       case 'saveCounts':    out = { ok: true, counts: saveCounts(T(), req.sessionId, req.counts) }; break;
       // 記名卡片
       case 'saveCard':      out = { ok: true, card: saveCard(T(), req.card || {}) }; break;
+      case 'markBaptized':  out = { ok: true, card: markBaptized(T(), req.cardId, req.on !== false) }; break;
       case 'setCardFlags':  out = { ok: true, card: setCardFlags(T(), req.cardId, req.flags || {}) }; break;
       case 'deleteCard':    deleteCard(T(), req.cardId); out = { ok: true }; break;
       default: throw new Error('未知的動作');
@@ -580,7 +581,8 @@ function rowToCard(r) {
     lineId: String(r[CD.LINEID] || ''), address: String(r[CD.ADDR] || ''), open: String(r[CD.OPEN] || ''),
     photos: String(r[CD.PHOTOS] || '').split(/\s+/).filter(u => /^https:\/\//.test(u)),
     fu: isTrue(r[CD.FU]), jia: isTrue(r[CD.JIA]), pai: isTrue(r[CD.PAI]), qu: isTrue(r[CD.QU]), urgent: isTrue(r[CD.URGENT]),
-    note: String(r[CD.NOTE] || ''), created: timeStr(r[CD.CREATED]), updated: timeStr(r[CD.UPDATED]) };
+    note: String(r[CD.NOTE] || ''), created: timeStr(r[CD.CREATED]), updated: timeStr(r[CD.UPDATED]),
+    baptized: r[CD.BAPT] instanceof Date ? fmt(r[CD.BAPT], "yyyy-MM-dd'T'HH:mm") : String(r[CD.BAPT] || ''), baptizedBy: String(r[CD.BAPTBY] || '') };
 }
 function canEditCard(ctx, r) { return String(r[CD.UID]) === ctx.uid || ctx.perms.editAll || ctx.perms.manage; }
 function cardValues(c) {
@@ -618,6 +620,26 @@ function setCardFlags(ctx, id, flags) {
     if (flags.urgent != null) sh.getRange(f.row, CD.URGENT + 1).setValue(!!flags.urgent);
     sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
     return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+  });
+}
+/** 代禱牆「福」：帶他受浸得救了！隊裡任何人都可以按；取消只有按的人、記名者或管理者可以 */
+function markBaptized(ctx, id, on) {
+  return withLock(() => {
+    const f = findRow(SH.CARDS, CD.ID, id), sh = sheet(SH.CARDS);
+    if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片');
+    if (!sh.getRange(1, CD.BAPT + 1, 1, 2).getValues()[0][0]) sh.getRange(1, CD.BAPT + 1, 1, 2).setValues([['受浸日期', '受浸記錄者']]);
+    if (on) {
+      if (!(f.r[CD.BAPT] instanceof Date)) sh.getRange(f.row, CD.BAPT + 1, 1, 2).setValues([[new Date(), ctx.name || nameOf(ctx.uid)]]);
+      sh.getRange(f.row, CD.FU + 1).setValue(true);
+    } else {
+      if (String(f.r[CD.BAPTBY]) !== (ctx.name || nameOf(ctx.uid)) && !canEditCard(ctx, f.r)) throw new Error('只有記錄的人、記名者或管理者可以取消');
+      sh.getRange(f.row, CD.BAPT + 1, 1, 2).setValues([['', '']]);
+    }
+    sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
+    const c = rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);
+    c.canEdit = canEditCard(ctx, f.r);
+    if (!ctx.perms.contacts && c.ownerId !== ctx.uid) { c.phone = c.lineId = c.address = c.note = ''; c.photos = []; c.hidden = true; }
+    return c;
   });
 }
 function deleteCard(ctx, id) {

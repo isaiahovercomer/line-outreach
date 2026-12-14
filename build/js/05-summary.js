@@ -73,11 +73,11 @@ function prayNames(k) { return sortCards(TEAM.cards.filter(c => c[k])).sort((a, 
 function renderPray() {
   const urgent = TEAM.cards.filter(c => c.urgent);
   return `<section class="pray-wall" id="pray-wall">
-    <div class="sec-h"><div><h2>${t('prayerWall')}</h2><p class="muted small">${esc(TEAM.team.title)}</p></div>${tools('pray', 'pray-wall', `${TEAM.team.title}-代禱牆`)}</div>
+    <div class="sec-h"><div><h2>${t('prayerWall')}</h2><p class="muted small">${esc(TEAM.team.title)}</p></div>${tools('pray', 'pray-wall', `${TEAM.team.title}-代禱牆`, `<button type="button" class="tool proj-btn" data-act="project" data-k="all">${ICON.screen}<span>${t('project')}</span></button>`)}</div>
     ${urgent.length ? `<p class="urgent-sum">${ICON.star} ${t('urgentCount', {count: urgent.length})}${urgent.map(c => esc(c.name || t('unnamed'))).join('、')}</p>` : ''}
     <div class="blocks">${FLAGS.map(f => { const l = prayNames(f.k); return `<div class="pblock" id="pb-${f.k}" style="--fc:${f.color}">
-      <div class="pb-h"><span class="pb-ch">${flagShort(f)}</span><b>${flagLong(f)}</b><span class="n">${l.length}</span>${tools(`pray:${f.k}`, `pb-${f.k}`, `代禱牆-${f.label}`)}</div>
-      <div class="pb-names">${l.map(c => `<span class="pn ${c.urgent ? 'hot' : ''}" data-act="prayCard" data-id="${esc(c.id)}">${c.urgent ? ICON.star : ''}${esc(c.name || t('unnamed'))}<small>（${esc(c.owner)}）</small></span>`).join('') || `<span class="muted small">${t('noPeople')}</span>`}</div></div>`; }).join('')}</div>
+      <div class="pb-h"><span class="pb-ch">${flagShort(f)}</span><b>${flagLong(f)}</b><span class="n">${l.length}</span>${tools(`pray:${f.k}`, `pb-${f.k}`, `代禱牆-${f.label}`, `<button type="button" class="tool" data-act="project" data-k="${f.k}" aria-label="${t('project')}">${ICON.screen}<span>${t('project')}</span></button>`)}</div>
+      <div class="pb-names">${l.map(c => `<span class="pn ${c.urgent ? 'hot' : ''} ${c.baptized ? 'bapt' : ''}" data-act="prayCard" data-id="${esc(c.id)}">${c.baptized ? ICON.party : c.urgent ? ICON.star : ''}${esc(c.name || t('unnamed'))}<small>（${esc(c.owner)}）</small></span>`).join('') || `<span class="muted small">${t('noPeople')}</span>`}</div></div>`; }).join('')}</div>
     <p class="muted small no-shot pray-tip">${t('prayerTip')}</p>
   </section>`;
 }

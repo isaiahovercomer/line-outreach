@@ -87,6 +87,7 @@ function renderTeam(keepScroll) {
     ${DEMO ? `<p class="demo-note">${window.t('demo')}</p>` : ''}
     ${body}</div>`, keepScroll);
   PAGE = 'team';
+  setTimeout(checkCelebrate, 300);
   setNav(TAB);
   if (TAB === 'mem' && TEAM_EDIT) bindTeamForm(async team => { const r = await api('updateTeam', { teamId: t.id, team }); TEAM.team = { ...TEAM.team, ...r.team }; TEAM_EDIT = false; HOME = null; toast(window.t('ui56')); renderTeam(); });
   maybeStartTour();

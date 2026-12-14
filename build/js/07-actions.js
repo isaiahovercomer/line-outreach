@@ -157,7 +157,7 @@ function showCardSheet(id) {
   const c = TEAM.cards.find(x => x.id === id); if (!c) return;
   const box = document.createElement('div');
   box.className = 'modal on';
-  box.innerHTML = `<div class="modal-panel wide" style="${themeVars(themeOf(TEAM.team))}">${cardHtml(c, { showSes: true, readonly: true })}<button class="btn plain" type="button" data-close style="margin-top:12px">${window.t('close')}</button></div>`;
+  box.innerHTML = `<div class="modal-panel wide" style="${themeVars(themeOf(TEAM.team))}">${cardHtml(c, { showSes: true, readonly: true })}${baptSection(c)}<button class="btn plain" type="button" data-close style="margin-top:12px">${window.t('close')}</button></div>`;
   document.body.append(box);
   box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); });
 }
