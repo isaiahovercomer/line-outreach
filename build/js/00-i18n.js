@@ -278,3 +278,6 @@ Object.assign(I18N.en, {teamInstall: 'Add to home screen', teamInstallDescriptio
 // 認領表：已在時段裡的隊員先列在接龍上
 Object.assign(I18N.zh, {claimFormPre: '已在時段裡的隊員先列在接龍上', claimFormPreHelp: '發到群組時，接龍上就先有這些名字，大家更有空氣繼續認領。', claimFormHave: '已有：{names}'});
 Object.assign(I18N.en, {claimFormPre: 'List members already in the sessions', claimFormPreHelp: 'Their names appear on the sign-up list when posted, encouraging others to join.', claimFormHave: 'Already: {names}'});
+// 記名卡片照片
+Object.assign(I18N.zh, {photoAdd: '拍照／上傳', photoHelp: '加一張照片，下次更容易記得是誰（最多 3 張，會自動壓縮）。'});
+Object.assign(I18N.en, {photoAdd: 'Take / upload', photoHelp: 'Add a photo so it is easier to remember who this is (up to 3, compressed automatically).'});

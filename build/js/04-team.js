@@ -402,13 +402,13 @@ function cardHtml(c, opt = {}) {
   const s = sesById(c.sessionId) || {}, can = c.canEdit && !opt.readonly, sheetCan = c.canEdit && opt.readonly;
   const info = [[window.t('phone'), c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : ''], ['LINE ID', esc(c.lineId)], [window.t('address'), esc(c.address)], [window.t('noteOptional'), esc(c.note)]].filter(x => x[1]);
   return `<article class="pcard ${c.urgent ? 'urgent' : ''}" id="card-${esc(c.id)}">
-    <div class="pc-head"><div class="pc-name"><b>${esc(c.name) || `<span class="muted">${window.t('unnamed')}</span>`}</b>${c.urgent ? `<span class="urgent-mark">${ICON.star}${window.t('urgent')}</span>` : ''}<div class="tags">${cardTags(c)}</div></div>
+    <div class="pc-head">${c.photos && c.photos.length ? `<img class="pc-avatar" src="${esc(c.photos[0])}" alt="${window.t('photoAlt', {name:esc(c.name)})}" loading="lazy" crossorigin="anonymous">` : ''}<div class="pc-name"><b>${esc(c.name) || `<span class="muted">${window.t('unnamed')}</span>`}</b>${c.urgent ? `<span class="urgent-mark">${ICON.star}${window.t('urgent')}</span>` : ''}<div class="tags">${cardTags(c)}</div></div>
       ${tools(`card:${c.id}`, `card-${c.id}`, `${c.name || '記名卡片'}`)}</div>
     <div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!c[f.k]}" ${can ? `data-act="flag" data-id="${esc(c.id)}" data-k="${f.k}"` : 'disabled'} title="${choiceLabel(f.label)}">${flagShort(f)}</button>`).join('')}
       <button class="flag star" type="button" aria-pressed="${!!c.urgent}" ${can ? `data-act="flag" data-id="${esc(c.id)}" data-k="urgent"` : 'disabled'}>${ICON.star}<span>${window.t('ui30')}</span></button></div>
     ${info.length ? `<dl class="pc-info">${info.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
     ${c.hidden ? `<p class="muted small">${window.t('ui31')}</p>` : ''}
-    ${c.photos && c.photos.length ? `<div class="pc-photos">${c.photos.map(u => `<img src="${esc(u)}" alt="${window.t('photoAlt', {name:esc(c.name)})}" loading="lazy" crossorigin="anonymous">`).join('')}</div>` : ''}
+    ${c.photos && c.photos.length > 1 ? `<div class="pc-photos">${c.photos.slice(1).map(u => `<img src="${esc(u)}" alt="${window.t('photoAlt', {name:esc(c.name)})}" loading="lazy" crossorigin="anonymous">`).join('')}</div>` : ''}
     <div class="pc-foot"><span>${window.t('outreachWorker')} ${esc(c.owner)}${opt.showSes && s.date ? `・${esc(dayLabel(s.date))} ${esc(s.place || '')}` : ''}</span>
       ${c.name || can || sheetCan ? `<span class="pc-acts no-shot">${c.name ? prayBtn([c.id], t('toPrayCard')) : ''}${can || sheetCan ? `<button class="pc-btn" type="button" data-act="${sheetCan ? 'editCardGo' : 'editCard'}" data-id="${esc(c.id)}">${ICON.edit}${window.t('edit')}</button><button class="pc-btn danger" type="button" data-act="delCard" data-id="${esc(c.id)}">${ICON.trash}${window.t('ui33')}</button>` : ''}</span>` : ''}</div>
   </article>`;
@@ -425,7 +425,7 @@ function cardEditHtml(key, d) {
     <label class="field"><span>${t('address')}</span><input data-f="address" maxlength="120" value="${esc(d.address)}"></label>
     ${sel('open', OPENS, t('openness'))}
     <div class="field"><span>${t('photos')}</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="${t('removePhoto')}">×</button></div>`).join('')}
-      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="${t('uploadPhoto')}">${ICON.image}<span>${t('upload')}</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}"></p></div>
+      ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="${t('uploadPhoto')}">${ICON.image}<span>${t('photoAdd')}</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}">${(d.photos || []).length ? '' : t('photoHelp')}</p></div>
     <div class="field"><span>${t('contactStatus')}</span><div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!d[f.k]}" data-act="flagDraft" data-key="${esc(key)}" data-k="${f.k}">${choiceLabel(f.label)}</button>`).join('')}</div></div>
     <div class="pc-flags"><button class="flag star" type="button" aria-pressed="${!!d.urgent}" data-act="flagDraft" data-key="${esc(key)}" data-k="urgent">${ICON.star}<span>${t('urgentHelp')}</span></button></div>
     <label class="field"><span>${t('noteOptional')}</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>
@@ -451,7 +451,7 @@ async function uploadPhoto(inp) {
   if (!file || !d) return;
   const st = $(`ph-st-${key}`); if (st) st.textContent = window.t('ui57');
   try {
-    const dataUrl = await shrinkImage(file, 1200, 0.82);
+    const dataUrl = await shrinkImage(file, 1080, 0.8); // 上傳前先壓縮（長邊 1080px），省流量也省雲端空間
     syncDrafts();
     d.photos = [...(d.photos || []), (await api('uploadImage', { data: dataUrl, mime: 'image/jpeg' })).url].slice(0, 3);
     rerenderCard(key);

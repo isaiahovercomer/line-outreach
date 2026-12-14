@@ -556,3 +556,8 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .cf-item .cf-names { display: block; color: var(--leaf, #2C7A55); margin-top: 2px; }
 .cf-pre { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(44, 122, 85, .08); }
 .cf-pre small { display: block; color: var(--ink-2); font-weight: 400; margin-top: 2px; }
+
+/* 記名卡片：第一張照片當大頭貼，比較容易記得是誰 */
+.pcard .pc-head { align-items: flex-start; }
+.pcard .pc-avatar { flex: none; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; margin-right: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #eee; }
+.pcard .pc-head .pc-name { flex: 1; min-width: 0; }

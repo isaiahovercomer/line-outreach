@@ -320,7 +320,7 @@ function saveFriendLink(user, link) {
 }
 /* ---------- 記名名單 Google 試算表：每個開展隊一份，建在平台雲端硬碟「開展隊匯出名單」資料夾，設成「知道連結的人都可以編輯」，連結只在開展隊裡給成員
    名單一有變動（新增、修改、刪除卡片、受浸、時段改名）就記下來，每 5 分鐘自動同步最新資料；按按鈕時也會立刻同步 ---------- */
-const SHEET_HEAD = ['時段日期', '開展時段', '姓名', '身分', '年齡段', '手機', 'LINE ID', '地址', '敞開程度', '福（受浸）', '家（家聚會）', '排（小排）', '區（主日）', '迫切代禱', '受浸日期', '備註', '開展者', '建立時間'];
+const SHEET_HEAD = ['時段日期', '開展時段', '姓名', '照片', '身分', '年齡段', '手機', 'LINE ID', '地址', '敞開程度', '福（受浸）', '家（家聚會）', '排（小排）', '區（主日）', '迫切代禱', '受浸日期', '備註', '開展者', '建立時間'];
 function cardSheetRows(tid) {
   const ses = {}; rows(SH.SESSIONS).filter(r => String(r[SS.TID]) === tid).forEach(r => { ses[String(r[SS.ID])] = r; });
   const sesDate = s => s ? (s[SS.DATE] instanceof Date ? fmt(s[SS.DATE], 'yyyy/MM/dd') : String(s[SS.DATE] || '')) : '';
@@ -328,14 +328,27 @@ function cardSheetRows(tid) {
   const yes = v => v ? '✓' : '';
   return rows(SH.CARDS).filter(r => String(r[CD.TID]) === tid).map(rowToCard)
     .sort((a, b) => (sesDate(ses[a.sessionId]) + a.created).localeCompare(sesDate(ses[b.sessionId]) + b.created))
-    .map(c => { const s = ses[c.sessionId]; return [sesDate(s), sesName(s), c.name, c.gender, c.age, c.phone, c.lineId, c.address, c.open, yes(c.fu), yes(c.jia), yes(c.pai), yes(c.qu), yes(c.urgent), c.baptized ? c.baptized.slice(0, 10) : '', c.note, c.owner, c.created]; });
+    .map(c => { const s = ses[c.sessionId]; return [sesDate(s), sesName(s), c.name, sheetPhoto(c.photos), c.gender, c.age, c.phone, c.lineId, c.address, c.open, yes(c.fu), yes(c.jia), yes(c.pai), yes(c.qu), yes(c.urgent), c.baptized ? c.baptized.slice(0, 10) : '', c.note, c.owner, c.created]; });
 }
 /** 把最新名單整份寫進那個開展隊的試算表 */
+/** 記名卡片的第一張照片 → 試算表裡固定 1:1 的縮圖（Google 照片伺服器裁成正方形 300px，格子 90×90） */
+const SHEET_PHOTO_COL = SHEET_HEAD.indexOf('照片');
+function sheetPhoto(photos) {
+  const u = String((photos || [])[0] || '');
+  return /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]+$/.test(u) ? `=IMAGE("${u}=s300-c", 1)` : '';
+}
 function writeCardSheet(tid, sheetId) {
   const ss = SpreadsheetApp.openById(sheetId), sh = ss.getSheets()[0], body = cardSheetRows(tid), w = SHEET_HEAD.length;
   sh.clearContents();
   sh.getRange(1, 1, 1, w).setValues([SHEET_HEAD]).setFontWeight('bold').setBackground('#F3EBDD');
-  if (body.length) sh.getRange(2, 1, body.length, w).setNumberFormat('@').setValues(body);
+  if (body.length) {
+    const formulas = body.map(r => [r[SHEET_PHOTO_COL]]);
+    body.forEach(r => { r[SHEET_PHOTO_COL] = ''; });
+    sh.getRange(2, 1, body.length, w).setNumberFormat('@').setValues(body).setVerticalAlignment('middle');
+    sh.getRange(2, SHEET_PHOTO_COL + 1, body.length, 1).setNumberFormat('General').setFormulas(formulas);
+    sh.setRowHeights(2, body.length, 90);
+  }
+  sh.setColumnWidth(SHEET_PHOTO_COL + 1, 90);
   const extra = sh.getMaxRows() - (body.length + 1); if (extra > 5) sh.deleteRows(body.length + 3, extra - 2);
   sh.setFrozenRows(1);
   ss.getSheets()[0].getRange(1, w + 2).setValue('最後同步：' + fmt(new Date(), 'yyyy/MM/dd HH:mm'));
@@ -378,7 +391,7 @@ function exportCards(ctx) {
     });
   }
   const count = writeCardSheet(ctx.tid, id);
-  if (fresh) SpreadsheetApp.openById(id).getSheets()[0].autoResizeColumns(1, SHEET_HEAD.length);
+  if (fresh) { const sh0 = SpreadsheetApp.openById(id).getSheets()[0]; sh0.autoResizeColumns(1, SHEET_HEAD.length); sh0.setColumnWidth(SHEET_PHOTO_COL + 1, 90); }
   const file = DriveApp.getFileById(id);
   if (fresh) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
   return { url: `https://docs.google.com/spreadsheets/d/${id}/edit`, title: file.getName(), count };
