@@ -414,7 +414,11 @@
 .team-top { padding-right: 138px; }
 header.top { padding-right: 86px; }
 header.top .help { min-width: 44px; min-height: 44px; }
-.subbar { padding-right: 80px; }
+/* 子頁標題列：返回靠左、標題置中（右上角的「中 / EN」是浮在畫面上的，兩邊留一樣寬，標題才會正中間） */
+.subbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding-right: 0; }
+.subbar .back { justify-self: start; }
+.subbar h1 { grid-column: 2; text-align: center; max-width: calc(100vw - 210px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 560px) { .subbar h1 { max-width: 360px; } }
 @media (max-width: 480px) { .team-top { padding-right: 16px; padding-top: calc(60px + env(safe-area-inset-top)); } .team-top .plat { max-width: calc(100% - 130px); position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 
 /* 加到代禱卡（馬路） */
