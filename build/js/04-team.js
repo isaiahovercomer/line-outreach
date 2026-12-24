@@ -4,7 +4,7 @@ let TAB = 'rec';   // rec 開展紀錄｜ses 時段彙整｜all 累積彙整｜p
 let SUB = '';      // 開展紀錄裡打開的時段；時段彙整選的時段
 const EDIT = {};   // 正在編輯的記名卡片：{ key: 草稿 }
 let NEWN = 0;
-const busy = () => Object.keys(EDIT).some(k => document.getElementById(`card-${k}`)) || !!CNT.timer || !!TOUR || !!document.querySelector('.modal, .member-edit');
+const busy = () => Object.keys(EDIT).some(k => document.getElementById(`card-${k}`)) || !!CNT.timer || CNT.running || !!TOUR || !!document.querySelector('.modal, .member-edit');
 
 const TABS = [
   { k: 'rec', label: '開展紀錄', icon: 'rec' },
@@ -47,7 +47,7 @@ async function teamFlow(tid, tab, sub, joinCode) {
   const nav = NAV;
   let r;
   try {
-    r = await apiCached('team', { teamId: tid }, fresh => { if (nav === NAV || (PAGE === 'team' && TEAM && TEAM.team.id === tid && !busy())) { TEAM = fresh; if (!busy()) renderTeam(true); } else if (TEAM && TEAM.team.id === tid && !busy()) TEAM = fresh; });
+    r = await apiCached('team', { teamId: tid }, fresh => { if (nav === NAV || (PAGE === 'team' && TEAM && TEAM.team.id === tid && !busy())) { TEAM = fresh; overlayCounts(); if (!busy()) renderTeam(true); } else if (TEAM && TEAM.team.id === tid && !busy()) { TEAM = fresh; overlayCounts(); } });
   } catch (e) {
     if (e.message === 'NOT_MEMBER') {
       if (joinCode) return joinFlow(joinCode);
@@ -74,6 +74,7 @@ function applyTeam(r, keep = false, force = false) {
 
 let REC_Y = 0, LAST_VIEW = '';
 function renderTeam(keepScroll) {
+  overlayCounts();
   syncDrafts();
   const here = `${TAB}:${SUB}`, atList = here === 'rec:';
   if (PAGE === 'team' && LAST_VIEW === 'rec:' && !atList) REC_Y = scrollY; // 從列表點進去：記住列表捲到哪裡
@@ -378,8 +379,23 @@ function counterHtml(s, part, k, editable) {
     <small>${k === 'valid' ? t('recordedCards', {count: cards}) : t(x.unit === '戶' ? 'householdsUnit' : x.unit === '張' ? 'copiesUnit' : 'peopleUnit')}</small></div>`;
 }
 
-/* ---------- 計數自動儲存 ---------- */
-const CNT = { timer: 0, sid: '', msg: '' };
+/* ---------- 計數自動儲存 ----------
+   一次只送一筆、照順序送（不會因為網路快慢讓舊數字蓋掉新數字）；每筆有操作代碼，網路斷掉重送時後端只算一次。
+   還沒送成功的數字留在 CNT.queue，重新整理資料時先蓋回畫面，連線恢復或再按一次數字就重送。 */
+const CNT = { timer: 0, sid: '', msg: '', queue: {}, running: false };
+const countQKey = (teamId, sessionId) => teamId + '|' + sessionId;
+const countOp = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+/** 還沒送成功的計數：重新抓到的整隊資料先蓋回自己的數字 */
+function overlayCounts() {
+  if (!TEAM || !TEAM.me) return;
+  Object.values(CNT.queue).filter(q => q.teamId === TEAM.team.id && q.uid === TEAM.me.userId).forEach(q => {
+    const s = TEAM.sessions.find(x => x.id === q.sessionId); if (!s) return;
+    const p = partOf(s, q.uid);
+    if (p) p.counts = { ...q.counts }; else s.parts.push({ userId: q.uid, name: TEAM.me.name, counts: { ...q.counts } });
+  });
+}
+/** 退出時段、刪除時段或開展隊時：丟掉還沒送出的計數，免得之後重送又把人加回去 */
+function dropCounts(match) { Object.keys(CNT.queue).forEach(k => { if (match(CNT.queue[k])) delete CNT.queue[k]; }); }
 function setCount(k, val) {
   const s = sesById(SUB), p = partOf(s, TEAM.me.userId);
   const cards = k === 'valid' ? cardsIn(s.id, p.userId).length : 0;
@@ -394,18 +410,36 @@ function setCount(k, val) {
   CNT.timer = setTimeout(flushCounts, 700);
 }
 function stateMsg(m) { CNT.msg = m; const el = $('cnt-state'); if (el) el.textContent = m; }
-async function flushCounts() {
-  if (!CNT.timer) return;
-  clearTimeout(CNT.timer); CNT.timer = 0;
-  const s = sesById(CNT.sid); if (!s) return;
-  const p = partOf(s, TEAM.me.userId);
-  try {
-    await api('saveCounts', { teamId: TEAM.team.id, sessionId: s.id, counts: p.counts });
-    const t = now(); stateMsg(window.t('countSaved', {time: `${pad(t.getHours())}:${pad(t.getMinutes())}`}));
-    delete CACHE[ckey('team', { teamId: TEAM.team.id })]; saveCache();
-  } catch (e) { stateMsg(window.t('countFailed', {message:e.message})); }
+function flushCounts(opt) {
+  if (CNT.timer) {
+    clearTimeout(CNT.timer); CNT.timer = 0;
+    const s = TEAM && sesById(CNT.sid), p = s && partOf(s, TEAM.me.userId);
+    if (p) CNT.queue[countQKey(TEAM.team.id, s.id)] = { teamId: TEAM.team.id, sessionId: s.id, uid: TEAM.me.userId, counts: { ...p.counts }, operation: countOp() };
+  }
+  return sendCounts(opt);
 }
-addEventListener('pagehide', () => { if (CNT.timer) flushCounts(); });
+async function sendCounts(opt) {
+  if (CNT.running) return;
+  CNT.running = true;
+  try {
+    for (let k = Object.keys(CNT.queue)[0]; k; k = Object.keys(CNT.queue)[0]) {
+      const q = CNT.queue[k];
+      const uid = (TEAM && TEAM.me && TEAM.me.userId) || (ME && ME.userId) || '';
+      if (!uid) return; // 還不知道是誰登入：先不送
+      if (q.uid !== uid) { delete CNT.queue[k]; continue; } // 換了帳號就不送別人的
+      try { await api('saveCounts', { teamId: q.teamId, sessionId: q.sessionId, counts: q.counts, operation: q.operation }, opt); }
+      catch (e) {
+        if (/找不到這個開展時段|找不到這個開展隊|^(Session|Team) not found|NOT_MEMBER/.test(String(e && e.message)) && CNT.queue[k] === q) delete CNT.queue[k];
+        stateMsg(window.t('countFailed', {message:e.message})); return;
+      }
+      if (CNT.queue[k] === q) delete CNT.queue[k]; // 送出途中又改了數字：留著下一圈送新的
+      delete CACHE[ckey('team', { teamId: q.teamId })]; saveCache();
+    }
+    const t = now(); stateMsg(window.t('countSaved', {time: `${pad(t.getHours())}:${pad(t.getMinutes())}`}));
+  } finally { CNT.running = false; }
+}
+addEventListener('pagehide', () => flushCounts({ keepalive: true }));
+addEventListener('online', () => flushCounts());
 
 /* ================= 記名卡片 ================= */
 const blankCard = sid => ({ sessionId: sid, name: '', gender: '', age: '', phone: '', lineId: '', address: '', open: '', photos: [], fu: false, jia: false, pai: false, qu: false, urgent: false, note: '' });
@@ -489,7 +523,7 @@ async function saveCardDraft(key, btn) {
   syncDrafts();
   const d = EDIT[key];
   const card = { ...d, id: key.startsWith('new') ? '' : key };
-  const filled = ['name', 'gender', 'age', 'phone', 'lineId', 'address', 'open', 'note'].some(f => card[f]) || (card.photos || []).length;
+  const filled = ['name', 'gender', 'age', 'phone', 'lineId', 'address', 'open', 'note'].some(f => card[f]) || (card.photos || []).length || card.hidden; // 隱藏的聯絡資料由後端保留
   if (!filled) { toast(window.t('ui60')); return; }
   btn.disabled = true; btn.textContent = window.t('ui61');
   try {

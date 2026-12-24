@@ -288,3 +288,5 @@ Object.assign(I18N.en, {enjoyPickedBy: '{name} picked this — let’s enjoy it 
 // 體檢修正的提示
 Object.assign(I18N.zh, {memberRemoved: '已把 {name} 移出開展隊', countNumberOnly: '請輸入數字', endBeforeStart: '結束時間不能早於開始時間', periodEndBeforeStart: '結束日期不能早於開始日期', hiddenContactsKept: '你沒有「看所有聯絡資料」的權限：手機、LINE、地址、照片、備註會保留原本的內容，不會被改到。'});
 Object.assign(I18N.en, {memberRemoved: '{name} was removed from the team', countNumberOnly: 'Please enter a number', endBeforeStart: 'The end time cannot be earlier than the start time', periodEndBeforeStart: 'The end date cannot be earlier than the start date', hiddenContactsKept: 'You cannot view contact details, so the phone, LINE ID, address, photos and note are kept as they are.'});
+// 計數依序送出、重送只算一次
+Object.assign(MESSAGE_EN, { '計數已在其他地方變更，請重新整理並核對數字': 'The counts were changed elsewhere. Refresh and check the numbers.', '計數版本不符，請重新整理': 'The counts are out of date. Please refresh.', '計數操作代碼不正確，請重新整理': 'Invalid count request. Please refresh.' });
