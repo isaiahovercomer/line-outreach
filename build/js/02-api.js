@@ -111,10 +111,14 @@ async function demoApi(action, p) {
     case 'deleteSession': d.sessions = d.sessions.filter(x => x.id !== p.sessionId); d.cards = d.cards.filter(c => c.sessionId !== p.sessionId); return { ok: true };
     case 'joinSession': if (!d.counts.some(c => c.sid === p.sessionId && c.userId === me)) d.counts.push({ sid: p.sessionId, userId: me, counts: {} }); return { ok: true };
     case 'leaveSession': d.counts = d.counts.filter(c => !(c.sid === p.sessionId && c.userId === me)); return { ok: true };
-    case 'saveCounts': { let c = d.counts.find(x => x.sid === p.sessionId && x.userId === me); if (!c) d.counts.push(c = { sid: p.sessionId, userId: me }); c.counts = { ...p.counts }; return { ok: true, counts: c.counts }; }
+    case 'saveCounts': {
+      let c = d.counts.find(x => x.sid === p.sessionId && x.userId === me); if (!c) d.counts.push(c = { sid: p.sessionId, userId: me, version: 0 });
+      if (p.operation && c.op === p.operation) return { ok: true, counts: c.counts, version: c.version || 0, duplicate: true };
+      c.counts = { ...p.counts }; c.version = (c.version || 0) + 1; c.op = p.operation || ''; return { ok: true, counts: c.counts, version: c.version };
+    }
     case 'saveCard': {
       const c = p.card;
-      if (c.id) { const x = d.cards.find(y => y.id === c.id); Object.assign(x, c, { updated: '剛剛' }); return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
+      if (c.id) { const x = d.cards.find(y => y.id === c.id), upd = { ...c }; if (c.hidden) ['phone', 'lineId', 'address', 'photos', 'note', 'hidden'].forEach(k => delete upd[k]); Object.assign(x, upd, { updated: '剛剛' }); return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
       const x = { ...c, id: 'C' + Date.now(), ownerId: me, created: `${md(now())} ${pad(now().getHours())}:${pad(now().getMinutes())}` };
       d.cards.push(x); return { ok: true, card: { ...x, owner: d.people[me], canEdit: true } };
     }
@@ -163,17 +167,19 @@ const getSession = () => { try { const s = JSON.parse(localStorage.getItem(SESSI
 const setSession = s => { try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify({ token: s.token, expires: s.expires })) : localStorage.removeItem(SESSION_KEY); } catch (e) {} };
 
 const READS = new Set(['home', 'team', 'invite', 'myData']);
-async function api(action, data = {}) {
+async function api(action, data = {}, opt = {}) {
   if (DEMO) { const r = await demoApi(action, data); afterWrite(action); return JSON.parse(JSON.stringify(r)); }
   const body = { action, ...data };
   const s = action === 'session' ? null : getSession();
   if (s) body.session = s.token; else { await LIFF_READY; body.idToken = liff.getIDToken(); }
-  const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const payload = JSON.stringify(body), init = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload };
+  if (opt.keepalive && payload.length < 60000) init.keepalive = true; // 關掉頁面時也把計數送出去
+  const r = await fetch(GAS_URL, init);
   const j = await r.json();
   if (!j.ok) {
     if (j.error === 'SESSION_EXPIRED') {
       setSession(null); await LIFF_READY;
-      if (liff.isLoggedIn()) return api(action, data);
+      if (liff.isLoggedIn()) return api(action, data, opt);
       liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入');
     }
     if (j.error === 'TOKEN_EXPIRED') { await LIFF_READY; liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入'); }

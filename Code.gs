@@ -15,7 +15,7 @@ const HEADERS = {
   '開展隊': ['隊代碼', '名稱', '說明', '開始日', '結束日', '色調', '邀請碼', '開放加入', '建立者', '建立時間', '圖片', 'IG官網', '名單試算表'],
   '隊員': ['隊代碼', 'LINE userId', '姓名', '職稱', '權限', '加入時間'],
   '時段': ['時段代碼', '隊代碼', '名稱', '日期', '開始', '結束', '地點', '計數項目', '建立者 userId', '建立者', '建立時間', '備註', '分類色調'],
-  '計數': ['時段代碼', '隊代碼', 'LINE userId', '計數', '加入時間', '更新時間'],
+  '計數': ['時段代碼', '隊代碼', 'LINE userId', '計數', '加入時間', '更新時間', '版本', '操作代碼'],
   '名單卡': ['卡片代碼', '隊代碼', '時段代碼', '開展者 userId', '開展者', '姓名', '身分', '年齡段', '手機', 'LINE ID', '地址', '敞開程度', '照片',
     '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間', '受浸日期', '受浸記錄者', '受浸前在家', '受浸記錄者ID'],
   '管理員': ['LINE userId', '名稱'],
@@ -26,7 +26,7 @@ const SS = { ID: 0, TID: 1, TITLE: 2, DATE: 3, START: 4, END: 5, PLACE: 6, ITEMS
 /** 時段分類色調（前端顯示名稱與顏色） */
 const SES_COLORS = ['street', 'campus', 'door', 'park', 'youth', 'event', 'home', 'other'];
 function sesColor(v) { return SES_COLORS.indexOf(String(v || '')) >= 0 ? String(v) : ''; }
-const CT = { SID: 0, TID: 1, UID: 2, COUNTS: 3, JOINED: 4, UPDATED: 5 };
+const CT = { SID: 0, TID: 1, UID: 2, COUNTS: 3, JOINED: 4, UPDATED: 5, VERSION: 6, OP: 7 };
 const CD = { ID: 0, TID: 1, SID: 2, UID: 3, UNAME: 4, NAME: 5, GENDER: 6, AGE: 7, PHONE: 8, LINEID: 9, ADDR: 10, OPEN: 11, PHOTOS: 12,
   FU: 13, JIA: 14, PAI: 15, QU: 16, URGENT: 17, NOTE: 18, CREATED: 19, UPDATED: 20, BAPT: 21, BAPTBY: 22, PREJIA: 23, BAPTUID: 24 };
 
@@ -64,6 +64,8 @@ function setup() {
   sessionSheet();
   photoFolder();
   installSyncTrigger(); // 記名名單試算表每 5 分鐘自動同步
+  // 每天清理沒有被任何卡片或開展隊使用、上傳超過一天的照片（取消公開並移到垃圾桶）
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'cleanupUnusedPhotos')) ScriptApp.newTrigger('cleanupUnusedPhotos').timeBased().everyDays(1).create();
   bumpVersions(CACHED_TABLES);
   try { addFirstAdmin(); } catch (e) { Logger.log(e.message); }
 }
@@ -116,7 +118,7 @@ function doPost(e) {
       case 'joinSession':   joinSession(T(), req.sessionId); out = { ok: true }; break;
       case 'addSessionParts': need(T(), 'session'); out = { ok: true, added: addSessionParts(T(), req.sessionId, req.people) }; Object.assign(out, teamPayload(user, T())); break;
       case 'leaveSession':  leaveSession(T(), req.sessionId); out = { ok: true, ...teamPayload(user, T()) }; break;
-      case 'saveCounts':    out = { ok: true, counts: saveCounts(T(), req.sessionId, req.counts) }; break;
+      case 'saveCounts':    out = Object.assign({ ok: true }, saveCounts(T(), req.sessionId, req.counts, req.version, req.operation)); break;
       // 記名卡片
       case 'saveCard':      out = { ok: true, card: saveCard(T(), req.card || {}) }; break;
       case 'markBaptized':  out = { ok: true, card: markBaptized(T(), req.cardId, req.on !== false) }; break;
@@ -459,10 +461,14 @@ function createTeam(user, input, myName) {
 function updateTeam(id, input) {
   const v = teamValues(input);
   withLock(() => {
-    const f = findTeam(id);
+    const f = findTeam(id), oldImage = f.r[TM.IMAGE];
     sheet(SH.TEAMS).getRange(f.row, 2, 1, v.length).setValues([v]);
     if (input.open != null) sheet(SH.TEAMS).getRange(f.row, TM.OPEN + 1).setValue(!!input.open);
-    if (input.image != null) sheet(SH.TEAMS).getRange(f.row, TM.IMAGE + 1).setValue(cleanImage(input.image));
+    if (input.image != null) {
+      const nextImage = cleanImage(input.image);
+      sheet(SH.TEAMS).getRange(f.row, TM.IMAGE + 1).setValue(nextImage);
+      if (photoId(oldImage) && photoId(oldImage) !== photoId(nextImage)) trashUnusedPhotos([oldImage]);
+    }
   });
   return rowToTeam(findTeam(id).r);
 }
@@ -485,12 +491,16 @@ function setTeamIg(id, link) {
 }
 function resetInvite(id) { withLock(() => { const f = findTeam(id); sheet(SH.TEAMS).getRange(f.row, TM.CODE + 1).setValue(inviteCode()); }); return rowToTeam(findTeam(id).r); }
 function deleteTeam(id) {
+  id = String(id || '');
   withLock(() => {
-    sheet(SH.TEAMS).deleteRow(findTeam(id).row);
+    const f = findTeam(id), teamImage = f.r[TM.IMAGE];
+    const photos = photoCandidates(r => String(r[CD.TID]) === id);
+    sheet(SH.TEAMS).deleteRow(f.row);
     deleteRowsWhere(SH.MEMBERS, r => String(r[MB.TID]) === id);
     deleteRowsWhere(SH.SESSIONS, r => String(r[SS.TID]) === id);
     deleteRowsWhere(SH.COUNTS, r => String(r[CT.TID]) === id);
     deleteRowsWhere(SH.CARDS, r => String(r[CD.TID]) === id);
+    trashUnusedPhotos(photos.concat([teamImage])); // 沒有被其他卡片或開展隊使用的照片：取消公開並移到垃圾桶
   });
   try { // 指令碼屬性容量有限：一起清掉這隊的享受材料紀錄、同步標記
     const p = PropertiesService.getScriptProperties(); p.deleteProperty('enjoy.' + id);
@@ -622,15 +632,18 @@ function updateSession(ctx, sid, input) {
   });
 }
 function deleteSessionRow(ctx, sid) {
+  sid = String(sid || '');
   markSheetDirty(ctx.tid);
   const f = findSession(ctx, sid);
   if (!canEditSession(ctx, f)) throw new Error('只有建立這個時段的人可以刪除');
   if (!ctx.perms.editAll && !ctx.perms.manage && rows(SH.CARDS).some(r => String(r[CD.SID]) === sid && String(r[CD.UID]) !== ctx.uid))
     throw new Error('這個時段裡有別人記的名單卡片，請先請他們刪除，或請負責人刪除這個時段');
   withLock(() => {
-    sheet(SH.SESSIONS).deleteRow(findSession(ctx, sid).row);
+    const g = findSession(ctx, sid), photos = photoCandidates(r => String(r[CD.SID]) === sid);
+    sheet(SH.SESSIONS).deleteRow(g.row);
     deleteRowsWhere(SH.COUNTS, r => String(r[CT.SID]) === sid);
     deleteRowsWhere(SH.CARDS, r => String(r[CD.SID]) === sid);
+    trashUnusedPhotos(photos);
   });
 }
 function joinSession(ctx, sid) {
@@ -668,20 +681,34 @@ function leaveSession(ctx, sid) {
   if (rows(SH.CARDS).some(r => String(r[CD.SID]) === sid && String(r[CD.UID]) === ctx.uid)) throw new Error('你在這個時段還有記名卡片，請先刪除卡片再退出');
   withLock(() => deleteRowsWhere(SH.COUNTS, r => String(r[CT.SID]) === sid && String(r[CT.UID]) === ctx.uid));
 }
-function saveCounts(ctx, sid, counts) {
+/** 計數寫入判斷：同一個操作代碼重送（例如網路斷掉後重試）只算一次；有帶版本號時，版本不符代表別的裝置已經改過 */
+function countDecision(current, lastOp, version, op) {
+  if (op && op === lastOp) return 'duplicate';
+  if (version == null) return 'write'; // 沒有帶版本號：照舊直接寫入
+  return Number(version) === Number(current || 0) ? 'write' : 'conflict';
+}
+function saveCounts(ctx, sid, counts, version, operation) {
+  sid = String(sid || '');
+  const op = operation == null || operation === '' ? '' : String(operation);
+  if (op && !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/.test(op)) throw new Error('計數操作代碼不正確，請重新整理');
+  if (version != null && (!Number.isSafeInteger(version) || version < 0)) throw new Error('計數版本不符，請重新整理');
   const f = findSession(ctx, sid), items = parseJson(f.r[SS.ITEMS], ITEMS) || ITEMS, clean = {};
   ITEMS.filter(k => items.indexOf(k) >= 0).forEach(k => { const n = Math.floor(Number(counts && counts[k])); if (n > 0) clean[k] = Math.min(n, 99999); }); // 只收這個時段有的計數項目
   return withLock(() => {
     const sh = sheet(SH.COUNTS), data = sh.getDataRange().getValues(), now = new Date();
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][CT.SID]) === sid && String(data[i][CT.UID]) === ctx.uid) {
-        sh.getRange(i + 1, CT.COUNTS + 1).setValue(JSON.stringify(clean));
-        sh.getRange(i + 1, CT.UPDATED + 1).setValue(now);
-        return clean;
+        const current = Number(data[i][CT.VERSION]) || 0;
+        const decision = countDecision(current, String(data[i][CT.OP] || ''), version, op);
+        if (decision === 'duplicate') return { counts: parseJson(data[i][CT.COUNTS], {}) || {}, version: current, duplicate: true };
+        if (decision === 'conflict') throw new Error('計數已在其他地方變更，請重新整理並核對數字');
+        sh.getRange(i + 1, CT.COUNTS + 1, 1, 5).setValues([[JSON.stringify(clean), data[i][CT.JOINED], now, current + 1, op]]);
+        return { counts: clean, version: current + 1 };
       }
     }
-    sh.appendRow([sid, ctx.tid, ctx.uid, JSON.stringify(clean), now, now]); // 還沒加入就直接加入
-    return clean;
+    if (version != null && version !== 0) throw new Error('計數版本不符，請重新整理');
+    sh.appendRow([sid, ctx.tid, ctx.uid, JSON.stringify(clean), now, now, 1, op]); // 還沒加入就直接加入
+    return { counts: clean, version: 1 };
   });
 }
 
@@ -698,16 +725,18 @@ function rowToCard(r) {
     baptized: r[CD.BAPT] instanceof Date ? fmt(r[CD.BAPT], "yyyy-MM-dd'T'HH:mm") : String(r[CD.BAPT] || ''), baptizedBy: String(r[CD.BAPTBY] || ''), baptizedById: String(r[CD.BAPTUID] || '') };
 }
 function canEditCard(ctx, r) { return String(r[CD.UID]) === ctx.uid || ctx.perms.editAll || ctx.perms.manage; }
+function cardPhotos(r) { return String(r[CD.PHOTOS] || '').split(/\s+/).filter(Boolean); }
 function cardValues(c) {
   const pick = (v, list) => list.indexOf(String(v || '')) >= 0 ? String(v) : '';
-  const photos = (Array.isArray(c.photos) ? c.photos : []).filter(u => /^https:\/\/lh3\.googleusercontent\.com\//.test(u)).slice(0, 3);
+  const photos = (Array.isArray(c.photos) ? c.photos : []).filter(u => photoId(u)).slice(0, 3);
   return [str(c.name, 30), pick(c.gender, GENDERS), pick(c.age, AGES), str(c.phone, 30), str(c.lineId, 40), str(c.address, 120), pick(c.open, OPENS), photos.join(' '),
     !!c.fu, !!c.jia, !!c.pai, !!c.qu, !!c.urgent, str(c.note, 300)];
 }
 function saveCard(ctx, c) {
   markSheetDirty(ctx.tid);
   const v = cardValues(c), now = new Date();
-  const empty = !v.slice(0, 7).some(x => x) && !v[7]; // 看不到聯絡資料的人改別人卡片時，空白的聯絡欄位會保留原值，等下面確認過再擋
+  const filled = v => v.slice(0, 8).some(x => x) || !!v[CD.NOTE - CD.NAME]; // 姓名、身分、年齡段、手機、LINE ID、地址、敞開程度、照片或備註，任一個有填
+  const empty = !filled(v); // 看不到聯絡資料的人改別人卡片時，空白的聯絡欄位會保留原值，等下面確認過再擋
   return withLock(() => {
     const sh = sheet(SH.CARDS);
     if (c.id) {
@@ -717,9 +746,11 @@ function saveCard(ctx, c) {
       // 看不到聯絡資料的人（例如只有「編輯所有卡片」）改別人的卡片：手機、LINE、地址、照片、備註他看不到，保留原本的，不要被空白蓋掉
       const hide = !ctx.perms.contacts && String(f.r[CD.UID]) !== ctx.uid;
       if (hide) [CD.PHONE, CD.LINEID, CD.ADDR, CD.PHOTOS, CD.NOTE].forEach(col => { v[col - CD.NAME] = f.r[col]; });
-      if (!v.slice(0, 7).some(x => x) && !v[7]) throw new Error('至少填一個欄位再儲存');
+      if (!filled(v)) throw new Error('至少填一個欄位再儲存');
+      const removed = cardPhotos(f.r).filter(u => String(v[CD.PHOTOS - CD.NAME] || '').split(/\s+/).indexOf(u) < 0); // 這次拿掉的照片
       sh.getRange(f.row, CD.NAME + 1, 1, v.length).setValues([v]);
       sh.getRange(f.row, CD.UPDATED + 1).setValue(now);
+      if (removed.length) trashUnusedPhotos(removed);
       const out = Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
       if (hide) { out.phone = out.lineId = out.address = out.note = ''; out.photos = []; out.hidden = true; }
       return out;
@@ -778,7 +809,9 @@ function deleteCard(ctx, id) {
     const f = findRow(SH.CARDS, CD.ID, id);
     if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片，可能已經被刪除');
     if (!canEditCard(ctx, f.r)) throw new Error('只能刪除自己記的名單');
+    const photos = cardPhotos(f.r);
     sheet(SH.CARDS).deleteRow(f.row);
+    trashUnusedPhotos(photos);
   });
 }
 
@@ -796,7 +829,7 @@ function teamPayload(user, ctx) {
     return { id: sid, title: String(r[SS.TITLE] || ''), date: ymdOf(r[SS.DATE]), start: hhmm(r[SS.START]), end: hhmm(r[SS.END]), place: String(r[SS.PLACE] || ''),
       items: cleanItems(parseJson(r[SS.ITEMS], ITEMS)), creatorId: String(r[SS.CUID]), creator: names[String(r[SS.CUID])] || String(r[SS.CNAME]),
       created: timeStr(r[SS.CREATED]), note: String(r[SS.NOTE] || ''), color: sesColor(r[SS.COLOR]),
-      parts: counts.filter(c => String(c[CT.SID]) === sid).map(c => ({ userId: String(c[CT.UID]), name: names[String(c[CT.UID])] || '', counts: parseJson(c[CT.COUNTS], {}) || {}, updated: timeStr(c[CT.UPDATED]) })) };
+      parts: counts.filter(c => String(c[CT.SID]) === sid).map(c => ({ userId: String(c[CT.UID]), name: names[String(c[CT.UID])] || '', counts: parseJson(c[CT.COUNTS], {}) || {}, version: Number(c[CT.VERSION]) || 0, updated: timeStr(c[CT.UPDATED]) })) };
   });
   // 沒有「看聯絡資料」權限的人：別人卡片上的手機、LINE ID、地址、照片、備註不送到手機上
   const cards = rows(SH.CARDS).filter(r => String(r[CD.TID]) === ctx.tid).map(r => {
@@ -847,6 +880,44 @@ function listTeams(user) {
 
 /* ---------- 照片 ---------- */
 function photoFolder() { const it = DriveApp.getFoldersByName(CONFIG.PHOTO_FOLDER); return it.hasNext() ? it.next() : DriveApp.createFolder(CONFIG.PHOTO_FOLDER); }
+/* 不再使用的照片：取消公開並移到垃圾桶（只處理平台照片資料夾裏、沒有被任何卡片或開展隊圖片使用的檔案） */
+function photoId(url) { const m = /^https:\/\/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)$/.exec(String(url || '')); return m ? m[1] : ''; }
+function unusedPhotoIds(candidates, references) {
+  const used = new Set(references.map(photoId).filter(Boolean));
+  return Array.from(new Set(candidates.map(photoId).filter(id => id && !used.has(id))));
+}
+function photoCandidates(test) { return rawSheet(SH.CARDS).getDataRange().getValues().slice(1).filter(test).flatMap(cardPhotos); }
+function photoReferences() {
+  return rawSheet(SH.CARDS).getDataRange().getValues().slice(1).flatMap(cardPhotos)
+    .concat(rawSheet(SH.TEAMS).getDataRange().getValues().slice(1).map(r => String(r[TM.IMAGE] || '')));
+}
+function trashUnusedPhotos(candidates) {
+  if (!(candidates || []).some(photoId)) return;
+  SpreadsheetApp.flush();
+  const ids = unusedPhotoIds(candidates, photoReferences());
+  if (!ids.length) return;
+  const folderId = photoFolder().getId();
+  ids.forEach(id => {
+    try {
+      const file = DriveApp.getFileById(id), parents = file.getParents(); let ours = false;
+      while (parents.hasNext()) if (parents.next().getId() === folderId) ours = true;
+      if (!ours) return;
+      try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) { Logger.log('取消照片公開失敗：' + id + ' ' + e.message); }
+      file.setTrashed(true);
+    } catch (e) { Logger.log('照片清理失敗：' + id + ' ' + e.message); }
+  });
+}
+/** 每天由時間觸發器執行（setup 會建立）：上傳超過一天、卻沒有存進任何卡片或開展隊的照片 */
+function cleanupUnusedPhotos() {
+  withLock(() => {
+    const files = photoFolder().getFiles(), candidates = [], cutoff = Date.now() - 24 * 3600000;
+    while (files.hasNext()) {
+      const f = files.next();
+      if (/^card-\d{8}-\d{6}\.jpg$/.test(f.getName()) && String(f.getDescription() || '').indexOf('上傳者：') === 0 && f.getDateCreated().getTime() < cutoff) candidates.push('https://lh3.googleusercontent.com/d/' + f.getId());
+    }
+    trashUnusedPhotos(candidates);
+  });
+}
 function uploadImage(user, data, mime) {
   mime = /^image\/(jpeg|png)$/.test(mime) ? mime : 'image/jpeg';
   const b64 = String(data || '').replace(/^data:[^,]+,/, '');
@@ -869,11 +940,23 @@ function deleteMyData(user) {
   return withLock(() => {
     const owned = rows(SH.TEAMS).map(rowToTeam).filter(t => t.ownerId === user.userId);
     if (owned.length) throw new Error('你建立的開展隊（' + owned.map(t => t.title).join('、') + '）還在，請先刪除這些開展隊');
-    const cards = deleteRowsWhere(SH.CARDS, r => String(r[CD.UID]) === user.userId);
+    const mine = r => String(r[CD.UID]) === user.userId;
+    rows(SH.CARDS).filter(mine).forEach(r => markSheetDirty(String(r[CD.TID]))); // 名單試算表也要移除這些卡片
+    const photos = photoCandidates(mine);
+    const cards = deleteRowsWhere(SH.CARDS, mine);
     deleteRowsWhere(SH.COUNTS, r => String(r[CT.UID]) === user.userId);
     deleteRowsWhere(SH.MEMBERS, r => String(r[MB.UID]) === user.userId);
     deleteRowsWhere(SH.PEOPLE, r => String(r[0]) === user.userId);
     deleteSessionsOf(user.userId);
+    // 自己上傳、已不再被任何卡片或開展隊使用的照片也一起移除
+    if (user.userId) {
+      const files = photoFolder().getFiles(), tail = ' (' + user.userId + ')';
+      while (files.hasNext()) {
+        const f = files.next(), desc = String(f.getDescription() || '');
+        if (desc.indexOf('上傳者：') === 0 && desc.endsWith(tail)) photos.push('https://lh3.googleusercontent.com/d/' + f.getId());
+      }
+    }
+    trashUnusedPhotos(photos);
     return { cards };
   });
 }

@@ -296,7 +296,7 @@ async function myDataFlow(cached = null, draft = null) {
   $('md-save').onclick = async () => { try { const r = await api('saveProfile', { name: $('md-name').value.trim() }); if (ME) ME.name = r.profile.name; HOME = null; toast('已儲存'); } catch (e) { toast(e.message); } };
   $('md-del').onclick = async () => {
     if (!await confirmBox({ title: window.t('deleteProfileConfirm'), text: window.t('deleteProfileWarning'), ok: '刪除' })) return;
-    try { const r = await api('deleteMyData'); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('profileDeleted')}</h2><p>${window.t('profileRemoved',{count:r.cards || 0})}</p></div></div></section>`); }
+    try { const r = await api('deleteMyData'); dropCounts(() => true); setSession(null); view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('profileDeleted')}</h2><p>${window.t('profileRemoved',{count:r.cards || 0})}</p></div></div></section>`); }
     catch (e) { toast(e.message); }
   };
 }

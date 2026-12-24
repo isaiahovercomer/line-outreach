@@ -72,6 +72,7 @@ async function admDelete(ids) {
   const title = list.length === 1 ? window.t('adminDeleteOne',{name:list[0].title}) : window.t('adminDeleteMany',{count:list.length});
   if (!await confirmBox({ title, text: `${list.length > 1 ? list.map(t => `“${t.title}”`).join(', ') + '. ' : ''}${window.t('adminDeleteInfo',{sessions:ses,cards})}`, ok: '刪除' })) return;
   const r = await api('adminDelete', { teamIds: ids });
+  dropCounts(q => ids.includes(q.teamId));
   ids.forEach(id => ADM_SEL.delete(id)); ADM = r; HOME = null; TEAM = null;
   toast(`已刪除 ${list.length} 個開展隊`); renderAdmin(true);
 }
