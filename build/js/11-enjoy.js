@@ -56,7 +56,7 @@ function enjoyFlow(keepScroll) {
       ${done.length ? `<details class="ej-used"><summary>${window.t('enjoyUsedN', { n: done.length })}</summary><div class="ej-list used">${done.map(row).join('')}</div><button class="link-btn" type="button" data-act="enjoyReset">${window.t('enjoyReset')}</button></details>` : ''}
       <p class="muted small ej-src">${window.t('enjoySrc')}</p>
     </div></div>`, keepScroll);
-  PAGE = 'enjoy';
+  PAGE = 'enjoy'; pushBack();
 }
 function enjoyOpen(id, from) {
   const k = id[0], item = enjoyList(k).find(x => x.id === id); if (!item) return;

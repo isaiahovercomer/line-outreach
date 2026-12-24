@@ -11,14 +11,14 @@ const projName = (c, small) => `<span class="pj-n ${c.urgent ? 'hot' : ''} ${c.b
 function projSlideHtml(sl) {
   const head = (title, n, color) => `<div class="pj-h"><p class="pj-team">${esc(TEAM.team.title)}・${window.t('prayerWall')}</p><h1 style="${color ? `--fc:${color}` : ''}">${title}${n != null ? `<span class="pj-c">${n}</span>` : ''}</h1></div>`;
   if (sl.k === 'all') {
-    return `${head(window.t('prayerWall'))}<div class="pj-all">${FLAGS.map(f => { const l = prayNames(f.k); return `<section style="--fc:${f.color}"><h2><b>${flagShort(f)}</b>${esc(flagLong(f))}<span class="pj-c">${l.length}</span></h2><div class="pj-names sm">${l.map(c => projName(c, true)).join('') || '<span class="pj-empty">—</span>'}</div></section>`; }).join('')}</div>`;
+    return `${head(window.t('prayerWall'))}<div class="pj-all">${FLAGS.map(f => { const l = prayNames(f.k); return `<section style="--fc:${f.color}"><h2><b>${flagCh(f)}</b>${esc(flagLong(f))}<span class="pj-c">${l.length}</span></h2><div class="pj-names sm">${l.map(c => projName(c, true)).join('') || '<span class="pj-empty">—</span>'}</div></section>`; }).join('')}</div>`;
   }
   if (sl.k === 'urgent') {
     const l = sortCards(TEAM.cards.filter(c => c.urgent));
     return `${head(`${ICON.star} ${window.t('urgentPrayer')}`, l.length, '#B03A2E')}<div class="pj-names ${l.length > 24 ? 'md' : ''}">${l.map(c => projName(c)).join('')}</div>`;
   }
   const l = prayNames(sl.k);
-  return `${head(`<b class="pj-ch">${flagShort(sl.f)}</b>${esc(flagLong(sl.f))}`, l.length, sl.f.color)}<div class="pj-names ${l.length > 40 ? 'sm' : l.length > 20 ? 'md' : ''}">${l.map(c => projName(c)).join('') || `<span class="pj-empty">${window.t('projEmpty')}</span>`}</div>`;
+  return `${head(`<b class="pj-ch">${flagCh(sl.f)}</b>${esc(flagLong(sl.f))}`, l.length, sl.f.color)}<div class="pj-names ${l.length > 40 ? 'sm' : l.length > 20 ? 'md' : ''}">${l.map(c => projName(c)).join('') || `<span class="pj-empty">${window.t('projEmpty')}</span>`}</div>`;
 }
 function projOpen(startKey) {
   projClose(true);

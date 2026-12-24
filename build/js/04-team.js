@@ -4,7 +4,7 @@ let TAB = 'rec';   // rec 開展紀錄｜ses 時段彙整｜all 累積彙整｜p
 let SUB = '';      // 開展紀錄裡打開的時段；時段彙整選的時段
 const EDIT = {};   // 正在編輯的記名卡片：{ key: 草稿 }
 let NEWN = 0;
-const busy = () => Object.keys(EDIT).length > 0 || !!CNT.timer || !!TOUR || !!document.querySelector('.modal, .member-edit');
+const busy = () => Object.keys(EDIT).some(k => document.getElementById(`card-${k}`)) || !!CNT.timer || !!TOUR || !!document.querySelector('.modal, .member-edit');
 
 const TABS = [
   { k: 'rec', label: '開展紀錄', icon: 'rec' },
@@ -72,13 +72,16 @@ function applyTeam(r, keep = false, force = false) {
   TEAM = data; if (force || (PAGE === 'team' && !busy())) renderTeam(keep);
 }
 
+let REC_Y = 0, LAST_VIEW = '';
 function renderTeam(keepScroll) {
   syncDrafts();
+  const here = `${TAB}:${SUB}`, atList = here === 'rec:';
+  if (PAGE === 'team' && LAST_VIEW === 'rec:' && !atList) REC_Y = scrollY; // 從列表點進去：記住列表捲到哪裡
   const t = TEAM.team, me = TEAM.me, th = themeOf(t);
   if (SUB && !sesById(SUB)) SUB = '';
   document.title = t.title;
   setUrl(urlFor(TAB, SUB));
-  const myTitle = (TEAM.members.find(m => m.userId === me.userId) || {}).title || '';
+  const myTitle0 = (TEAM.members.find(m => m.userId === me.userId) || {}).title || '', myTitle = LANG === 'en' && myTitle0 === '隊員' ? window.t('member') : myTitle0;
   const body = { rec: renderRec, ses: renderSesSum, all: renderAll, pray: renderPray, mem: renderMembers }[TAB]();
   view(`<div class="team-wrap" style="${themeVars(th)}">
     <header class="team-top"><a class="back light home-link plat" href="${location.pathname}${DEMO ? '?demo' : ''}" data-act="home" aria-label="${window.t('home')}">‹ <img src="img/logo.svg" alt="" width="12" height="16"> ${window.t('app')}</a>
@@ -88,6 +91,9 @@ function renderTeam(keepScroll) {
     ${DEMO ? `<p class="demo-note">${window.t('demo')}</p>` : ''}
     ${body}</div>`, keepScroll);
   PAGE = 'team';
+  if (atList && LAST_VIEW && LAST_VIEW !== 'rec:' && !keepScroll && REC_Y) window.scrollTo(0, REC_Y); // 回到列表：回到原本捲到的位置
+  LAST_VIEW = here;
+  if (!atList) pushBack(); else if (BACK_PUSHED) { BACK_PUSHED = false; history.back(); }
   setTimeout(checkCelebrate, 300); setTimeout(() => enjoyCheck(), 900);
   setNav(TAB);
   if (TAB === 'mem' && TEAM_EDIT) bindTeamForm(async team => { const r = await api('updateTeam', { teamId: t.id, team }); TEAM.team = { ...TEAM.team, ...r.team }; TEAM_EDIT = false; HOME = null; toast(window.t('ui56')); renderTeam(); });
@@ -309,8 +315,10 @@ function sesFormFlow(s) {
       if (REPEAT.mode === 'custom' && !REPEAT.days.length) { toast(window.t('ui51')); return; }
       if (!slots.length) { toast(window.t('ui52')); return; }
       if (slots.length > 60) { toast(window.t('ui53')); return; }
+      if (slots.some(x => x.start && x.end && x.end < x.start)) { toast(window.t('endBeforeStart')); return; }
       if (slots.length > 1 && !await confirmBox({ title: window.t('createMany',{count:slots.length}), text: window.t('createManyInfo',{start:dayLabel(slots[0].date),end:dayLabel(slots[slots.length - 1].date)}), ok: '建立', danger: false })) return;
     }
+    if (!isNew && v('start') && v('end') && v('end') < v('start')) { toast(window.t('endBeforeStart')); return; }
     const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = window.t('ui54');
     let r;
     try {
@@ -340,9 +348,12 @@ function renderSession(s) {
       ${editable ? `<button class="btn plain small" type="button" data-act="editSes" data-id="${esc(s.id)}">${t('edit')}</button><button class="btn cancel small" type="button" data-act="delSes" data-id="${esc(s.id)}">${t('deleteSession')}</button>` : ''}
     </div></section>`;
   if (!part) return `${subbar(window.t('records'), '', 'backRec')}${head}
-    <div class="join-box"><p>${window.t('ui28')}</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">${window.t('ui29')}</button></div>`;
+    <div class="join-box"><p>${window.t('ui28')}</p><button class="btn send" type="button" id="join-ses" data-act="joinSes" data-id="${esc(s.id)}">${window.t('ui29')}</button></div>
+    ${TEAM.cards.some(c => c.sessionId === s.id && EDIT[c.id]) ? `<section class="panel"><div class="pcards">${TEAM.cards.filter(c => c.sessionId === s.id && EDIT[c.id]).map(c => cardEditHtml(c.id, EDIT[c.id])).join('')}</div></section>` : ''}`;
   const mine = cardsIn(s.id, me), missing = ITEMS.filter(x => !s.items.includes(x.k));
   const editing = Object.entries(EDIT).filter(([k, d]) => k.startsWith('new') && d.sessionId === s.id);
+  // 從代禱牆或彙整按「編輯」別人記的卡片：也要在這裡打開編輯框，不然會看不到又卡住
+  const others = TEAM.cards.filter(c => c.sessionId === s.id && c.ownerId !== me && EDIT[c.id]);
   return `${subbar(window.t('records'), '', 'backRec')}${head}${gospelCard(true)}
     <section class="panel" id="my-rec">
       <div class="sec-h"><h2>${t('myCounts')}</h2>${tools(`rec:${s.id}`, 'my-rec', `${sesName(s)}-${TEAM.me.name}`)}</div>
@@ -351,8 +362,8 @@ function renderSession(s) {
       ${editable && missing.length ? `<div class="add-items no-shot"><span>${window.t('ui27')}</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${window.t(`count_${x.k}`)}</button>`).join('')}</div>` : ''}
       <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || t('autoSaveCounts')}</p>
       <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2>${mine.some(c => c.name) ? prayBtn(mine.filter(c => c.name).map(c => c.id), t('allToPrayCard')) : ''}</div>
-      <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
-        ${!mine.length && !editing.length ? `<p class="muted empty-cards">${window.t('ui25')}</p>` : ''}</div>
+      <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${others.map(c => cardEditHtml(c.id, EDIT[c.id])).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
+        ${!mine.length && !editing.length && !others.length ? `<p class="muted empty-cards">${window.t('ui25')}</p>` : ''}</div>
       <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} ${t('newCard')}</button>
     </section>
     <p class="leave"><a href="#" data-act="leaveSes" data-id="${esc(s.id)}">${window.t('ui26')}</a></p>`;
@@ -372,6 +383,7 @@ const CNT = { timer: 0, sid: '', msg: '' };
 function setCount(k, val) {
   const s = sesById(SUB), p = partOf(s, TEAM.me.userId);
   const cards = k === 'valid' ? cardsIn(s.id, p.userId).length : 0;
+  if (String(val).trim() !== '' && !/^\d+$/.test(String(val).trim())) { toast(window.t('countNumberOnly')); renderTeam(true); return; } // 打錯字不要默默變成 0
   let v = Math.max(0, Math.min(99999, Math.floor(+val || 0)));
   if (k === 'valid' && v < cards) { v = cards; toast(window.t('countMin', {count: cards})); }
   p.counts = { ...p.counts, [k]: v };
@@ -416,19 +428,19 @@ function cardHtml(c, opt = {}) {
 function cardEditHtml(key, d) {
   const isNew = key.startsWith('new');
   const sel = (f, list, label) => `<label class="field"><span>${label}</span><select class="inp" data-f="${f}"><option value="">—</option>${list.map(o => { const v = o.v || o, l = o.label || o; return `<option value="${esc(v)}" ${d[f] === v ? 'selected' : ''}>${esc(choiceLabel(l))}</option>`; }).join('')}</select></label>`;
-  return `<article class="pcard editing" id="card-${esc(key)}" data-key="${esc(key)}">
-    <p class="pc-edit-h">${t(isNew ? 'newContact' : 'editContact')}<small>${t('allOptional')}</small></p>
+  return `<article class="pcard editing${d.hidden ? ' hidden-c' : ''}" id="card-${esc(key)}" data-key="${esc(key)}">
+    <p class="pc-edit-h">${t(isNew ? 'newContact' : 'editContact')}<small>${t('allOptional')}</small></p>${d.hidden ? `<p class="help">${window.t('hiddenContactsKept')}</p>` : ''}
     <label class="field"><span>${t('name')}</span><input data-f="name" maxlength="30" value="${esc(d.name)}"></label>
     <div class="row2">${sel('gender', GENDERS, t('gender'))}${sel('age', AGES, t('age'))}</div>
-    <div class="row2"><label class="field"><span>${t('phone')}</span><input data-f="phone" type="tel" inputmode="tel" maxlength="30" value="${esc(d.phone)}"></label>
+    <div class="row2 ct"><label class="field"><span>${t('phone')}</span><input data-f="phone" type="tel" inputmode="tel" maxlength="30" value="${esc(d.phone)}"></label>
       <label class="field"><span>LINE ID</span><input data-f="lineId" maxlength="40" autocapitalize="off" value="${esc(d.lineId)}"></label></div>
-    <label class="field"><span>${t('address')}</span><input data-f="address" maxlength="120" value="${esc(d.address)}"></label>
+    <label class="field ct"><span>${t('address')}</span><input data-f="address" maxlength="120" value="${esc(d.address)}"></label>
     ${sel('open', OPENS, t('openness'))}
-    <div class="field"><span>${t('photos')}</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="${t('removePhoto')}">×</button></div>`).join('')}
+    <div class="field ct"><span>${t('photos')}</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph"><img src="${esc(u)}" alt=""><button type="button" data-act="rmPhoto" data-key="${esc(key)}" data-i="${i}" aria-label="${t('removePhoto')}">×</button></div>`).join('')}
       ${(d.photos || []).length < 3 ? `<label class="ph add" aria-label="${t('uploadPhoto')}">${ICON.image}<span>${t('photoAdd')}</span><input type="file" accept="image/*" data-photo="${esc(key)}" hidden></label>` : ''}</div><p class="help" id="ph-st-${esc(key)}">${(d.photos || []).length ? '' : t('photoHelp')}</p></div>
     <div class="field"><span>${t('contactStatus')}</span><div class="pc-flags">${FLAGS.map(f => `<button class="flag" type="button" style="--fc:${f.color}" aria-pressed="${!!d[f.k]}" data-act="flagDraft" data-key="${esc(key)}" data-k="${f.k}">${choiceLabel(f.label)}</button>`).join('')}</div></div>
     <div class="pc-flags"><button class="flag star" type="button" aria-pressed="${!!d.urgent}" data-act="flagDraft" data-key="${esc(key)}" data-k="urgent">${ICON.star}<span>${t('urgentHelp')}</span></button></div>
-    <label class="field"><span>${t('noteOptional')}</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>
+    <label class="field ct"><span>${t('noteOptional')}</span><textarea data-f="note" maxlength="300" rows="2">${esc(d.note)}</textarea></label>
     <div class="btn-row"><button class="btn plain" type="button" data-act="cancelCard" data-key="${esc(key)}">${t('cancel')}</button><button class="btn send" type="button" data-act="saveCard" data-key="${esc(key)}">${t('save')}</button></div>
   </article>`;
 }

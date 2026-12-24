@@ -44,7 +44,7 @@ async function forwardFlow(kind) {
       if (e.message !== 'NOT_MEMBER') throw e;
       const j = PARAMS.get('j');
       view(`<section class="solo"><div class="ticket"><div class="main"><h2 class="title">${window.t('forwardTitle')}</h2><p>${window.t('forwardNeedMember')}</p></div></div>
-        ${j ? `<button class="btn send" type="button" style="margin-top:16px" onclick="location.href='?${DEMO ? 'demo&' : ''}join=${encodeURIComponent(j)}'">${window.t('joinTeam')}</button>` : ''}</section>`);
+        ${j ? `<a class="btn send" style="margin-top:16px" href="${esc(`?${DEMO ? 'demo&' : ''}join=${encodeURIComponent(j)}${sid ? `&s=${encodeURIComponent(sid)}` : ''}`)}">${window.t('joinTeam')}</a>` : ''}</section>`);
       return;
     }
     const s = sesById(sid); if (!s) throw new Error('找不到這個開展時段，可能已經被刪除');
@@ -254,7 +254,7 @@ async function autoJoinClaimed(teamId) {
 async function joinFlow(code, cached = null, draft = null) {
   if (!cached) view(loading());
   const r = cached || await api('invite', { code });
-  if (r.already) { await autoJoinClaimed(r.team.id).catch(e => toast(e.message)); return teamFlow(r.team.id, 'rec', ''); }
+  if (r.already) { await autoJoinClaimed(r.team.id).catch(e => toast(e.message)); return teamFlow(r.team.id, 'rec', PARAMS.get('s') || ''); }
   const t = r.team, th = themeOf(t);
   document.title = `${window.t('joinTeam')}: ${t.title}`;
   view(`<section class="solo" style="${themeVars(th)}">
@@ -271,7 +271,7 @@ async function joinFlow(code, cached = null, draft = null) {
     const name = $('j-name').value.trim();
     if (!name) { toast('請填寫姓名'); return; }
     go.disabled = true; go.textContent = window.t('joining');
-    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast(window.t('joinedTeam')); await autoJoinClaimed(j.teamId).catch(e => toast(e.message)); teamFlow(j.teamId, 'rec', ''); }
+    try { const j = await api('joinTeam', { code, name }); HOME = null; if (ME) ME.name = name; toast(window.t('joinedTeam')); await autoJoinClaimed(j.teamId).catch(e => toast(e.message)); teamFlow(j.teamId, 'rec', PARAMS.get('s') || ''); } // 從時段圖卡來的，加入後直接到那個時段
     catch (e) { toast(e.message); go.disabled = false; go.textContent = window.t('joinTeam'); }
   };
 }
@@ -328,7 +328,7 @@ async function ensureTeamManifest(tid, name) {
   link.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
 }
 function installFlow() {
-  const tid = PARAMS.get('t'), tname = (PARAMS.get('n') || '').slice(0, 40) || window.t('installTitle');
+  const tid = (PARAMS.get('t') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), tname = (PARAMS.get('n') || '').slice(0, 40) || window.t('installTitle');
   // 從桌面圖示打開時（有些手機會存成安裝頁的網址），直接進這個開展隊
   if (tid && isStandalone()) { location.replace(`${location.pathname}?t=${encodeURIComponent(tid)}&pwa=1`); return; }
   if (tid) ensureTeamManifest(tid, tname);
@@ -340,7 +340,7 @@ function installFlow() {
     <p class="muted">${tid ? window.t('teamInstallDescription', { name: esc(tname) }) : window.t('installDescription')}</p>
     ${isStandalone() ? `<p class="posted">${window.t('installed')}</p>` : `<button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>${window.t('install')}</button>${steps}`}
     <p class="muted small">${window.t('installLogin')}</p>
-    <button class="btn plain" style="margin-top:14px" onclick="location.href='${location.pathname}?${tid ? `t=${encodeURIComponent(tid)}&` : ''}pwa=1'">${window.t(tid ? 'goTeam' : 'goPlatform')}</button></section>`);
+    <a class="btn plain" style="margin-top:14px" href="${esc(`${location.pathname}?${tid ? `t=${encodeURIComponent(tid)}&` : ''}pwa=1`)}">${window.t(tid ? 'goTeam' : 'goPlatform')}</a></section>`);
   LANG_REFRESH = installFlow;
   const btn = $('do-install');
   if (btn) btn.onclick = async () => {

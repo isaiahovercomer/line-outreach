@@ -67,7 +67,7 @@ const ACTS = {
   addItem: b => { const s = sesById(SUB); saveItems(s, ITEMS.map(x => x.k).filter(k => s.items.includes(k) || k === b.dataset.k)); },
   newCard: b => { syncDrafts(); const key = 'new' + (++NEWN); EDIT[key] = blankCard(b.dataset.id); renderTeam(true); const el = $(`card-${key}`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('input').focus({ preventScroll: true }); } },
   editCard: b => { syncDrafts(); const c = TEAM.cards.find(x => x.id === b.dataset.id); EDIT[c.id] = JSON.parse(JSON.stringify(c)); rerenderCard(c.id); },
-  cancelCard: b => { delete EDIT[b.dataset.key]; b.dataset.key.startsWith('new') ? ($(`card-${b.dataset.key}`) || {}).remove?.() : rerenderCard(b.dataset.key); },
+  cancelCard: b => { delete EDIT[b.dataset.key]; b.dataset.key.startsWith('new') ? renderTeam(true) : rerenderCard(b.dataset.key); },
   saveCard: b => saveCardDraft(b.dataset.key, b),
   // 代禱牆跳出的卡片上按「編輯」：關掉小視窗，到那個時段的頁面直接打開編輯
   editCardGo: b => {
@@ -144,7 +144,7 @@ const ACTS = {
   memRemove: async b => {
     const m = TEAM.members.find(x => x.userId === b.dataset.id);
     if (!await confirmBox({ title: `把 ${m.name} 移出開展隊？`, text: '他記的名單和計數會保留。之後他可以用邀請連結再加入。', ok: '移出' })) return;
-    try { const r = await api('removeMember', { teamId: TEAM.team.id, userId: m.userId }); MEM_EDIT = ''; TEAM = { ...TEAM, ...r }; renderTeam(true); } catch (e) { toast(e.message); }
+    try { const r = await api('removeMember', { teamId: TEAM.team.id, userId: m.userId }); MEM_EDIT = ''; TEAM = { ...TEAM, ...r }; renderTeam(true); toast(window.t('memberRemoved', { name: m.name })); } catch (e) { toast(e.message); }
   },
 };
 async function saveItems(s, items) {
@@ -271,7 +271,7 @@ async function tourGo(i, dir) {
     if (TAB !== s.tab || (s.tab === 'rec' && SUB !== wantSub)) { TAB = s.tab; SUB = wantSub; renderTeam(); }
   }
   let el = null;
-  for (let n = 0; n < 30 && !el; n++) { el = s.target(); if (!el) await sleep(50); }
+  for (let n = 0; n < 8 && !el; n++) { el = s.target(); if (!el) await sleep(50); } // 畫面是當下畫好的，等太久只會讓「下一步」卡住
   t.busy = false;
   if (TOUR !== t) return;
   if (!el) return tourGo(i + dir, dir);

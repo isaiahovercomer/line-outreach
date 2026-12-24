@@ -19,7 +19,7 @@ function renderMembers() {
     </section>
     <div class="sec-h"><h2>${window.t('members')}<span class="n">${TEAM.members.length}</span></h2>${tools('members', 'mem-list', `${t.title}-隊員`, can ? `<button class="btn plain small" type="button" data-act="teamEdit">${window.t('teamSettings')}</button>` : '')}</div>
     <ul class="members" id="mem-list">${members.map(m => `<li>
-      <div class="line1"><span class="nm">${esc(m.name)}${m.userId === me.userId ? `<small>${window.t('me')}</small>` : ''}</span><span class="ttl">${esc(m.title || '隊員')}</span></div>
+      <div class="line1"><span class="nm">${esc(m.name)}${m.userId === me.userId ? `<small>${window.t('me')}</small>` : ''}</span><span class="ttl">${esc(LANG === 'en' && (!m.title || m.title === '隊員') ? 'Member' : (m.title || '隊員'))}</span></div>
       <div class="line2"><span class="badges">${permBadges(m.perms)}</span><span class="muted small">${stats(m.userId)}</span></div>
       ${can && MEM_EDIT !== m.userId ? `<button class="link-btn no-shot" type="button" data-act="memEdit" data-id="${esc(m.userId)}">${window.t('editPermissions')}</button>` : ''}
       ${MEM_EDIT === m.userId ? memberEditor(m) : ''}</li>`).join('')}</ul>
@@ -39,4 +39,4 @@ function memberEditor(m) {
 }
 COPY.members = () => [`【${TEAM.team.title}】隊員 ${TEAM.members.length} 人`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name}（${m.title || '隊員'}）`)].join('\n');
 const membersCopyZh = COPY.members;
-COPY.members = () => LANG === 'en' ? [`${window.t('members')}: ${TEAM.team.title} (${TEAM.members.length})`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name} (${m.title || window.t('member')})`)].join('\n') : membersCopyZh();
+COPY.members = () => LANG === 'en' ? [`${window.t('members')}: ${TEAM.team.title} (${TEAM.members.length})`, ...TEAM.members.map((m, i) => `${i + 1}. ${m.name} (${!m.title || m.title === '隊員' ? window.t('member') : m.title})`)].join('\n') : membersCopyZh();

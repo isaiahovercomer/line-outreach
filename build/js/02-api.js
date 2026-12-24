@@ -118,7 +118,7 @@ async function demoApi(action, p) {
       const x = { ...c, id: 'C' + Date.now(), ownerId: me, created: `${md(now())} ${pad(now().getHours())}:${pad(now().getMinutes())}` };
       d.cards.push(x); return { ok: true, card: { ...x, owner: d.people[me], canEdit: true } };
     }
-    case 'markBaptized': { const x = d.cards.find(y => y.id === p.cardId); if (p.on === false) { x.baptized = ''; x.baptizedBy = ''; x.fu = true; } else { const n = new Date(); x.baptized = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T10:00`; x.baptizedBy = '示範者'; x.fu = false; x.jia = true; } return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
+    case 'markBaptized': { const x = d.cards.find(y => y.id === p.cardId); if (p.on === false) { x.baptized = ''; x.baptizedBy = ''; x.fu = true; if (x.preJia != null) x.jia = x.preJia; } else { if (!x.baptized) x.preJia = !!x.jia; const n = new Date(); x.baptized = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T10:00`; x.baptizedBy = '示範者'; x.baptizedById = me; x.fu = false; x.jia = true; } return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
     case 'setCardFlags': { const x = d.cards.find(y => y.id === p.cardId); Object.assign(x, p.flags); return { ok: true, card: { ...x, owner: d.people[x.ownerId], canEdit: true } }; }
     case 'deleteCard': d.cards = d.cards.filter(y => y.id !== p.cardId); return { ok: true };
     case 'adminTeams': return { ok: true, ...demoAdmin() };
@@ -147,8 +147,10 @@ LIFF_READY.catch(() => {});
 /** 改網址列：LINE 登入剛回來時網址上帶著登入碼（code、liffClientId…），要等 LINE 程式庫讀完才能改，否則登入會失敗 */
 let URL_WANT = null;
 const LOGIN_PARAMS = /[?&](code|state|liffClientId|liffRedirectUri|liff\.state|error)=/;
+let LAST_URL = '', BACK_PUSHED = false;
 function setUrl(u) {
-  if (!LOGIN_PARAMS.test(location.search)) { history.replaceState(null, '', u); return; }
+  LAST_URL = u;
+  if (!LOGIN_PARAMS.test(location.search)) { history.replaceState(history.state, '', u); return; }
   const first = URL_WANT === null; URL_WANT = u;
   if (first) LIFF_READY.catch(() => {}).then(() => { history.replaceState(null, '', URL_WANT); URL_WANT = null; });
 }
@@ -208,6 +210,12 @@ const cachePut = (action, data, r) => { CACHE[ckey(action, data)] = r; saveCache
 function prefetch(action, data) { if (CACHE[ckey(action, data)] === undefined && !INFLIGHT.has(ckey(action, data))) apiCached(action, data).catch(() => {}); }
 const INFLIGHT = new Map();
 const ckey = (action, data) => action + ':' + JSON.stringify(data || {});
+/** 背景換新資料時發現已經不是隊員（被移除、開展隊被刪）：丟掉手機上的舊資料，重新打開，就會看到「你還不是隊員」 */
+function lostAccess(e, k, data) {
+  if (!e || (e.message !== 'NOT_MEMBER' && !/找不到這個開展隊/.test(e.message))) return;
+  delete CACHE[k]; saveCache();
+  if (data && data.teamId && TEAM && TEAM.team.id === data.teamId) { TEAM = null; location.reload(); }
+}
 function apiCached(action, data = {}, onFresh) {
   const k = ckey(action, data), old = CACHE[k];
   let p = INFLIGHT.get(k);
@@ -216,7 +224,7 @@ function apiCached(action, data = {}, onFresh) {
     INFLIGHT.set(k, p);
   }
   if (old === undefined) return p;
-  p.then(r => { if (onFresh && JSON.stringify(r) !== JSON.stringify(old)) onFresh(r); }).catch(() => {});
+  p.then(r => { if (onFresh && JSON.stringify(r) !== JSON.stringify(old)) onFresh(r); }).catch(e => lostAccess(e, k, data));
   return Promise.resolve(JSON.parse(JSON.stringify(old)));
 }
 
@@ -253,3 +261,14 @@ async function resumePendingShare() {
 }
 if (!DEMO) resumePendingShare();
 const liffUrl = q => DEMO ? `${location.origin}${location.pathname}?demo&${q}` : `https://liff.line.me/${LIFF_ID}?${q}`;
+
+/* ---------- 手機的返回鍵：在開展隊裡面往內點（時段、彙整、代禱牆…）時，返回鍵先回到開展紀錄列表，再按一次才離開 ---------- */
+try { history.scrollRestoration = 'manual'; } catch (e) {} // 捲動位置自己管理，返回時不會被瀏覽器拉回頂端
+function pushBack() { if (BACK_PUSHED) return; BACK_PUSHED = true; history.pushState({ outreachBack: 1 }, '', LAST_URL || location.href); }
+window.addEventListener('popstate', () => {
+  if (!BACK_PUSHED) { if (LAST_URL) history.replaceState(null, '', LAST_URL); return; }
+  BACK_PUSHED = false;
+  const m = document.querySelector('.modal.on'); // 有開著的小視窗：先關小視窗
+  if (m) { m.remove(); if (TEAM && (SUB || TAB !== 'rec' || PAGE === 'enjoy')) pushBack(); return; }
+  if (TEAM && (SUB || TAB !== 'rec' || PAGE === 'enjoy')) ACTS.backRec();
+});

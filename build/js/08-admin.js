@@ -25,7 +25,7 @@ function renderAdmin(keep) {
   view(`${subbar(window.t('myTeams'), window.t('administration'))}
     <p class="adm-who">${window.t(ADM.isAdmin ? 'adminPlatformHelp' : 'adminOwnerHelp')}</p>
     <section class="panel" id="adm-sum">
-      <div class="sec-h"><h2>${window.t('overview')}</h2>${tools('admin', 'adm-sum', '後台總覽')}</div>
+      <div class="sec-h"><h2>${window.t('adminOverview')}</h2>${tools('admin', 'adm-sum', '後台總覽')}</div>
       <div class="tiles"><div class="tile"><b>${shown.length}</b><small>${window.t('teams')}</small></div><div class="tile"><b>${sum('memberCount')}</b><small>${window.t('members')}</small></div><div class="tile"><b>${sum('sessionCount')}</b><small>${window.t('sessions')}</small></div>
         <div class="tile"><b>${sum('partCount')}</b><small>${window.t('attendances')}</small></div><div class="tile"><b>${sum('cardCount')}</b><small>${window.t('cards')}</small></div><div class="tile"><b>${shown.filter(t => t.open).length}</b><small>${window.t('openJoin')}</small></div></div>
     </section>

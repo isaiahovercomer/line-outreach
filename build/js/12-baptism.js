@@ -11,7 +11,7 @@ const baptDay = c => { const d = baptDate(c); return d ? `${d.getFullYear()}/${d
 function baptSection(c) {
   if (c.baptized) {
     return `<div class="bapt-done no-shot"><p>${ICON.party} ${window.t('baptDone', { date: baptDay(c), by: c.baptizedBy || '' })}</p>
-      <div class="btn-row"><button type="button" class="btn bapt" data-act="baptShow" data-id="${esc(c.id)}">${window.t('baptCard')}</button><button type="button" class="btn plain" data-act="baptUndo" data-id="${esc(c.id)}">${window.t('baptUndo')}</button></div></div>`;
+      <div class="btn-row"><button type="button" class="btn bapt" data-act="baptShow" data-id="${esc(c.id)}">${window.t('baptCard')}</button>${c.canEdit || (c.baptizedById ? c.baptizedById === TEAM.me.userId : c.baptizedBy === TEAM.me.name) ? `<button type="button" class="btn plain" data-act="baptUndo" data-id="${esc(c.id)}">${window.t('baptUndo')}</button>` : ''}</div></div>`;
   }
   if (!c.fu) return '';
   return `<button type="button" class="btn bapt bapt-go no-shot" data-act="baptMark" data-id="${esc(c.id)}">${ICON.party} ${window.t('baptBtn')}</button>`;
@@ -77,7 +77,7 @@ setInterval(async () => {
     const sig = x => x.cards.map(c => c.id + (c.baptized || '')).join('|');
     cachePut('team', { teamId: tid }, fresh);
     if (sig(fresh) !== sig(TEAM) && PAGE === 'team' && !busy()) { TEAM = fresh; renderTeam(true); }
-  } catch (e) {}
+  } catch (e) { if (TEAM) lostAccess(e, ckey('team', { teamId: TEAM.team.id }), { teamId: TEAM.team.id }); }
 }, 60000);
 
 Object.assign(ACTS, {

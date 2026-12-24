@@ -6,7 +6,7 @@ function listTable(cards, id, opt = {}) {
   const named = cards.filter(c => c.name);
   return `${named.length ? `<div class="pray-bar">${prayBtn(named.map(c => c.id), t('allToPrayCard'))}</div>` : ''}<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>${t('nameColumn')}</th><th>${t('genderColumn')}</th><th>${t('ageColumn')}</th><th>${t('openColumn')}</th><th>${t('outreachWorker')}</th></tr></thead><tbody>
     ${cards.map((c, i) => `<tr class="row ${c.urgent ? 'urgent' : ''}" data-act="toggleRow" data-id="${esc(c.id)}" aria-expanded="${OPEN_ROWS.has(c.id)}" tabindex="0">
-      <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${flagShort(f)}</i>`).join('')}</td>
+      <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${flagCh(f)}</i>`).join('')}</td>
       <td>${esc(choiceLabel(c.gender)) || '—'}</td><td>${esc(choiceLabel(c.age)) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
       ${OPEN_ROWS.has(c.id) ? `<tr class="detail"><td colspan="6">${cardHtml(c, { showSes: opt.showSes })}</td></tr>` : ''}`).join('')}
   </tbody></table></div><p class="tbl-hint no-shot">${t('openContactHint')}</p>`;
@@ -76,7 +76,7 @@ function renderPray() {
     <div class="sec-h"><div><h2>${t('prayerWall')}</h2><p class="muted small">${esc(TEAM.team.title)}</p></div>${tools('pray', 'pray-wall', `${TEAM.team.title}-代禱牆`, `<button type="button" class="tool proj-btn" data-act="project" data-k="all">${ICON.screen}<span>${t('project')}</span></button>`)}</div>
     ${urgent.length ? `<p class="urgent-sum">${ICON.star} ${t('urgentCount', {count: urgent.length})}${urgent.map(c => esc(c.name || t('unnamed'))).join('、')}</p>` : ''}
     <div class="blocks">${FLAGS.map(f => { const l = prayNames(f.k); return `<div class="pblock" id="pb-${f.k}" style="--fc:${f.color}">
-      <div class="pb-h"><span class="pb-ch">${flagShort(f)}</span><b>${flagLong(f)}</b><span class="n">${l.length}</span>${tools(`pray:${f.k}`, `pb-${f.k}`, `代禱牆-${f.label}`, `<button type="button" class="tool" data-act="project" data-k="${f.k}" aria-label="${t('project')}">${ICON.screen}<span>${t('project')}</span></button>`)}</div>
+      <div class="pb-h"><span class="pb-ch">${flagCh(f)}</span><b>${flagLong(f)}</b><span class="n">${l.length}</span>${tools(`pray:${f.k}`, `pb-${f.k}`, `代禱牆-${f.label}`, `<button type="button" class="tool" data-act="project" data-k="${f.k}" aria-label="${t('project')}">${ICON.screen}<span>${t('project')}</span></button>`)}</div>
       <div class="pb-names">${l.map(c => `<span class="pn ${c.urgent ? 'hot' : ''} ${c.baptized ? 'bapt' : ''}" data-act="prayCard" data-id="${esc(c.id)}">${c.baptized ? ICON.party : c.urgent ? ICON.star : ''}${esc(c.name || t('unnamed'))}<small>（${esc(c.owner)}）</small></span>`).join('') || `<span class="muted small">${t('noPeople')}</span>`}</div></div>`; }).join('')}</div>
     <p class="muted small no-shot pray-tip">${t('prayerTip')}</p>
   </section>`;

@@ -17,7 +17,7 @@ const HEADERS = {
   '時段': ['時段代碼', '隊代碼', '名稱', '日期', '開始', '結束', '地點', '計數項目', '建立者 userId', '建立者', '建立時間', '備註', '分類色調'],
   '計數': ['時段代碼', '隊代碼', 'LINE userId', '計數', '加入時間', '更新時間'],
   '名單卡': ['卡片代碼', '隊代碼', '時段代碼', '開展者 userId', '開展者', '姓名', '身分', '年齡段', '手機', 'LINE ID', '地址', '敞開程度', '照片',
-    '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間', '受浸日期', '受浸記錄者'],
+    '福', '家', '排', '區', '迫切代禱', '備註', '建立時間', '更新時間', '受浸日期', '受浸記錄者', '受浸前在家', '受浸記錄者ID'],
   '管理員': ['LINE userId', '名稱'],
 };
 const TM = { ID: 0, TITLE: 1, DESC: 2, START: 3, END: 4, THEME: 5, CODE: 6, OPEN: 7, CREATOR: 8, CREATED: 9, IMAGE: 10, IG: 11, SHEET: 12 };
@@ -28,7 +28,7 @@ const SES_COLORS = ['street', 'campus', 'door', 'park', 'youth', 'event', 'home'
 function sesColor(v) { return SES_COLORS.indexOf(String(v || '')) >= 0 ? String(v) : ''; }
 const CT = { SID: 0, TID: 1, UID: 2, COUNTS: 3, JOINED: 4, UPDATED: 5 };
 const CD = { ID: 0, TID: 1, SID: 2, UID: 3, UNAME: 4, NAME: 5, GENDER: 6, AGE: 7, PHONE: 8, LINEID: 9, ADDR: 10, OPEN: 11, PHOTOS: 12,
-  FU: 13, JIA: 14, PAI: 15, QU: 16, URGENT: 17, NOTE: 18, CREATED: 19, UPDATED: 20, BAPT: 21, BAPTBY: 22 };
+  FU: 13, JIA: 14, PAI: 15, QU: 16, URGENT: 17, NOTE: 18, CREATED: 19, UPDATED: 20, BAPT: 21, BAPTBY: 22, PREJIA: 23, BAPTUID: 24 };
 
 /** 計數項目（順序就是畫面上的順序） */
 const ITEMS = ['contact', 'visit', 'tract', 'preach', 'call', 'valid'];
@@ -53,6 +53,12 @@ function setup() {
   ['D:D', 'E:E', 'G:G'].forEach(c => sheet(SH.TEAMS).getRange(c).setNumberFormat('@'));
   ['D:D', 'E:E', 'F:F'].forEach(c => sheet(SH.SESSIONS).getRange(c).setNumberFormat('@'));
   ['I:I', 'J:J'].forEach(c => sheet(SH.CARDS).getRange(c).setNumberFormat('@')); // 手機、LINE ID 保留開頭的 0
+  // 使用者自己打的文字欄位一律存成純文字：開頭是 = + - @ 不會變成公式，「1/2」不會被轉成日期
+  ['B:C'].forEach(c => sheet(SH.TEAMS).getRange(c).setNumberFormat('@'));
+  ['C:C', 'G:G', 'J:J', 'L:L'].forEach(c => sheet(SH.SESSIONS).getRange(c).setNumberFormat('@'));
+  ['E:F', 'K:K', 'S:S', 'W:W'].forEach(c => sheet(SH.CARDS).getRange(c).setNumberFormat('@'));
+  ['C:D'].forEach(c => sheet(SH.MEMBERS).getRange(c).setNumberFormat('@'));
+  ['B:B'].forEach(c => sheet(SH.PEOPLE).getRange(c).setNumberFormat('@'));
   const def = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   sessionSheet();
@@ -80,7 +86,7 @@ function doPost(e) {
       case 'enjoyState':    out = { ok: true, enjoy: enjoyState(T().tid) }; break;
       case 'enjoyPick':     out = { ok: true, enjoy: enjoyPick(T(), req.id) }; break;
       case 'enjoyReset':    out = { ok: true, enjoy: enjoyReset(T(), req.k) }; break;
-      case 'exportCards':   out = Object.assign({ ok: true }, exportCards(T())); break;
+      case 'exportCards':   need(T(), 'contacts'); out = Object.assign({ ok: true }, exportCards(T())); break; // 試算表有手機、地址等，只給能看聯絡資料的人
       case 'saveFriendLink': out = { ok: true, friendLink: saveFriendLink(user, req.link) }; break;
       case 'myData':        out = { ok: true, ...myData(user) }; break;
       case 'deleteMyData':  out = { ok: true, ...deleteMyData(user) }; break;
@@ -97,7 +103,7 @@ function doPost(e) {
       // 後台：建立者管理自己建立的開展隊；平台管理員管理全部
       case 'adminTeams':    out = { ok: true, ...adminTeams(user) }; break;
       case 'adminUpdate':   needTeamAdmin(user, req.teamId); out = { ok: true, team: updateTeam(req.teamId, req.team || {}) }; break;
-      case 'adminSetOpen':  (req.teamIds || []).forEach(id => { needTeamAdmin(user, id); setTeamOpen(id, !!req.open); }); out = { ok: true, ...adminTeams(user) }; break;
+      case 'adminSetOpen':  (req.teamIds || []).forEach(id => needTeamAdmin(user, id)); (req.teamIds || []).forEach(id => setTeamOpen(id, !!req.open)); out = { ok: true, ...adminTeams(user) }; break;
       case 'adminDelete':   (req.teamIds || []).forEach(id => needTeamAdmin(user, id)); (req.teamIds || []).forEach(id => deleteTeam(id)); out = { ok: true, ...adminTeams(user) }; break;
       case 'setMember':     need(T(), 'manage'); setMember(T(), req.userId, req.title, req.perms); out = { ok: true, ...teamPayload(user, T()) }; break;
       case 'removeMember':  need(T(), 'manage'); removeMember(T(), req.userId); out = { ok: true, ...teamPayload(user, T()) }; break;
@@ -278,7 +284,7 @@ function str(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200)
 function ymdOf(v) { if (v instanceof Date) return fmt(v, 'yyyy-MM-dd'); const s = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
 function hhmm(v) { const s = v instanceof Date ? fmt(v, 'HH:mm') : str(v, 5); return /^\d{2}:\d{2}$/.test(s) ? s : ''; }
 function timeStr(v) { return v instanceof Date ? fmt(v, 'yyyy/M/d HH:mm') : String(v || ''); }
-function newId(prefix) { return prefix + fmt(new Date(), 'yyMMddHHmmss') + Math.floor(Math.random() * 900 + 100); }
+function newId(prefix) { return prefix + fmt(new Date(), 'yyMMddHHmmss') + Utilities.getUuid().replace(/-/g, '').slice(0, 6); } // 同一秒建立多筆也不會撞號
 function deleteRowsWhere(name, test) {
   const sh = sheet(name), data = sh.getDataRange().getValues();
   let n = 0;
@@ -327,10 +333,12 @@ const SHEET_HEAD = ['時段日期', '開展時段', '姓名', '照片', '身分'
 function cardSheetRows(tid) {
   const ses = {}; rows(SH.SESSIONS).filter(r => String(r[SS.TID]) === tid).forEach(r => { ses[String(r[SS.ID])] = r; });
   const sesDate = s => s ? (s[SS.DATE] instanceof Date ? fmt(s[SS.DATE], 'yyyy/MM/dd') : String(s[SS.DATE] || '')) : '';
+  const sesKey = s => { const d = s && s[SS.DATE]; if (d instanceof Date) return fmt(d, 'yyyyMMdd'); const m = String(d || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + m[2].padStart(2, '0') + m[3].padStart(2, '0') : ''; }; // 用真正的日期排序（12/5 在 12/15 前面）
   const sesName = s => s ? String(s[SS.TITLE] || s[SS.PLACE] || '') : '';
   const yes = v => v ? '✓' : '';
-  return rows(SH.CARDS).filter(r => String(r[CD.TID]) === tid).map(rowToCard)
-    .sort((a, b) => (sesDate(ses[a.sessionId]) + a.created).localeCompare(sesDate(ses[b.sessionId]) + b.created))
+  const at = r => r[CD.CREATED] instanceof Date ? fmt(r[CD.CREATED], 'yyyyMMddHHmmss') : String(r[CD.CREATED] || '');
+  return rows(SH.CARDS).filter(r => String(r[CD.TID]) === tid)
+    .sort((a, b) => (sesKey(ses[String(a[CD.SID])]) + at(a)).localeCompare(sesKey(ses[String(b[CD.SID])]) + at(b))).map(rowToCard)
     .map(c => { const s = ses[c.sessionId]; return [sesDate(s), sesName(s), c.name, sheetPhoto(c.photos), c.gender, c.age, c.phone, c.lineId, c.address, c.open, yes(c.fu), yes(c.jia), yes(c.pai), yes(c.qu), yes(c.urgent), c.baptized ? c.baptized.slice(0, 10) : '', c.note, c.owner, c.created]; });
 }
 /** 把最新名單整份寫進那個開展隊的試算表 */
@@ -343,6 +351,9 @@ function sheetPhoto(photos) {
 function writeCardSheet(tid, sheetId) {
   const ss = SpreadsheetApp.openById(sheetId), sh = ss.getSheets()[0], body = cardSheetRows(tid), w = SHEET_HEAD.length;
   sh.clearContents();
+  // 試算表列數、欄數不夠就先補上（新建的試算表很小，直接寫會超出範圍）
+  if (sh.getMaxRows() < body.length + 2) sh.insertRowsAfter(sh.getMaxRows(), body.length + 2 - sh.getMaxRows());
+  if (sh.getMaxColumns() < w + 2) sh.insertColumnsAfter(sh.getMaxColumns(), w + 2 - sh.getMaxColumns());
   sh.getRange(1, 1, 1, w).setValues([SHEET_HEAD]).setFontWeight('bold').setBackground('#F3EBDD');
   if (body.length) {
     const formulas = body.map(r => [r[SHEET_PHOTO_COL]]);
@@ -358,18 +369,22 @@ function writeCardSheet(tid, sheetId) {
   return body.length;
 }
 function markSheetDirty(tid) {
-  try { const p = PropertiesService.getScriptProperties(), d = JSON.parse(p.getProperty('sheetDirty') || '{}'); d[tid] = 1; p.setProperty('sheetDirty', JSON.stringify(d)); } catch (e) {}
+  const l = IN_LOCK ? null : LockService.getScriptLock(); // 已經在鎖裡就不要再鎖、也不要提早放掉
+  try { if (l) l.waitLock(5000); const p = PropertiesService.getScriptProperties(), d = JSON.parse(p.getProperty('sheetDirty') || '{}'); d[tid] = Date.now(); p.setProperty('sheetDirty', JSON.stringify(d)); } catch (e) {} finally { try { if (l) l.releaseLock(); } catch (e) {} }
 }
 /** 每 5 分鐘由時間觸發器執行：有變動的開展隊才同步 */
 function syncDirtySheets() {
   const p = PropertiesService.getScriptProperties(), d = JSON.parse(p.getProperty('sheetDirty') || '{}');
   const tids = Object.keys(d); if (!tids.length) return;
-  p.setProperty('sheetDirty', '{}');
+  const done = [];
   tids.forEach(tid => {
     const f = findRow(SH.TEAMS, TM.ID, tid), id = f && String(f.r[TM.SHEET] || '');
-    if (!id) return;
-    try { writeCardSheet(tid, id); } catch (e) { console.log('同步失敗 ' + tid + '：' + e.message); }
+    if (!id) { done.push(tid); return; }
+    try { writeCardSheet(tid, id); done.push(tid); } catch (e) { console.log('同步失敗 ' + tid + '：' + e.message); } // 失敗的留著，下次再同步
   });
+  // 同步期間又有新變動（時間比較新）的，標記留著
+  const l = LockService.getScriptLock(); l.waitLock(10000);
+  try { const now = JSON.parse(p.getProperty('sheetDirty') || '{}'); done.forEach(tid => { if (now[tid] === d[tid]) delete now[tid]; }); p.setProperty('sheetDirty', JSON.stringify(now)); } finally { l.releaseLock(); }
 }
 /** 在編輯器執行一次：每 5 分鐘自動同步名單試算表 */
 function installSyncTrigger() {
@@ -382,7 +397,7 @@ function exportCards(ctx) {
   let id = String(f.r[TM.SHEET] || ''), fresh = false;
   if (id) { try { DriveApp.getFileById(id).getName(); } catch (e) { id = ''; } }
   if (!id) {
-    const ss = SpreadsheetApp.create(`${ctx.team.title} 記名名單（自動同步）`, 2, SHEET_HEAD.length);
+    const ss = SpreadsheetApp.create(`${ctx.team.title} 記名名單（自動同步）`);
     ss.getSheets()[0].setName('記名名單');
     id = ss.getId(); fresh = true;
     const it = DriveApp.getFoldersByName('開展隊匯出名單'), folder = it.hasNext() ? it.next() : DriveApp.createFolder('開展隊匯出名單');
@@ -396,7 +411,7 @@ function exportCards(ctx) {
   const count = writeCardSheet(ctx.tid, id);
   if (fresh) { const sh0 = SpreadsheetApp.openById(id).getSheets()[0]; sh0.autoResizeColumns(1, SHEET_HEAD.length); sh0.setColumnWidth(SHEET_PHOTO_COL + 1, 90); }
   const file = DriveApp.getFileById(id);
-  if (fresh) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); // 每次都設定：第一次中途失敗，下次也會補上
   return { url: `https://docs.google.com/spreadsheets/d/${id}/edit`, title: file.getName(), count };
 }
 function saveProfile(user, name) {
@@ -427,7 +442,9 @@ function findTeam(id) { const f = findRow(SH.TEAMS, TM.ID, id); if (!f) throw ne
 function teamValues(input) {
   const title = str(input.title, 40);
   if (!title) throw new Error('請填寫開展隊名稱');
-  return [title, str(input.desc, 300), ymdOf(input.start), ymdOf(input.end), THEMES.indexOf(input.theme) >= 0 ? input.theme : 'gospel'];
+  const st = ymdOf(input.start), en = ymdOf(input.end);
+  if (st && en && en < st) throw new Error('結束日期不能早於開始日期');
+  return [title, str(input.desc, 300), st, en, THEMES.indexOf(input.theme) >= 0 ? input.theme : 'gospel'];
 }
 function createTeam(user, input, myName) {
   if (myName) saveProfile(user, myName);
@@ -475,6 +492,10 @@ function deleteTeam(id) {
     deleteRowsWhere(SH.COUNTS, r => String(r[CT.TID]) === id);
     deleteRowsWhere(SH.CARDS, r => String(r[CD.TID]) === id);
   });
+  try { // 指令碼屬性容量有限：一起清掉這隊的享受材料紀錄、同步標記
+    const p = PropertiesService.getScriptProperties(); p.deleteProperty('enjoy.' + id);
+    const d = JSON.parse(p.getProperty('sheetDirty') || '{}'); if (d[id]) { delete d[id]; p.setProperty('sheetDirty', JSON.stringify(d)); }
+  } catch (e) {}
 }
 
 /* ---------- 隊員與權限 ---------- */
@@ -551,7 +572,9 @@ function sessionValues(input) {
   if (!date) throw new Error('請選擇日期');
   const items = cleanItems(input.items);
   if (!items.length) throw new Error('至少勾選一個計數項目');
-  return [str(input.title, 40), date, hhmm(input.start), hhmm(input.end), str(input.place, 80), JSON.stringify(items)];
+  const st = hhmm(input.start), en = hhmm(input.end);
+  if (st && en && en < st) throw new Error('結束時間不能早於開始時間');
+  return [str(input.title, 40), date, st, en, str(input.place, 80), JSON.stringify(items)];
 }
 function findSession(ctx, sid) {
   const f = findRow(SH.SESSIONS, SS.ID, sid);
@@ -575,7 +598,7 @@ function createSessionRows(ctx, base, slots) {
   const rowsS = [], rowsC = [], ids = [], now = new Date();
   slots.forEach((sl, i) => {
     const v = sessionValues(Object.assign({}, base, { date: sl.date, start: sl.start, end: sl.end }));
-    const id = 'S' + fmt(now, 'yyMMddHHmmss') + String(100 + i) + Math.floor(Math.random() * 90 + 10);
+    const id = 'S' + fmt(now, 'yyMMddHHmmss') + String(100 + i) + Utilities.getUuid().replace(/-/g, '').slice(0, 4);
     ids.push(id);
     rowsS.push([id, ctx.tid].concat(v, [ctx.uid, ctx.name, now, str(base.note, 300), sesColor(base.color)]));
     rowsC.push([id, ctx.tid, ctx.uid, '{}', now, now]);
@@ -602,6 +625,8 @@ function deleteSessionRow(ctx, sid) {
   markSheetDirty(ctx.tid);
   const f = findSession(ctx, sid);
   if (!canEditSession(ctx, f)) throw new Error('只有建立這個時段的人可以刪除');
+  if (!ctx.perms.editAll && !ctx.perms.manage && rows(SH.CARDS).some(r => String(r[CD.SID]) === sid && String(r[CD.UID]) !== ctx.uid))
+    throw new Error('這個時段裡有別人記的名單卡片，請先請他們刪除，或請負責人刪除這個時段');
   withLock(() => {
     sheet(SH.SESSIONS).deleteRow(findSession(ctx, sid).row);
     deleteRowsWhere(SH.COUNTS, r => String(r[CT.SID]) === sid);
@@ -628,8 +653,11 @@ function addSessionParts(ctx, sid, people) {
     const members = new Set(memberRows(ctx.tid).map(r => String(r[MB.UID])));
     const parts = new Set(rows(SH.COUNTS).filter(r => String(r[CT.SID]) === sid).map(r => String(r[CT.UID])));
     list.forEach(p => {
-      if (!people.has(p.uid)) { sheet(SH.PEOPLE).appendRow([p.uid, p.name, '', now]); people.add(p.uid); }
-      if (!members.has(p.uid)) { sheet(SH.MEMBERS).appendRow([ctx.tid, p.uid, p.name, '隊員', 'session', now]); members.add(p.uid); }
+      if (!members.has(p.uid)) {
+        if (!ctx.perms.manage) return; // 只有能管理隊員的人才能直接把人加進開展隊；其他人只能把已經是隊員的人排進時段
+        if (!people.has(p.uid)) { sheet(SH.PEOPLE).appendRow([p.uid, p.name, '', now]); people.add(p.uid); }
+        sheet(SH.MEMBERS).appendRow([ctx.tid, p.uid, p.name, '隊員', 'session', now]); members.add(p.uid);
+      }
       if (!parts.has(p.uid)) { sheet(SH.COUNTS).appendRow([sid, ctx.tid, p.uid, '{}', now, now]); parts.add(p.uid); added++; }
     });
   });
@@ -642,7 +670,7 @@ function leaveSession(ctx, sid) {
 }
 function saveCounts(ctx, sid, counts) {
   const f = findSession(ctx, sid), items = parseJson(f.r[SS.ITEMS], ITEMS) || ITEMS, clean = {};
-  ITEMS.forEach(k => { const n = Math.floor(Number(counts && counts[k])); if (n > 0) clean[k] = Math.min(n, 99999); });
+  ITEMS.filter(k => items.indexOf(k) >= 0).forEach(k => { const n = Math.floor(Number(counts && counts[k])); if (n > 0) clean[k] = Math.min(n, 99999); }); // 只收這個時段有的計數項目
   return withLock(() => {
     const sh = sheet(SH.COUNTS), data = sh.getDataRange().getValues(), now = new Date();
     for (let i = 1; i < data.length; i++) {
@@ -667,7 +695,7 @@ function rowToCard(r) {
     photos: String(r[CD.PHOTOS] || '').split(/\s+/).filter(u => /^https:\/\//.test(u)),
     fu: isTrue(r[CD.FU]), jia: isTrue(r[CD.JIA]), pai: isTrue(r[CD.PAI]), qu: isTrue(r[CD.QU]), urgent: isTrue(r[CD.URGENT]),
     note: String(r[CD.NOTE] || ''), created: timeStr(r[CD.CREATED]), updated: timeStr(r[CD.UPDATED]),
-    baptized: r[CD.BAPT] instanceof Date ? fmt(r[CD.BAPT], "yyyy-MM-dd'T'HH:mm") : String(r[CD.BAPT] || ''), baptizedBy: String(r[CD.BAPTBY] || '') };
+    baptized: r[CD.BAPT] instanceof Date ? fmt(r[CD.BAPT], "yyyy-MM-dd'T'HH:mm") : String(r[CD.BAPT] || ''), baptizedBy: String(r[CD.BAPTBY] || ''), baptizedById: String(r[CD.BAPTUID] || '') };
 }
 function canEditCard(ctx, r) { return String(r[CD.UID]) === ctx.uid || ctx.perms.editAll || ctx.perms.manage; }
 function cardValues(c) {
@@ -679,17 +707,24 @@ function cardValues(c) {
 function saveCard(ctx, c) {
   markSheetDirty(ctx.tid);
   const v = cardValues(c), now = new Date();
-  if (!v.slice(0, 7).some(x => x) && !v[7]) throw new Error('至少填一個欄位再儲存');
+  const empty = !v.slice(0, 7).some(x => x) && !v[7]; // 看不到聯絡資料的人改別人卡片時，空白的聯絡欄位會保留原值，等下面確認過再擋
   return withLock(() => {
     const sh = sheet(SH.CARDS);
     if (c.id) {
       const f = findRow(SH.CARDS, CD.ID, c.id);
       if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片，可能已經被刪除');
       if (!canEditCard(ctx, f.r)) throw new Error('只能修改自己記的名單');
+      // 看不到聯絡資料的人（例如只有「編輯所有卡片」）改別人的卡片：手機、LINE、地址、照片、備註他看不到，保留原本的，不要被空白蓋掉
+      const hide = !ctx.perms.contacts && String(f.r[CD.UID]) !== ctx.uid;
+      if (hide) [CD.PHONE, CD.LINEID, CD.ADDR, CD.PHOTOS, CD.NOTE].forEach(col => { v[col - CD.NAME] = f.r[col]; });
+      if (!v.slice(0, 7).some(x => x) && !v[7]) throw new Error('至少填一個欄位再儲存');
       sh.getRange(f.row, CD.NAME + 1, 1, v.length).setValues([v]);
       sh.getRange(f.row, CD.UPDATED + 1).setValue(now);
-      return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+      const out = Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+      if (hide) { out.phone = out.lineId = out.address = out.note = ''; out.photos = []; out.hidden = true; }
+      return out;
     }
+    if (empty) throw new Error('至少填一個欄位再儲存');
     findSession(ctx, c.sessionId);
     if (!rows(SH.COUNTS).some(r => String(r[CT.SID]) === c.sessionId && String(r[CT.UID]) === ctx.uid)) sheet(SH.COUNTS).appendRow([c.sessionId, ctx.tid, ctx.uid, '{}', now, now]);
     const row = [newId('C'), ctx.tid, c.sessionId, ctx.uid, ctx.name].concat(v, [now, now]);
@@ -706,7 +741,9 @@ function setCardFlags(ctx, id, flags) {
     FLAGS.forEach(k => { if (flags[k] != null) sh.getRange(f.row, FLAG_COL[k] + 1).setValue(!!flags[k]); });
     if (flags.urgent != null) sh.getRange(f.row, CD.URGENT + 1).setValue(!!flags.urgent);
     sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
-    return Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+    const c = Object.assign(rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]), { canEdit: true });
+    if (!ctx.perms.contacts && c.ownerId !== ctx.uid) { c.phone = c.lineId = c.address = c.note = ''; c.photos = []; c.hidden = true; }
+    return c;
   });
 }
 /** 代禱牆「福」：帶他受浸得救了！從「福」移到「家」（已在「家」就合併）；隊裡任何人都可以按；取消只有按的人、記名者或管理者可以（取消時放回「福」） */
@@ -715,15 +752,18 @@ function markBaptized(ctx, id, on) {
   return withLock(() => {
     const f = findRow(SH.CARDS, CD.ID, id), sh = sheet(SH.CARDS);
     if (!f || String(f.r[CD.TID]) !== ctx.tid) throw new Error('找不到這張記名卡片');
-    if (!sh.getRange(1, CD.BAPT + 1, 1, 2).getValues()[0][0]) sh.getRange(1, CD.BAPT + 1, 1, 2).setValues([['受浸日期', '受浸記錄者']]);
+    if (!sh.getRange(1, CD.BAPTUID + 1, 1, 1).getValues()[0][0]) sh.getRange(1, CD.BAPT + 1, 1, 4).setValues([['受浸日期', '受浸記錄者', '受浸前在家', '受浸記錄者ID']]);
     if (on) {
-      if (!(f.r[CD.BAPT] instanceof Date)) sh.getRange(f.row, CD.BAPT + 1, 1, 2).setValues([[new Date(), ctx.name || nameOf(ctx.uid)]]);
+      if (!isTrue(f.r[CD.FU]) && !(f.r[CD.BAPT] instanceof Date)) throw new Error('只有代禱牆「福」上的名字可以標記受浸得救');
+      if (!(f.r[CD.BAPT] instanceof Date)) sh.getRange(f.row, CD.BAPT + 1, 1, 4).setValues([[new Date(), ctx.name || nameOf(ctx.uid), isTrue(f.r[CD.JIA]), ctx.uid]]); // 記下原本有沒有在「家」，取消時照原樣放回
       sh.getRange(f.row, CD.FU + 1).setValue(false);
       sh.getRange(f.row, CD.JIA + 1).setValue(true);
     } else {
-      if (String(f.r[CD.BAPTBY]) !== (ctx.name || nameOf(ctx.uid)) && !canEditCard(ctx, f.r)) throw new Error('只有記錄的人、記名者或管理者可以取消');
-      sh.getRange(f.row, CD.BAPT + 1, 1, 2).setValues([['', '']]);
+      const byId = String(f.r[CD.BAPTUID] || ''), mine = byId ? byId === ctx.uid : String(f.r[CD.BAPTBY]) === (ctx.name || nameOf(ctx.uid)); // 用 userId 比對，同名的人不會互通
+      if (!mine && !canEditCard(ctx, f.r)) throw new Error('只有記錄的人、記名者或管理者可以取消');
+      sh.getRange(f.row, CD.BAPT + 1, 1, 4).setValues([['', '', '', '']]);
       sh.getRange(f.row, CD.FU + 1).setValue(true);
+      if (f.r[CD.PREJIA] !== '' && f.r[CD.PREJIA] != null) sh.getRange(f.row, CD.JIA + 1).setValue(isTrue(f.r[CD.PREJIA]));
     }
     sh.getRange(f.row, CD.UPDATED + 1).setValue(new Date());
     const c = rowToCard(sh.getRange(f.row, 1, 1, HEADERS['名單卡'].length).getValues()[0]);

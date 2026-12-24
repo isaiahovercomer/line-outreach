@@ -190,7 +190,7 @@
   .urgent-sum svg { width: 15px; height: 15px; vertical-align: -2px; }
   .blocks { display: grid; gap: 12px; }
   .pblock { border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--fc) 35%, transparent); background: color-mix(in srgb, var(--fc) 6%, var(--paper)); padding: 12px; }
-  .pb-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .pb-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; min-width: 0; }
   .pb-h b { font-size: 16px; }
   .pb-h .tools { margin-left: auto; }
   .pb-ch { width: 34px; height: 34px; border-radius: 10px; background: var(--fc); color: #fff; display: grid; place-items: center; font-family: var(--serif); font-weight: 900; font-size: 19px; flex: none; }
@@ -567,3 +567,5 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .ej-who svg { width: 18px; height: 18px; flex: none; }
 .modal .ej-who, .modal .ej-who span { color: #1F6B47 !important; font-size: 14px !important; font-weight: 700 !important; margin: 0 !important; }
 .modal .ej-who { margin: 0 0 12px !important; background: #E3F1E8; }
+a.btn { text-align: center; text-decoration: none; box-sizing: border-box; }
+.pcard.hidden-c .ct { display: none; }
