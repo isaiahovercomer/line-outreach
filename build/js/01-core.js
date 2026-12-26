@@ -91,7 +91,7 @@ const THEMES = {
 };
 const themeOf = t => THEMES[t && t.theme] || THEMES.gospel;
 /** 開展隊圖標：有圖片就顯示圖片，沒有就用色調底＋名稱第一個字 */
-const teamIcon = (t, cls = 'team-icon') => t && t.image ? `<img class="${cls}" src="${esc(t.image)}" alt="" loading="lazy">` : `<span class="${cls} ph" style="--tc:${themeOf(t).btn}" aria-hidden="true">${esc(String((t && t.title) || '開').trim().slice(0, 1))}</span>`;
+const teamIcon = (t, cls = 'team-icon') => t && t.image ? `<img class="${cls}" src="${esc(t.image)}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} ph" style="--tc:${themeOf(t).btn}" aria-hidden="true">${esc(String((t && t.title) || '開').trim().slice(0, 1))}</span>`;
 const themeVars = th => `--line:${th.btn};--line-dark:${th.band};--chrome:${th.band};--marigold:${th.notch};--paper:${th.paper}`;
 
 /* ================= 確認視窗 ================= */
