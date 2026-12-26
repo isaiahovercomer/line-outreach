@@ -569,3 +569,14 @@ header.top .help { min-width: 44px; min-height: 44px; }
 .modal .ej-who { margin: 0 0 12px !important; background: #E3F1E8; }
 a.btn { text-align: center; text-decoration: none; box-sizing: border-box; }
 .pcard.hidden-c .ct { display: none; }
+
+/* 次要文字與手機操作區 */
+:root { --ink-2: #53554e; }
+.app-ver { opacity: 1; }
+input::placeholder, textarea::placeholder { color: #62645d; opacity: 1; }
+@media (max-width: 600px) {
+  button, [role="button"] { min-height: 44px; min-width: 44px; }
+  .app-ver a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+.tour-btns button { min-height: 44px; }
+.mydata-link { min-height: 44px; line-height: 44px; }
