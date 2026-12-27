@@ -79,3 +79,7 @@
 - 修改時段（建立、修改、刪除、退出）後端直接回傳整隊最新資料，不再多問一次；加入／退出／刪除時段畫面先變，失敗才退回
 - Apps Script 每次呼叫本身約 1 秒（Google 的固定開銷，後端運算約 0.1 秒），所以重點是少呼叫、先顯示
 
+## 前台部署（Cloudflare Pages 網頁上傳）
+- 用 Cloudflare 網頁「Create deployment」上傳時不會編譯 `functions/` 資料夾，所以「安裝單一開展隊到手機桌面」用的 `/app-manifest` 另外寫在 `_worker.js`（Pages 進階模式，網頁上傳也有效）。兩份邏輯要一致；用 wrangler 部署時 `_worker.js` 優先。
+- 上傳的檔案：`index.html`、`_headers`、`_worker.js`、`manifest.webmanifest`、`sw.js`、`icons/`、`img/`、`lib/`、`functions/`（打包成 zip 上傳）。
+
