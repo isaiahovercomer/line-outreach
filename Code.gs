@@ -607,6 +607,7 @@ function createSessionRow(ctx, input) {
   withLock(() => {
     sheet(SH.SESSIONS).appendRow([id, ctx.tid].concat(v, [ctx.uid, ctx.name, now, str(input.note, 300), sesColor(input.color)]));
     sheet(SH.COUNTS).appendRow([id, ctx.tid, ctx.uid, '{}', now, now]); // 建立者自動加入
+    ttLinkSessions(ctx, [{ id, title: v[0], date: v[1], start: v[2], end: v[3], place: v[4] }]); // 自動放進開展隊時間表
   });
   return id;
 }
@@ -627,6 +628,7 @@ function createSessionRows(ctx, base, slots) {
     const ss = sheet(SH.SESSIONS), cs = sheet(SH.COUNTS);
     ss.getRange(ss.getLastRow() + 1, 1, rowsS.length, rowsS[0].length).setValues(rowsS);
     cs.getRange(cs.getLastRow() + 1, 1, rowsC.length, rowsC[0].length).setValues(rowsC);
+    ttLinkSessions(ctx, rowsS.map(r => ({ id: r[SS.ID], title: r[SS.TITLE], date: r[SS.DATE], start: r[SS.START], end: r[SS.END], place: r[SS.PLACE] }))); // 自動放進開展隊時間表
   });
   return ids;
 }
@@ -639,6 +641,7 @@ function updateSession(ctx, sid, input) {
     const g = findSession(ctx, sid);
     sheet(SH.SESSIONS).getRange(g.row, SS.TITLE + 1, 1, v.length).setValues([v]);
     sheet(SH.SESSIONS).getRange(g.row, SS.NOTE + 1, 1, 2).setValues([[str(input.note, 300), sesColor(input.color)]]);
+    ttSyncSession(ctx, { id: sid, title: v[0], date: v[1], start: v[2], end: v[3], place: v[4] }); // 時間表上那一格跟著改
   });
 }
 function deleteSessionRow(ctx, sid) {
@@ -651,6 +654,7 @@ function deleteSessionRow(ctx, sid) {
   withLock(() => {
     const g = findSession(ctx, sid), photos = photoCandidates(r => String(r[CD.SID]) === sid);
     sheet(SH.SESSIONS).deleteRow(g.row);
+    ttUnlinkSession(ctx.tid, sid, true); // 時間表上只為這個時段排的那一格一起拿掉
     deleteRowsWhere(SH.COUNTS, r => String(r[CT.SID]) === sid);
     deleteRowsWhere(SH.CARDS, r => String(r[CD.SID]) === sid);
     trashUnusedPhotos(photos);
@@ -1012,19 +1016,23 @@ function enjoyReset(ctx, k) {
    版本：ttver.<隊代碼>，有人改就換新，前端每 20 秒比對，不一樣才重新讀。
    同步到 Full-time：每人每隊一組同步碼（時間表同步工作表），Full-time 拿同步碼來讀（ttFeed），單向、唯讀。 */
 const TT_SHEET = '時間表', TT_SUB = '時間表同步';
-const TT_HEAD = ['隊代碼', '區塊ID', '週一日期', '星期', '開始格', '結束格', '標題', '類別', '更新者', '更新時間'];
+const TT_HEAD = ['隊代碼', '區塊ID', '週一日期', '星期', '開始格', '結束格', '標題', '類別', '更新者', '更新時間', '開展時段'];
 const TT_SUB_HEAD = ['同步碼', '隊代碼', 'LINE userId', '建立時間'];
-const TB = { TID: 0, ID: 1, WEEK: 2, DAY: 3, START: 4, END: 5, TITLE: 6, CAT: 7, BY: 8, AT: 9 };
+const TB = { TID: 0, ID: 1, WEEK: 2, DAY: 3, START: 4, END: 5, TITLE: 6, CAT: 7, BY: 8, AT: 9, SIDS: 10 };
 const TT_CATS = ['spiritual', 'shepherding', 'cat-fellowship', 'meeting', 'life', 'gospel', 'rest']; // P H C M S G R（和 Full-time 的全時間時間表分類同一組 id）
-const TT_SLOTS = 36;
+const TT_SLOTS = 36, TT_HEAD_OK = {};
 function ttSheet(name, head) {
   let sh = ssObj().getSheetByName(name);
-  if (!sh) { sh = ssObj().insertSheet(name); sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('C:C').setNumberFormat('@'); sh.getRange('G:G').setNumberFormat('@'); }
+  if (!sh) { sh = ssObj().insertSheet(name); sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('C:C').setNumberFormat('@'); sh.getRange('G:G').setNumberFormat('@'); sh.getRange('K:K').setNumberFormat('@'); }
+  else if (head.length > 10 && !TT_HEAD_OK[name]) { // 舊的時間表工作表補上新欄位標題
+    if (!sh.getRange(1, head.length).getValue()) { sh.getRange(1, head.length).setValue(head[head.length - 1]).setFontWeight('bold'); sh.getRange('K:K').setNumberFormat('@'); }
+    TT_HEAD_OK[name] = true;
+  }
   return sh;
 }
 function ttProp(k, v) { const p = PropertiesService.getScriptProperties(); if (v === undefined) return p.getProperty(k) || ''; p.setProperty(k, v); return v; }
 function ttVer(tid) { return ttProp('ttver.' + tid); }
-function ttBump(tid) { return ttProp('ttver.' + tid, String(Date.now())); }
+function ttBump(tid) { const old = Number(ttVer(tid)) || 0; return ttProp('ttver.' + tid, String(Math.max(Date.now(), old + 1))); } // 一定換新，同一毫秒改兩次也不會一樣
 function ttMode(tid) { return ttProp('ttmode.' + tid) === 'all' ? 'all' : 'lead'; }
 function ttCanEdit(ctx) { return ttMode(ctx.tid) === 'all' || !!ctx.perms.manage || ctx.team.ownerId === ctx.uid; }
 function ttWeekOf(v) {
@@ -1037,7 +1045,7 @@ function ttWeekOf(v) {
 function ttRowToBlock(r) {
   return { id: String(r[TB.ID]), week: r[TB.WEEK] instanceof Date ? fmt(r[TB.WEEK], 'yyyy-MM-dd') : String(r[TB.WEEK]), day: Number(r[TB.DAY]) || 0,
     start: Number(r[TB.START]) || 0, end: Number(r[TB.END]) || 0, title: String(r[TB.TITLE] || ''), cat: TT_CATS.indexOf(String(r[TB.CAT])) >= 0 ? String(r[TB.CAT]) : 'gospel',
-    by: String(r[TB.BY] || ''), at: r[TB.AT] instanceof Date ? fmt(r[TB.AT], 'yyyy/M/d HH:mm') : String(r[TB.AT] || '') };
+    by: String(r[TB.BY] || ''), at: r[TB.AT] instanceof Date ? fmt(r[TB.AT], 'yyyy/M/d HH:mm') : String(r[TB.AT] || ''), sids: ttSids(r) };
 }
 function ttRows(tid) { const sh = ttSheet(TT_SHEET, TT_HEAD), v = sh.getDataRange().getValues(); const out = []; for (let i = 1; i < v.length; i++) if (String(v[i][TB.TID]) === tid) out.push({ row: i + 1, r: v[i] }); return out; }
 function ttBlocks(tid) { return ttRows(tid).map(x => ttRowToBlock(x.r)).sort((a, b) => (a.week + a.day + String(100 + a.start)).localeCompare(b.week + b.day + String(100 + b.start))); }
@@ -1050,7 +1058,7 @@ function ttClean(b) {
   const title = str(b.title, 40);
   if (!title) throw new Error('請填寫內容');
   const cat = TT_CATS.indexOf(String(b.cat)) >= 0 ? String(b.cat) : 'gospel';
-  return { id: str(b.id, 40), week, day, start, end, title, cat };
+  return { id: str(b.id, 40), week, day, start, end, title, cat, ses: b.ses === true };
 }
 function ttSave(ctx, input) {
   if (!ttCanEdit(ctx)) throw new Error('這個開展隊的時間表只有隊長可以編輯');
@@ -1059,20 +1067,31 @@ function ttSave(ctx, input) {
     const sh = ttSheet(TT_SHEET, TT_HEAD), list = ttRows(ctx.tid);
     const clash = list.find(x => String(x.r[TB.ID]) !== b.id && ttRowToBlock(x.r).week === b.week && Number(x.r[TB.DAY]) === b.day && Number(x.r[TB.START]) < b.end && Number(x.r[TB.END]) > b.start);
     if (clash) throw new Error(`和「${String(clash.r[TB.TITLE])}」的時間重疊了`);
-    const row = [ctx.tid, b.id || newId('B'), b.week, b.day, b.start, b.end, b.title, b.cat, ctx.name || '', new Date()];
     const f = b.id ? list.find(x => String(x.r[TB.ID]) === b.id) : null;
     if (b.id && !f) throw new Error('這一格已經被刪除了');
+    let sids = f ? ttSids(f.r) : [], note = '';
+    if (sids.length === 1) ttSessionFromBlock(ctx, sids[0], b); // 已經連著開展時段：時段的日期、時間、名稱跟著改
+    else if (!sids.length && b.ses) { // 新排的開展時段：自動建立在開展紀錄
+      if (ctx.perms.session || ctx.perms.manage) sids = [ttNewSession(ctx, b)];
+      else note = '你沒有建立開展時段的權限，只排進了時間表';
+    }
+    const row = [ctx.tid, b.id || newId('B'), b.week, b.day, b.start, b.end, b.title, b.cat, ctx.name || '', new Date(), sids.join(',')];
     if (f) sh.getRange(f.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
     ttBump(ctx.tid);
-    return ttPayload(ctx);
+    return Object.assign(ttPayload(ctx), { note, sesChanged: !!sids.length });
   });
 }
 function ttDelete(ctx, id) {
   if (!ttCanEdit(ctx)) throw new Error('這個開展隊的時間表只有隊長可以編輯');
   return withLock(() => {
     const f = ttRows(ctx.tid).find(x => String(x.r[TB.ID]) === String(id));
-    if (f) { ttSheet(TT_SHEET, TT_HEAD).deleteRow(f.row); ttBump(ctx.tid); }
-    return ttPayload(ctx);
+    let kept = 0, removed = 0;
+    if (f) {
+      ttSheet(TT_SHEET, TT_HEAD).deleteRow(f.row);
+      ttSids(f.r).forEach(sid => { if (ttDropSession(ctx, sid)) removed++; else kept++; }); // 連著的開展時段：還沒有紀錄的一起刪，有紀錄的保留
+      ttBump(ctx.tid);
+    }
+    return Object.assign(ttPayload(ctx), { kept, removed, sesChanged: kept + removed > 0 });
   });
 }
 /** 把某一週整週複製到另一週（目標週原本有的會先清掉） */
@@ -1084,11 +1103,15 @@ function ttCopyWeek(ctx, from, to) {
     const sh = ttSheet(TT_SHEET, TT_HEAD), list = ttRows(ctx.tid);
     const src = list.map(x => ttRowToBlock(x.r)).filter(b => b.week === from);
     if (!src.length) throw new Error('那一週還沒有排任何時段');
-    list.filter(x => ttRowToBlock(x.r).week === to).map(x => x.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
-    const now = new Date(), out = src.map(b => [ctx.tid, newId('B'), to, b.day, b.start, b.end, b.title, b.cat, ctx.name || '', now]);
+    const old = list.filter(x => ttRowToBlock(x.r).week === to);
+    old.map(x => x.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    old.forEach(x => ttSids(x.r).forEach(sid => ttDropSession(ctx, sid)));
+    const now = new Date(), canSes = ctx.perms.session || ctx.perms.manage;
+    const out = src.map(b => [ctx.tid, newId('B'), to, b.day, b.start, b.end, b.title, b.cat, ctx.name || '', now,
+      b.sids.length && canSes ? ttNewSession(ctx, { week: to, day: b.day, start: b.start, end: b.end, title: b.title }) : '']); // 原本是開展時段的，下週也建立開展時段
     sh.getRange(sh.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
     ttBump(ctx.tid);
-    return ttPayload(ctx);
+    return Object.assign(ttPayload(ctx), { sesChanged: out.some(r => r[10]) });
   });
 }
 function ttClearWeek(ctx, week) {
@@ -1096,9 +1119,12 @@ function ttClearWeek(ctx, week) {
   week = ttWeekOf(week);
   return withLock(() => {
     const sh = ttSheet(TT_SHEET, TT_HEAD);
-    ttRows(ctx.tid).filter(x => ttRowToBlock(x.r).week === week).map(x => x.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    const old = ttRows(ctx.tid).filter(x => ttRowToBlock(x.r).week === week);
+    old.map(x => x.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    let kept = 0, removed = 0;
+    old.forEach(x => ttSids(x.r).forEach(sid => { if (ttDropSession(ctx, sid)) removed++; else kept++; }));
     ttBump(ctx.tid);
-    return ttPayload(ctx);
+    return Object.assign(ttPayload(ctx), { kept, removed, sesChanged: kept + removed > 0 });
   });
 }
 function ttSetMode(ctx, mode) {
@@ -1132,3 +1158,95 @@ function ttFeed(token) {
   const team = rowToTeam(f.r);
   return { team: { id: tid, title: team.title }, ver: ttVer(tid), blocks: ttBlocks(tid).map(b => ({ id: b.id, week: b.week, day: b.day, start: b.start, end: b.end, title: b.title, cat: b.cat })) };
 }
+
+/* ---------- 開展時段 ⇄ 開展隊時間表：建立開展時段就排進時間表；在時間表排「開展時段」就建立開展時段 ---------- */
+function ttSids(r) { return String(r[TB.SIDS] || '').split(',').map(x => x.trim()).filter(Boolean); }
+/** 'HH:mm' → 格（0＝5:30）；開始取整格往前、結束往後補滿 */
+function ttSlotOf(t, up) { const m = /^(\d{2}):(\d{2})$/.exec(String(t || '')); if (!m) return -1; const v = (Number(m[1]) * 60 + Number(m[2]) - 330) / 30; return up ? Math.ceil(v) : Math.floor(v); }
+function ttTimeOf(slot) { const m = 330 + slot * 30; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+function ttYmd(d) { return d instanceof Date ? fmt(d, 'yyyy-MM-dd') : String(d || '').slice(0, 10); }
+/** 時段的日期、時間 → 時間表的週、星期、格（沒有開始時間、或整段在 5:30 前 23:30 後就不排） */
+function ttRangeOf(date, start, end) {
+  const ymd = ttYmd(date); if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  let a = ttSlotOf(start, false); if (a === -1 && !/^\d{2}:\d{2}$/.test(String(start || ''))) return null;
+  let b = /^\d{2}:\d{2}$/.test(String(end || '')) ? ttSlotOf(end, true) : a + 2;
+  if (b <= a) b = a + 1;
+  a = Math.max(0, a); b = Math.min(TT_SLOTS, b);
+  if (b <= a) return null;
+  const d = new Date(ymd + 'T12:00:00Z'), day = (d.getUTCDay() + 6) % 7, mon = new Date(d.getTime() - day * 86400000);
+  return { week: mon.toISOString().slice(0, 10), day, start: a, end: b };
+}
+function ttSesTitle(s) { return str(s.title || s.place || '開展', 40); }
+/** 新的開展時段放進時間表：同一個時間已經有開展時段那一格就併進去；跟別的格重疊就不排（時段照樣建立） */
+function ttLinkSessions(ctx, list) {
+  const sh = ttSheet(TT_SHEET, TT_HEAD), rowsTT = ttRows(ctx.tid), now = new Date();
+  let n = 0;
+  list.forEach(s => {
+    const g = ttRangeOf(s.date, s.start, s.end); if (!g) return;
+    const same = rowsTT.find(x => { const b = ttRowToBlock(x.r); return b.week === g.week && b.day === g.day && b.start === g.start && b.end === g.end && b.sids.length; });
+    if (same) { const ids = ttSids(same.r).concat([s.id]); same.r[TB.SIDS] = ids.join(','); sh.getRange(same.row, TB.SIDS + 1).setValue(same.r[TB.SIDS]); n++; return; }
+    if (rowsTT.some(x => { const b = ttRowToBlock(x.r); return b.week === g.week && b.day === g.day && b.start < g.end && b.end > g.start; })) return;
+    const row = [ctx.tid, newId('B'), g.week, g.day, g.start, g.end, ttSesTitle(s), 'gospel', ctx.name || '', now, s.id];
+    sh.appendRow(row);
+    rowsTT.push({ row: sh.getLastRow(), r: row });
+    n++;
+  });
+  if (n) ttBump(ctx.tid);
+}
+/** 開展時段改了日期、時間、名稱：時間表那一格跟著改（那一格只連這個時段時；改到會撞到別的格就不動） */
+function ttSyncSession(ctx, s) {
+  const sh = ttSheet(TT_SHEET, TT_HEAD), list = ttRows(ctx.tid);
+  const f = list.find(x => ttSids(x.r).indexOf(s.id) >= 0);
+  if (!f) { ttLinkSessions(ctx, [s]); return; }
+  const sids = ttSids(f.r);
+  if (sids.length > 1) { // 那一格還連著別的時段：把這個時段拆出來另外排
+    sh.getRange(f.row, TB.SIDS + 1).setValue(sids.filter(x => x !== s.id).join(','));
+    ttLinkSessions(ctx, [s]);
+    return;
+  }
+  const g = ttRangeOf(s.date, s.start, s.end);
+  if (!g) return;
+  const clash = list.some(x => x.row !== f.row && (() => { const b = ttRowToBlock(x.r); return b.week === g.week && b.day === g.day && b.start < g.end && b.end > g.start; })());
+  if (clash) return;
+  sh.getRange(f.row, TB.WEEK + 1, 1, 5).setValues([[g.week, g.day, g.start, g.end, ttSesTitle(s)]]);
+  ttBump(ctx.tid);
+}
+/** 開展時段刪掉了：時間表上那一格拿掉這個時段；那一格只為它排的就整格刪 */
+function ttUnlinkSession(tid, sid, dropEmpty) {
+  const sh = ssObj().getSheetByName(TT_SHEET); if (!sh) return;
+  const v = sh.getDataRange().getValues();
+  for (let i = v.length - 1; i >= 1; i--) {
+    if (String(v[i][TB.TID]) !== tid) continue;
+    const ids = ttSids(v[i]); if (ids.indexOf(sid) < 0) continue;
+    const rest = ids.filter(x => x !== sid);
+    if (!rest.length && dropEmpty) sh.deleteRow(i + 1); else sh.getRange(i + 1, TB.SIDS + 1).setValue(rest.join(','));
+  }
+  ttBump(tid);
+}
+/** 從時間表建立開展時段（建立者自動加入；計數項目全部勾） */
+function ttNewSession(ctx, b) {
+  const id = newId('S'), now = new Date(), date = ttAddDaysYmd(b.week, b.day);
+  sheet(SH.SESSIONS).appendRow([id, ctx.tid, str(b.title, 40), date, ttTimeOf(b.start), ttTimeOf(b.end), '', JSON.stringify(ITEMS), ctx.uid, ctx.name, now, '', sesColor('')]);
+  sheet(SH.COUNTS).appendRow([id, ctx.tid, ctx.uid, '{}', now, now]);
+  delete MEMO[SH.SESSIONS]; delete MEMO[SH.COUNTS]; // 同一次請求後面還要讀，丟掉舊的暫存
+  return id;
+}
+function ttAddDaysYmd(ymd, n) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+/** 時間表那一格改了：連著的開展時段日期、時間、名稱跟著改 */
+function ttSessionFromBlock(ctx, sid, b) {
+  const f = findRow(SH.SESSIONS, SS.ID, sid); if (!f || String(f.r[SS.TID]) !== ctx.tid) return;
+  sheet(SH.SESSIONS).getRange(f.row, SS.TITLE + 1, 1, 4).setValues([[str(b.title, 40), ttAddDaysYmd(b.week, b.day), ttTimeOf(b.start), ttTimeOf(b.end)]]);
+}
+/** 時間表刪掉連著開展時段的那一格：時段還沒有任何紀錄（沒有名單卡片、沒有計數、只有建立者）就一起刪；有紀錄的保留在開展紀錄 */
+function ttDropSession(ctx, sid) {
+  const f = findRow(SH.SESSIONS, SS.ID, sid); if (!f || String(f.r[SS.TID]) !== ctx.tid) return true;
+  const parts = rows(SH.COUNTS).filter(r => String(r[CT.SID]) === sid);
+  const used = rows(SH.CARDS).some(r => String(r[CD.SID]) === sid) || parts.length > 1 ||
+    parts.some(r => { try { const c = JSON.parse(r[CT.COUNTS] || '{}'); return Object.keys(c).some(k => Number(c[k]) > 0); } catch (e) { return false; } });
+  if (used) return false;
+  sheet(SH.SESSIONS).deleteRow(f.row);
+  deleteRowsWhere(SH.COUNTS, r => String(r[CT.SID]) === sid);
+  delete MEMO[SH.SESSIONS]; delete MEMO[SH.COUNTS]; // 列號變了，丟掉舊的暫存
+  return true;
+}
+

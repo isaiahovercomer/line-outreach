@@ -184,7 +184,7 @@ document.addEventListener('focusin', e => { if (e.target.matches('[data-cnt]')) 
 /* ================= 使用教學（金框導覽） =================
    之後加功能時：新步驟標上 since: 新版本號，並把 TOUR_VERSION 加 1 */
 const TOUR_KEY = 'outreach.tour';
-const TOUR_VERSION = 8;
+const TOUR_VERSION = 9;
 const q1 = sel => document.querySelector(sel);
 const TOUR_STEPS = [
   // ---- 首頁 ----
@@ -207,7 +207,7 @@ const TOUR_STEPS = [
   { since: 1, where: 'team', tab: 'pray', target: () => q1('.pblock'), title: '代禱牆', text: '依福（受浸）、家（家聚會）、排（小排）、區（主日）分區，名字後面括號是接觸的人；點名字可以看記名卡片。' },
   { since: 1, where: 'team', tab: 'mem', target: () => q1('#invite'), title: '邀請與管理隊員', text: '把邀請連結發到 LINE 群組讓大家加入；負責人可以幫每位隊員設定職稱和權限，也可以修改開展隊設定。' },
   { since: 1, where: 'team', tab: 'rec', target: () => q1('.team-top .help'), title: '隨時重看教學', text: '之後想再看一次，按右上角的「？」就可以。' },
-  { since: 8, where: 'team', tab: 'rec', target: () => q1('.tt-btn'), title: '開展隊時間表', text: '全隊共用一份週時間表（跟 Full-time 一樣每格 30 分鐘），一人排好全隊同步；按「同步到我的 Full-time」，就會放進自己的 Full-time 時間表，之後自動更新。' },
+  { since: 9, where: 'team', tab: 'rec', target: () => q1('.tt-btn'), title: '開展隊時間表', text: '全隊共用一份週時間表（跟 Full-time 一樣每格 30 分鐘），一人排好全隊同步。建立開展時段會自動排進時間表；在時間表勾「這是開展時段」，也會自動建立開展時段。按「同步到我的 Full-time」，就會放進自己的 Full-time 時間表。' },
 ];
 /** 首頁和開展隊頁各有一段教學，第一次進去時各看一次 */
 const whereNow = () => TEAM && $app.querySelector('.team-wrap') ? 'team' : 'home';

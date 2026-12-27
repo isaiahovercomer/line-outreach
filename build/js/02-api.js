@@ -289,6 +289,7 @@ function demoTt(d, me, action, p) {
     [0, 1, 2, 3, 4, 5].forEach(i => d.tt.blocks.push(B(i, 1, 3, '晨興', 'spiritual'), B(i, 6, 8, '交通禱告', 'cat-fellowship'), B(i, 9, 15, '社區出訪', 'gospel'), B(i, 15, 17, '午餐休息', 'rest')));
     [1, 3].forEach(i => d.tt.blocks.push(B(i, 27, 31, '家聚會', 'shepherding')));
     d.tt.blocks.push(B(6, 8, 13, '主日聚會', 'meeting'));
+    if (d.sessions[0]) d.tt.blocks[2].sids = [d.sessions[0].id]; // 預覽：週一出訪連著一個開展時段
   }
   const tt = d.tt, ok = () => ({ ok: true, tt: { mode: tt.mode, canEdit: true, ver: tt.ver, blocks: JSON.parse(JSON.stringify(tt.blocks)) } }), bump = () => { tt.ver = String(Date.now()); };
   if (action === 'ttLink') return { ok: true, token: 'T' + '0'.repeat(40) };
@@ -296,8 +297,17 @@ function demoTt(d, me, action, p) {
   if (action === 'ttSave') {
     const b = p.block; if (!b.title) throw new Error('請填寫內容');
     if (tt.blocks.some(x => x.id !== b.id && x.week === b.week && x.day === b.day && x.start < b.end && x.end > b.start)) throw new Error('時間重疊了');
-    const nb = { ...b, id: b.id || 'B' + Date.now(), by: d.people[me] || '', at: '剛剛' };
+    const old = tt.blocks.find(x => x.id === b.id), nb = { ...b, id: b.id || 'B' + Date.now(), by: d.people[me] || '', at: '剛剛', sids: old ? old.sids || [] : [] };
+    if (!nb.sids.length && b.ses) { // 預覽：建立開展時段
+      const tm = x => { const m = 330 + x * 30; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+      const dt = new Date(b.week + 'T12:00:00'); dt.setDate(dt.getDate() + b.day);
+      const id = 'S' + Date.now(), date = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      d.sessions.push({ id, title: b.title, date, start: tm(b.start), end: tm(b.end), place: '', items: ['contact', 'visit', 'tract', 'preach', 'call', 'valid'], creatorId: me });
+      d.counts.push({ sid: id, userId: me, counts: {} }); nb.sids = [id];
+    }
+    delete nb.ses;
     const i = tt.blocks.findIndex(x => x.id === b.id); if (i >= 0) tt.blocks[i] = nb; else tt.blocks.push(nb); bump();
+    return { ...ok(), sesChanged: !!nb.sids.length };
   }
   if (action === 'ttDelete') { tt.blocks = tt.blocks.filter(x => x.id !== p.id); bump(); }
   if (action === 'ttCopyWeek') { tt.blocks = tt.blocks.filter(x => x.week !== p.to).concat(tt.blocks.filter(x => x.week === p.from).map((x, i) => ({ ...x, id: 'C' + Date.now() + i, week: p.to }))); bump(); }

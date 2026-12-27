@@ -30,6 +30,14 @@ const ttDayNames = () => LANG === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sa
 const ttDayShort = () => LANG === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'LD'] : ['一', '二', '三', '四', '五', '六', '主日'];
 const ttWeekBlocks = () => (TT ? TT.blocks : []).filter(b => b.week === TT_WEEK);
 
+/** 時間表改到開展時段（建立、改時間、刪除）：背景重新讀整隊資料，開展紀錄頁的時段列表跟著更新 */
+async function ttTeamRefresh(r) {
+  if (r && r.note) toast(r.note);
+  if (r && r.kept) toast(window.t('ttKept', { n: r.kept }));
+  if (!r || !r.sesChanged || !TEAM) return;
+  try { const x = await api('team', { teamId: TEAM.team.id }); cachePut('team', { teamId: TEAM.team.id }, x); TEAM = x; } catch (e) {}
+}
+const ttSesOf = b => (b.sids || []).map(id => (TEAM.sessions || []).find(x => x.id === id)).filter(Boolean);
 /** 開展紀錄頁上的入口 */
 function ttBtn() {
   return `<button class="tt-btn" type="button" data-act="tt"><span class="tt-ic" aria-hidden="true">${ICON.cal}</span><span class="tt-tx"><b>${window.t('ttTitle')}</b><small>${window.t('ttSub')}</small></span><span class="tt-go" aria-hidden="true">›</span></button>`;
@@ -77,7 +85,7 @@ function ttDayHtml(list, can) {
     const b = list.find(x => x.start === s);
     if (b) {
       const c = ttCat(b.cat), h = b.end - b.start;
-      rows.push(`<button type="button" class="tt-blk" style="--c:${c.color};--h:${h}" data-act="ttEdit" data-id="${esc(b.id)}"><span class="tt-t">${ttTime(b.start)}<br><small>${ttTime(b.end)}</small></span><span class="tt-b"><i>${c.code}</i><b>${esc(b.title)}</b><small>${esc(ttCatName(c))}</small></span></button>`);
+      rows.push(`<button type="button" class="tt-blk" style="--c:${c.color};--h:${h}" data-act="ttEdit" data-id="${esc(b.id)}"><span class="tt-t">${ttTime(b.start)}<br><small>${ttTime(b.end)}</small></span><span class="tt-b"><i>${c.code}</i><b>${esc(b.title)}</b><small>${esc(ttCatName(c))}${(b.sids || []).length ? `<em class="tt-sesb">${window.t('ttSesBadge')}</em>` : ''}</small></span></button>`);
       s = b.end;
     } else {
       rows.push(can ? `<button type="button" class="tt-empty" data-act="ttAdd" data-s="${s}"><span class="tt-t">${ttTime(s)}</span><span class="tt-plus">＋</span></button>` : `<div class="tt-empty"><span class="tt-t">${ttTime(s)}</span></div>`);
@@ -95,7 +103,7 @@ function ttWeekHtml(list, can) {
     for (let d = 0; d < 7; d++) {
       if (covered[`${d}:${s}`]) continue;
       const b = list.find(x => x.day === d && x.start === s);
-      if (b) { const c = ttCat(b.cat); tr += `<td rowspan="${b.end - b.start}" class="tt-cell" style="--c:${c.color}" data-act="ttEdit" data-id="${esc(b.id)}"><i>${c.code}</i>${esc(b.title)}</td>`; }
+      if (b) { const c = ttCat(b.cat); tr += `<td rowspan="${b.end - b.start}" class="tt-cell" style="--c:${c.color}" data-act="ttEdit" data-id="${esc(b.id)}"><i>${c.code}</i>${(b.sids || []).length ? '<b class="tt-sesdot" aria-hidden="true">●</b>' : ''}${esc(b.title)}</td>`; }
       else tr += can ? `<td class="tt-free" data-act="ttAdd" data-s="${s}" data-d="${d}"></td>` : '<td></td>';
     }
     cells.push(tr + '</tr>');
@@ -107,9 +115,10 @@ function ttWeekHtml(list, can) {
 function ttEditor(b) {
   const isNew = !b.id, can = TT && TT.canEdit, c = ttCat(b.cat);
   if (!can) { // 只能看：顯示內容
-    sheetBox(`<h2>${esc(b.title)}</h2><p class="muted">${esc(ttDayNames()[b.day])} ${ttMd(ttAddDays(b.week, b.day))}・${ttTime(b.start)}～${ttTime(b.end)}</p><p><span class="tt-chip" style="--c:${c.color}"><b>${c.code}</b>${esc(ttCatName(c))}</span></p>${b.by ? `<p class="muted small">${window.t('ttEditedBy', { name: esc(b.by), at: esc(b.at || '') })}</p>` : ''}<button type="button" class="btn plain" data-close style="width:100%">${window.t('close')}</button>`);
+    sheetBox(`<h2>${esc(b.title)}</h2><p class="muted">${esc(ttDayNames()[b.day])} ${ttMd(ttAddDays(b.week, b.day))}・${ttTime(b.start)}～${ttTime(b.end)}</p><p><span class="tt-chip" style="--c:${c.color}"><b>${c.code}</b>${esc(ttCatName(c))}</span></p>${b.by ? `<p class="muted small">${window.t('ttEditedBy', { name: esc(b.by), at: esc(b.at || '') })}</p>` : ''}${ttSesOf(b).map(x => `<button type="button" class="btn send" data-act="ttGoSes" data-id="${esc(x.id)}" style="width:100%;margin-bottom:8px">${window.t('ttGoSes')}${ttSesOf(b).length > 1 ? `：${esc(x.place || x.title || '')}` : ''}</button>`).join('')}<button type="button" class="btn plain" data-close style="width:100%">${window.t('close')}</button>`);
     return;
   }
+  const linked = ttSesOf(b), canSes = TEAM.me.perms.session || TEAM.me.perms.manage;
   const opt = (from, to, sel) => Array.from({ length: to - from + 1 }, (_, i) => from + i).map(s => `<option value="${s}"${s === sel ? ' selected' : ''}>${ttTime(s)}</option>`).join('');
   const box = sheetBox(`<form class="tt-form" novalidate><h2>${window.t(isNew ? 'ttAdd' : 'ttEditTitle')}</h2>
     <label class="field"><span>${window.t('ttWhat')}</span><input name="title" maxlength="40" value="${esc(b.title || '')}" placeholder="${window.t('ttWhatPh')}" required></label>
@@ -117,20 +126,23 @@ function ttEditor(b) {
     <div class="row3"><label class="field"><span>${window.t('ttDayLabel')}</span><select name="day">${ttDayNames().map((n, i) => `<option value="${i}"${i === b.day ? ' selected' : ''}>${esc(n)} ${ttMd(ttAddDays(b.week, i))}</option>`).join('')}</select></label>
       <label class="field"><span>${window.t('ttStart')}</span><select name="start">${opt(0, TT_SLOTS - 1, b.start)}</select></label>
       <label class="field"><span>${window.t('ttEnd')}</span><select name="end">${opt(1, TT_SLOTS, b.end)}</select></label></div>
+    ${linked.length ? `<div class="tt-link"><p>${window.t('ttLinked')}</p>${linked.map(x => `<button type="button" class="link-btn" data-act="ttGoSes" data-id="${esc(x.id)}">${esc(sesName(x))} ›</button>`).join('')}<p class="muted small">${window.t(linked.length === 1 ? 'ttLinkedHelp' : 'ttLinkedHelpMany')}</p></div>`
+      : canSes ? `<label class="check tt-mk"><input type="checkbox" name="ses"${isNew && c.id === 'gospel' ? ' checked' : ''}><span><b>${window.t('ttMakeSes')}</b><small>${window.t('ttMakeSesHelp')}</small></span></label>` : ''}
     ${b.by ? `<p class="muted small">${window.t('ttEditedBy', { name: esc(b.by), at: esc(b.at || '') })}</p>` : ''}
     <button type="submit" class="btn send" style="width:100%">${window.t('save')}</button>
     <div class="btn-row" style="margin-top:8px">${isNew ? '' : `<button type="button" class="btn plain danger-t" data-act="ttDel" data-id="${esc(b.id)}">${window.t('ttDelete')}</button>`}<button type="button" class="btn plain" data-close>${window.t('cancel')}</button></div></form>`);
   const f = box.querySelector('form');
+  if (isNew && f.elements.ses) f.querySelectorAll('input[name=cat]').forEach(x => x.addEventListener('change', () => { f.elements.ses.checked = f.elements.cat.value === 'gospel'; }));
   f.elements.start.addEventListener('change', () => { const s = +f.elements.start.value, e = +f.elements.end.value; if (e <= s) f.elements.end.value = String(Math.min(TT_SLOTS, s + 2)); });
   f.addEventListener('submit', async e => {
     e.preventDefault();
-    const blk = { id: b.id || '', week: b.week, day: +f.elements.day.value, start: +f.elements.start.value, end: +f.elements.end.value, title: f.elements.title.value.trim(), cat: f.elements.cat.value };
+    const blk = { id: b.id || '', week: b.week, day: +f.elements.day.value, start: +f.elements.start.value, end: +f.elements.end.value, title: f.elements.title.value.trim(), cat: f.elements.cat.value, ses: !!(f.elements.ses && f.elements.ses.checked) };
     if (!blk.title) { toast(window.t('ttNeedWhat')); f.elements.title.focus(); return; }
     if (blk.end <= blk.start) { toast(window.t('endBeforeStart')); return; }
     const clash = ttWeekBlocks().find(x => x.id !== blk.id && x.day === blk.day && x.start < blk.end && x.end > blk.start);
     if (clash) { toast(window.t('ttOverlap', { name: clash.title })); return; }
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;
-    try { const r = await api('ttSave', { teamId: TEAM.team.id, block: blk }); TT = r.tt; TT_DAY = blk.day; box.remove(); ttFlow(true); toast(window.t('ttSaved')); }
+    try { const r = await api('ttSave', { teamId: TEAM.team.id, block: blk }); TT = r.tt; TT_DAY = blk.day; box.remove(); ttFlow(true); toast(window.t(blk.ses && !linked.length && !r.note ? 'ttSavedSes' : 'ttSaved')); ttTeamRefresh(r); }
     catch (err) { toast(err.message); btn.disabled = false; }
   });
   if (isNew) setTimeout(() => f.elements.title.focus(), 50);
@@ -158,18 +170,20 @@ Object.assign(ACTS, {
   ttAdd: b => { const s = +b.dataset.s, d = b.dataset.d != null ? +b.dataset.d : TT_DAY; const used = ttWeekBlocks().filter(x => x.day === d && x.start > s).map(x => x.start); ttEditor({ week: TT_WEEK, day: d, start: s, end: Math.min(TT_SLOTS, s + 2, ...used), title: '', cat: 'gospel' }); },
   ttEdit: b => { const x = (TT ? TT.blocks : []).find(y => y.id === b.dataset.id); if (x) ttEditor(x); },
   ttDel: async b => {
-    if (!await confirmBox({ title: window.t('ttDelQ'), ok: window.t('ttDelete') })) return;
-    try { const r = await api('ttDelete', { teamId: TEAM.team.id, id: b.dataset.id }); TT = r.tt; $$('.modal.friend').forEach(x => x.remove()); ttFlow(true); } catch (e) { toast(e.message); }
+    const blk = (TT ? TT.blocks : []).find(x => x.id === b.dataset.id), linked = blk && (blk.sids || []).length;
+    if (!await confirmBox({ title: window.t('ttDelQ'), text: linked ? window.t('ttDelSesText') : '', ok: window.t('ttDelete') })) return;
+    try { const r = await api('ttDelete', { teamId: TEAM.team.id, id: b.dataset.id }); TT = r.tt; $$('.modal').forEach(x => x.remove()); ttFlow(true); ttTeamRefresh(r); } catch (e) { toast(e.message); }
   },
+  ttGoSes: b => { $$('.modal').forEach(x => x.remove()); TAB = 'rec'; SUB = b.dataset.id; renderTeam(); },
   ttCopy: async () => {
     const to = ttAddDays(TT_WEEK, 7), has = TT.blocks.some(b => b.week === to);
     if (!ttWeekBlocks().length) { toast(window.t('ttCopyNone')); return; }
     if (!await confirmBox({ title: window.t('ttCopyQ', { from: ttMd(TT_WEEK), to: ttMd(to) }), text: has ? window.t('ttCopyOverwrite') : '', ok: window.t('ttCopyOk'), danger: has })) return;
-    try { const r = await api('ttCopyWeek', { teamId: TEAM.team.id, from: TT_WEEK, to }); TT = r.tt; TT_WEEK = to; ttFlow(); toast(window.t('ttCopied')); } catch (e) { toast(e.message); }
+    try { const r = await api('ttCopyWeek', { teamId: TEAM.team.id, from: TT_WEEK, to }); TT = r.tt; TT_WEEK = to; ttFlow(); toast(window.t('ttCopied')); ttTeamRefresh(r); } catch (e) { toast(e.message); }
   },
   ttClear: async () => {
     if (!await confirmBox({ title: window.t('ttClearQ', { w: `${ttMd(TT_WEEK)}～${ttMd(ttAddDays(TT_WEEK, 6))}` }), text: window.t('ttClearText'), ok: window.t('ttClearWeek') })) return;
-    try { const r = await api('ttClearWeek', { teamId: TEAM.team.id, week: TT_WEEK }); TT = r.tt; ttFlow(true); } catch (e) { toast(e.message); }
+    try { const r = await api('ttClearWeek', { teamId: TEAM.team.id, week: TT_WEEK }); TT = r.tt; ttFlow(true); ttTeamRefresh(r); } catch (e) { toast(e.message); }
   },
   ttSync: () => ttLinkOpen(),
 });
@@ -180,7 +194,10 @@ document.addEventListener('change', async e => {
 });
 
 Object.assign(I18N.zh, {
-  ttTitle: '開展隊時間表', ttSaved: '已儲存', ttDelete: '刪除', ttSub: '全隊共用的週時間表，可同步到 Full-time', ttPrevWeek: '上一週', ttNextWeek: '下一週', ttThisWeek: '本週',
+  ttTitle: '開展隊時間表', ttSaved: '已儲存', ttDelete: '刪除', ttSavedSes: '已儲存，也建立了開展時段',
+  ttSesBadge: '開展時段', ttGoSes: '前往開展時段', ttLinked: '這一格連著開展時段：', ttLinkedHelp: '在這裏改日期、時間、內容，開展時段會跟著改；開展時段那邊改了，這裏也會跟著改。', ttLinkedHelpMany: '這一格連著好幾個同時間的開展時段；在開展時段那邊改時間，會各自排開。',
+  ttMakeSes: '這是開展時段', ttMakeSesHelp: '儲存後自動在開展紀錄建立這個開展時段（你自動加入），之後兩邊的時間會一起改。', ttKept: '有 {n} 個開展時段已經有紀錄，保留在開展紀錄裏。',
+  ttDelSesText: '這一格連著開展時段：時段還沒有任何紀錄的會一起刪除；已經有名單卡片或計數的會保留在開展紀錄。', ttSub: '全隊共用的週時間表，可同步到 Full-time', ttPrevWeek: '上一週', ttNextWeek: '下一週', ttThisWeek: '本週',
   ttModeLabel: '誰可以編輯', ttModeLead: '只有隊長', ttModeAll: '人人都可以', ttModeLeadNote: '這份時間表只有隊長可以編輯，你可以查看，也可以同步到自己的 Full-time。', ttModeAllNote: '這份時間表人人都可以編輯，改了全隊會一起更新。',
   ttModeAllSet: '已改成人人都可以編輯', ttModeLeadSet: '已改成只有隊長可以編輯',
   ttDayView: '每日', ttWeekView: '一週總覽', ttEmpty: '這一天還沒有排。', ttEmptyCan: '這一天還沒有排，點時間就可以新增。',
@@ -189,10 +206,13 @@ Object.assign(I18N.zh, {
   ttWhat: '內容', ttWhatPh: '例如：晨興、出訪、交通禱告', ttCat: '分類', ttDayLabel: '哪一天', ttStart: '開始', ttEnd: '結束', ttNeedWhat: '請填寫內容',
   ttOverlap: '和「{name}」的時間重疊了', ttEditedBy: '{name} 最後修改（{at}）', ttDelQ: '刪除這個時段？', ttCopyNone: '這週還沒有排任何時段',
   ttCopyQ: '把 {from} 這週複製到 {to} 那週？', ttCopyOverwrite: '那一週已經排的會先清掉，換成這週的。', ttCopyOk: '複製', ttCopied: '已複製到下週',
-  ttClearQ: '清空 {w} 這週？', ttClearText: '這週排的時段會全部刪除，全隊的時間表都會一起清掉。', ttDemoSync: '正式版會打開 Full-time，把這份時間表同步到你的時間表',
+  ttClearQ: '清空 {w} 這週？', ttClearText: '這週排的時段會全部刪除，全隊的時間表都會一起清掉。連著的開展時段：還沒有紀錄的一起刪除，已經有紀錄的保留在開展紀錄。', ttDemoSync: '正式版會打開 Full-time，把這份時間表同步到你的時間表',
 });
 Object.assign(I18N.en, {
-  ttTitle: 'Team timetable', ttSaved: 'Saved', ttDelete: 'Delete', ttSub: 'A weekly timetable shared by the team; syncs to Full-time', ttPrevWeek: 'Previous week', ttNextWeek: 'Next week', ttThisWeek: 'This week',
+  ttTitle: 'Team timetable', ttSaved: 'Saved', ttDelete: 'Delete', ttSavedSes: 'Saved, and the outreach session was created',
+  ttSesBadge: 'Outreach session', ttGoSes: 'Open the outreach session', ttLinked: 'This block is linked to an outreach session:', ttLinkedHelp: 'Changing the date, time or content here also changes the session, and changes to the session update this block.', ttLinkedHelpMany: 'This block is linked to several sessions at the same time; changing a session’s time there gives it its own block.',
+  ttMakeSes: 'This is an outreach session', ttMakeSesHelp: 'When saved, the session is created in the outreach records (you join it automatically), and later time changes stay in sync on both sides.', ttKept: '{n} outreach session(s) already have records and were kept in the outreach records.',
+  ttDelSesText: 'This block is linked to an outreach session: sessions with no records are deleted too; those with contact cards or counts are kept in the outreach records.', ttSub: 'A weekly timetable shared by the team; syncs to Full-time', ttPrevWeek: 'Previous week', ttNextWeek: 'Next week', ttThisWeek: 'This week',
   ttModeLabel: 'Who can edit', ttModeLead: 'Leaders only', ttModeAll: 'Everyone', ttModeLeadNote: 'Only the team leaders can edit this timetable. You can view it and sync it to your Full-time.', ttModeAllNote: 'Everyone can edit this timetable; changes update for the whole team.',
   ttModeAllSet: 'Everyone can now edit', ttModeLeadSet: 'Only leaders can edit now',
   ttDayView: 'Day', ttWeekView: 'Week', ttEmpty: 'Nothing scheduled for this day.', ttEmptyCan: 'Nothing scheduled yet. Tap a time to add.',
@@ -201,5 +221,5 @@ Object.assign(I18N.en, {
   ttWhat: 'What', ttWhatPh: 'e.g. morning revival, visiting, prayer', ttCat: 'Category', ttDayLabel: 'Day', ttStart: 'Start', ttEnd: 'End', ttNeedWhat: 'Please fill in what it is',
   ttOverlap: 'This overlaps “{name}”', ttEditedBy: 'Last edited by {name} ({at})', ttDelQ: 'Delete this time block?', ttCopyNone: 'Nothing scheduled this week yet',
   ttCopyQ: 'Copy the week of {from} to the week of {to}?', ttCopyOverwrite: 'What is already in that week will be replaced.', ttCopyOk: 'Copy', ttCopied: 'Copied to next week',
-  ttClearQ: 'Clear the week of {w}?', ttClearText: 'All time blocks this week will be deleted for the whole team.', ttDemoSync: 'The live version opens Full-time and syncs this timetable to yours',
+  ttClearQ: 'Clear the week of {w}?', ttClearText: 'All time blocks this week will be deleted for the whole team. Linked outreach sessions with no records are deleted too; those with records are kept.', ttDemoSync: 'The live version opens Full-time and syncs this timetable to yours',
 });

@@ -645,3 +645,10 @@ button.tt-empty:hover .tt-plus, button.tt-empty:focus-visible .tt-plus { color: 
 .tt-form .row3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
 .tt-form select, .tt-form input { width: 100%; }
 .tt-load { padding: 30px 0; }
+.tt-sesb { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #2f6b4f; color: #fff; font-style: normal; font-size: 11px; line-height: 18px; }
+.tt-grid td.tt-cell .tt-sesdot { color: #2f6b4f; font-size: 8px; margin-right: 1px; vertical-align: 2px; }
+.tt-link { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(47,107,79,.08); }
+.tt-link p { margin: 0 0 4px; }
+.tt-link .link-btn { display: block; margin: 2px 0 6px; font-weight: 700; color: #2f6b4f; text-align: left; }
+.tt-mk { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(224,176,0,.1); }
+.tt-mk small { display: block; color: var(--ink-2); font-weight: 400; margin-top: 2px; }
