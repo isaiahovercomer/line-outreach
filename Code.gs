@@ -78,6 +78,8 @@ function doPost(e) {
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     reqDebug = !!req.debug; PERF.log.push('start:' + (Date.now() - PERF.t0));
+    // 開展隊時間表同步到 Full-time：用同步碼讀，不需要 LINE 登入（同步碼只有本人拿得到，退出開展隊就失效）
+    if (req.action === 'ttFeed') return json(Object.assign({ ok: true }, ttFeed(req.token)));
     const user = req.session && req.action !== 'session' ? userFromSession(req.session) : verifyIdToken(req.idToken);
     PERF.log.push('auth:' + (Date.now() - PERF.t0));
     const T = () => requireMember(user, req.teamId);
@@ -85,7 +87,14 @@ function doPost(e) {
       case 'session':       out = { ok: true, ...createSession(user) }; break;
       case 'home':          out = { ok: true, me: meOf(user), teams: listTeams(user) }; break;
       case 'saveProfile':   out = { ok: true, profile: saveProfile(user, req.name) }; break;
-      case 'enjoyState':    out = { ok: true, enjoy: enjoyState(T().tid) }; break;
+      case 'enjoyState':    out = { ok: true, enjoy: enjoyState(T().tid), ttVer: ttVer(T().tid) }; break;
+      case 'ttList':        out = Object.assign({ ok: true }, ttPayload(T())); break;
+      case 'ttSave':        out = Object.assign({ ok: true }, ttSave(T(), req.block)); break;
+      case 'ttDelete':      out = Object.assign({ ok: true }, ttDelete(T(), req.id)); break;
+      case 'ttCopyWeek':    out = Object.assign({ ok: true }, ttCopyWeek(T(), req.from, req.to)); break;
+      case 'ttClearWeek':   out = Object.assign({ ok: true }, ttClearWeek(T(), req.week)); break;
+      case 'ttSetMode':     out = Object.assign({ ok: true }, ttSetMode(T(), req.mode)); break;
+      case 'ttLink':        out = { ok: true, token: ttLink(T()) }; break;
       case 'enjoyPick':     out = { ok: true, enjoy: enjoyPick(T(), req.id) }; break;
       case 'enjoyReset':    out = { ok: true, enjoy: enjoyReset(T(), req.k) }; break;
       case 'exportCards':   need(T(), 'contacts'); out = Object.assign({ ok: true }, exportCards(T())); break; // 試算表有手機、地址等，只給能看聯絡資料的人
@@ -503,7 +512,8 @@ function deleteTeam(id) {
     trashUnusedPhotos(photos.concat([teamImage])); // 沒有被其他卡片或開展隊使用的照片：取消公開並移到垃圾桶
   });
   try { // 指令碼屬性容量有限：一起清掉這隊的享受材料紀錄、同步標記
-    const p = PropertiesService.getScriptProperties(); p.deleteProperty('enjoy.' + id);
+    const p = PropertiesService.getScriptProperties(); p.deleteProperty('enjoy.' + id); p.deleteProperty('ttmode.' + id); p.deleteProperty('ttver.' + id);
+    const tsh = ssObj().getSheetByName(TT_SHEET); if (tsh) { const tv = tsh.getDataRange().getValues(); for (let i = tv.length - 1; i >= 1; i--) if (String(tv[i][0]) === id) tsh.deleteRow(i + 1); }
     const d = JSON.parse(p.getProperty('sheetDirty') || '{}'); if (d[id]) { delete d[id]; p.setProperty('sheetDirty', JSON.stringify(d)); }
   } catch (e) {}
 }
@@ -994,4 +1004,131 @@ function enjoyPick(ctx, id) {
 function enjoyReset(ctx, k) {
   if (k !== 'v' && k !== 'h') throw new Error('材料類別不正確');
   return withLock(() => { const st = enjoyState(ctx.tid); st.used[k] = []; return enjoySaveState(ctx.tid, st); });
+}
+
+/* ---------- 開展隊時間表：跟 Full-time 一樣的週時間表（一週七天、每格 30 分鐘、5:30～23:00），全隊共用一張 ----------
+   每一格：週一日期（yyyy-MM-dd）、星期（0=週一…6=主日）、開始格／結束格（0＝5:30，36＝23:30）、標題、類別。
+   編輯權限：指令碼屬性 ttmode.<隊代碼> = lead（只有隊長：建立者與有「管理」權限的人，預設）或 all（人人都可以）。
+   版本：ttver.<隊代碼>，有人改就換新，前端每 20 秒比對，不一樣才重新讀。
+   同步到 Full-time：每人每隊一組同步碼（時間表同步工作表），Full-time 拿同步碼來讀（ttFeed），單向、唯讀。 */
+const TT_SHEET = '時間表', TT_SUB = '時間表同步';
+const TT_HEAD = ['隊代碼', '區塊ID', '週一日期', '星期', '開始格', '結束格', '標題', '類別', '更新者', '更新時間'];
+const TT_SUB_HEAD = ['同步碼', '隊代碼', 'LINE userId', '建立時間'];
+const TB = { TID: 0, ID: 1, WEEK: 2, DAY: 3, START: 4, END: 5, TITLE: 6, CAT: 7, BY: 8, AT: 9 };
+const TT_CATS = ['spiritual', 'shepherding', 'cat-fellowship', 'meeting', 'life', 'gospel', 'rest']; // P H C M S G R（和 Full-time 的全時間時間表分類同一組 id）
+const TT_SLOTS = 36;
+function ttSheet(name, head) {
+  let sh = ssObj().getSheetByName(name);
+  if (!sh) { sh = ssObj().insertSheet(name); sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('C:C').setNumberFormat('@'); sh.getRange('G:G').setNumberFormat('@'); }
+  return sh;
+}
+function ttProp(k, v) { const p = PropertiesService.getScriptProperties(); if (v === undefined) return p.getProperty(k) || ''; p.setProperty(k, v); return v; }
+function ttVer(tid) { return ttProp('ttver.' + tid); }
+function ttBump(tid) { return ttProp('ttver.' + tid, String(Date.now())); }
+function ttMode(tid) { return ttProp('ttmode.' + tid) === 'all' ? 'all' : 'lead'; }
+function ttCanEdit(ctx) { return ttMode(ctx.tid) === 'all' || !!ctx.perms.manage || ctx.team.ownerId === ctx.uid; }
+function ttWeekOf(v) {
+  const s = v instanceof Date ? fmt(v, 'yyyy-MM-dd') : str(v, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('週的日期不正確');
+  const d = new Date(s + 'T12:00:00Z');
+  if (isNaN(d) || d.getUTCDay() !== 1) throw new Error('週要從週一開始');
+  return s;
+}
+function ttRowToBlock(r) {
+  return { id: String(r[TB.ID]), week: r[TB.WEEK] instanceof Date ? fmt(r[TB.WEEK], 'yyyy-MM-dd') : String(r[TB.WEEK]), day: Number(r[TB.DAY]) || 0,
+    start: Number(r[TB.START]) || 0, end: Number(r[TB.END]) || 0, title: String(r[TB.TITLE] || ''), cat: TT_CATS.indexOf(String(r[TB.CAT])) >= 0 ? String(r[TB.CAT]) : 'gospel',
+    by: String(r[TB.BY] || ''), at: r[TB.AT] instanceof Date ? fmt(r[TB.AT], 'yyyy/M/d HH:mm') : String(r[TB.AT] || '') };
+}
+function ttRows(tid) { const sh = ttSheet(TT_SHEET, TT_HEAD), v = sh.getDataRange().getValues(); const out = []; for (let i = 1; i < v.length; i++) if (String(v[i][TB.TID]) === tid) out.push({ row: i + 1, r: v[i] }); return out; }
+function ttBlocks(tid) { return ttRows(tid).map(x => ttRowToBlock(x.r)).sort((a, b) => (a.week + a.day + String(100 + a.start)).localeCompare(b.week + b.day + String(100 + b.start))); }
+function ttPayload(ctx) { return { tt: { mode: ttMode(ctx.tid), canEdit: ttCanEdit(ctx), ver: ttVer(ctx.tid), blocks: ttBlocks(ctx.tid) } }; }
+function ttClean(b) {
+  b = b || {};
+  const week = ttWeekOf(b.week), day = Math.floor(Number(b.day)), start = Math.floor(Number(b.start)), end = Math.floor(Number(b.end));
+  if (!(day >= 0 && day <= 6)) throw new Error('星期不正確');
+  if (!(start >= 0 && end <= TT_SLOTS && end > start)) throw new Error('結束時間要晚於開始時間');
+  const title = str(b.title, 40);
+  if (!title) throw new Error('請填寫內容');
+  const cat = TT_CATS.indexOf(String(b.cat)) >= 0 ? String(b.cat) : 'gospel';
+  return { id: str(b.id, 40), week, day, start, end, title, cat };
+}
+function ttSave(ctx, input) {
+  if (!ttCanEdit(ctx)) throw new Error('這個開展隊的時間表只有隊長可以編輯');
+  const b = ttClean(input);
+  return withLock(() => {
+    const sh = ttSheet(TT_SHEET, TT_HEAD), list = ttRows(ctx.tid);
+    const clash = list.find(x => String(x.r[TB.ID]) !== b.id && ttRowToBlock(x.r).week === b.week && Number(x.r[TB.DAY]) === b.day && Number(x.r[TB.START]) < b.end && Number(x.r[TB.END]) > b.start);
+    if (clash) throw new Error(`和「${String(clash.r[TB.TITLE])}」的時間重疊了`);
+    const row = [ctx.tid, b.id || newId('B'), b.week, b.day, b.start, b.end, b.title, b.cat, ctx.name || '', new Date()];
+    const f = b.id ? list.find(x => String(x.r[TB.ID]) === b.id) : null;
+    if (b.id && !f) throw new Error('這一格已經被刪除了');
+    if (f) sh.getRange(f.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    ttBump(ctx.tid);
+    return ttPayload(ctx);
+  });
+}
+function ttDelete(ctx, id) {
+  if (!ttCanEdit(ctx)) throw new Error('這個開展隊的時間表只有隊長可以編輯');
+  return withLock(() => {
+    const f = ttRows(ctx.tid).find(x => String(x.r[TB.ID]) === String(id));
+    if (f) { ttSheet(TT_SHEET, TT_HEAD).deleteRow(f.row); ttBump(ctx.tid); }
+    return ttPayload(ctx);
+  });
+}
+/** 把某一週整週複製到另一週（目標週原本有的會先清掉） */
+function ttCopyWeek(ctx, from, to) {
+  if (!ttCanEdit(ctx)) throw new Error('這個開展隊的時間表只有隊長可以編輯');
+  from = ttWeekOf(from); to = ttWeekOf(to);
+  if (from === to) throw new Error('來源和目標是同一週');
+  return withLock(() => {
+    const sh = ttSheet(TT_SHEET, TT_HEAD), list = ttRows(ctx.tid);
+    const src = list.map(x => ttRowToBlock(x.r)).filter(b => b.week === from);
+    if (!src.length) throw new Error('那一週還沒有排任何時段');
+    list.filter(x => ttRowToBlock(x.r).week === to).map(x => x.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    const now = new Date(), out = src.map(b => [ctx.tid, newId('B'), to, b.day, b.start, b.end, b.title, b.cat, ctx.name || '', now]);
+    sh.getRange(sh.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
+    ttBump(ctx.tid);
+    return ttPayload(ctx);
+  });
+}
+function ttClearWeek(ctx, week) {
+  if (!ttCanEdit(ctx)) throw new Error('這個開展隊的時間表只有隊長可以編輯');
+  week = ttWeekOf(week);
+  return withLock(() => {
+    const sh = ttSheet(TT_SHEET, TT_HEAD);
+    ttRows(ctx.tid).filter(x => ttRowToBlock(x.r).week === week).map(x => x.row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    ttBump(ctx.tid);
+    return ttPayload(ctx);
+  });
+}
+function ttSetMode(ctx, mode) {
+  if (!ctx.perms.manage && ctx.team.ownerId !== ctx.uid) throw new Error('只有隊長可以改時間表的編輯權限');
+  ttProp('ttmode.' + ctx.tid, mode === 'all' ? 'all' : 'lead');
+  ttBump(ctx.tid);
+  return ttPayload(ctx);
+}
+/** 我的同步碼（每人每隊一組，重複按拿到同一組） */
+function ttLink(ctx) {
+  return withLock(() => {
+    const sh = ttSheet(TT_SUB, TT_SUB_HEAD), v = sh.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) if (String(v[i][1]) === ctx.tid && String(v[i][2]) === ctx.uid) return String(v[i][0]);
+    const token = 'T' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    sh.appendRow([token, ctx.tid, ctx.uid, new Date()]);
+    return token;
+  });
+}
+/** Full-time 拿同步碼來讀時間表：同步碼要存在、開展隊還在、本人還是隊員 */
+function ttFeed(token) {
+  token = str(token, 80);
+  if (!/^T[0-9a-f]{40}$/.test(token)) throw new Error('TT_INVALID');
+  const v = ttSheet(TT_SUB, TT_SUB_HEAD).getDataRange().getValues();
+  let sub = null;
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === token) { sub = v[i]; break; }
+  if (!sub) throw new Error('TT_INVALID');
+  const tid = String(sub[1]), uid = String(sub[2]);
+  const f = findRow(SH.TEAMS, TM.ID, tid);
+  if (!f) throw new Error('TT_GONE');
+  if (!memberRows(tid).some(r => String(r[MB.UID]) === uid)) throw new Error('TT_NOT_MEMBER');
+  const team = rowToTeam(f.r);
+  return { team: { id: tid, title: team.title }, ver: ttVer(tid), blocks: ttBlocks(tid).map(b => ({ id: b.id, week: b.week, day: b.day, start: b.start, end: b.end, title: b.title, cat: b.cat })) };
 }

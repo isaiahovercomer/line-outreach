@@ -42,7 +42,8 @@ const TOUR_EN = [
  ['Overall summary', 'View totals for the outreach, counts by session and member, and a filterable contact list.'],
  ['Prayer wall', 'Contacts are grouped by baptism, home meetings, small groups and Lord’s Day meetings. Select a name to view the card.'],
  ['Invite and manage members', 'Share the invitation link on LINE. Owners can set members’ roles and permissions and edit team settings.'],
- ['Read the guide again', 'Select the question mark whenever you want to see this guide again.']
+ ['Read the guide again', 'Select the question mark whenever you want to see this guide again.'],
+ ['Team timetable', 'One weekly timetable shared by the whole team (30-minute slots, like Full-time). Changes sync for everyone; tap “Sync to my Full-time” to put it in your own Full-time timetable, kept up to date automatically.'],
 ];
 Object.assign(I18N.zh, { skip: '跳過', previous: '上一步', next: '下一步', finish: '完成' });
 Object.assign(I18N.en, { skip: 'Skip', previous: 'Previous', next: 'Next', finish: 'Done' });

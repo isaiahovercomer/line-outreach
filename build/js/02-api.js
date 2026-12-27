@@ -92,7 +92,8 @@ async function demoApi(action, p) {
     case 'home': return { ok: true, me: { ...d.me, name: d.people[me] || '' }, teams: [{ ...d.team, member: true, title2: '隊長', role: 'owner', memberCount: d.members.length, sessionCount: d.sessions.length, lastDate: '2026-11-21', cardCount: d.cards.length }, ...d.teams] };
     case 'saveProfile': if (!String(p.name || '').trim()) throw new Error('請填寫姓名'); d.people[me] = p.name.trim(); return { ok: true, profile: { name: d.people[me] } };
     case 'team': return { ok: true, ...demoTeam() };
-    case 'enjoyState': return { ok: true, enjoy: demoTeam().enjoy };
+    case 'enjoyState': return { ok: true, enjoy: demoTeam().enjoy, ttVer: d.tt ? d.tt.ver : '' };
+    case 'ttList': case 'ttSave': case 'ttDelete': case 'ttCopyWeek': case 'ttClearWeek': case 'ttSetMode': case 'ttLink': return demoTt(d, me, action, p);
     case 'enjoyPick': { const st = demoTeam().enjoy, k = p.id[0]; st.cur = { id: p.id, by: d.people[me] || '', uid: me, at: new Date().toISOString() }; if (!st.used[k].includes(p.id)) st.used[k].push(p.id); d.enjoy = st; return { ok: true, enjoy: JSON.parse(JSON.stringify(st)) }; }
     case 'enjoyReset': { const st = demoTeam().enjoy; st.used[p.k] = []; d.enjoy = st; return { ok: true, enjoy: JSON.parse(JSON.stringify(st)) }; }
     case 'invite': return { ok: true, team: d.team, memberCount: d.members.length, already: DEMO_MODE !== 'join', name: d.people[me] || '' };
@@ -275,6 +276,31 @@ window.addEventListener('popstate', () => {
   if (!BACK_PUSHED) { if (LAST_URL) history.replaceState(null, '', LAST_URL); return; }
   BACK_PUSHED = false;
   const m = document.querySelector('.modal.on'); // 有開著的小視窗：先關小視窗
-  if (m) { m.remove(); if (TEAM && (SUB || TAB !== 'rec' || PAGE === 'enjoy')) pushBack(); return; }
-  if (TEAM && (SUB || TAB !== 'rec' || PAGE === 'enjoy')) ACTS.backRec();
+  if (m) { m.remove(); if (TEAM && (SUB || TAB !== 'rec' || (PAGE === 'enjoy' || PAGE === 'tt'))) pushBack(); return; }
+  if (TEAM && (SUB || TAB !== 'rec' || (PAGE === 'enjoy' || PAGE === 'tt'))) ACTS.backRec();
 });
+
+/* 預覽用的開展隊時間表 */
+function demoTt(d, me, action, p) {
+  if (!d.tt) {
+    const mon = (() => { const x = new Date(); x.setHours(12); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })();
+    const B = (day, start, end, title, cat) => ({ id: `B${day}${start}`, week: mon, day, start, end, title, cat, by: '簡弟兄', at: '12/20 21:30' });
+    d.tt = { mode: 'lead', ver: '1', blocks: [] };
+    [0, 1, 2, 3, 4, 5].forEach(i => d.tt.blocks.push(B(i, 1, 3, '晨興', 'spiritual'), B(i, 6, 8, '交通禱告', 'cat-fellowship'), B(i, 9, 15, '社區出訪', 'gospel'), B(i, 15, 17, '午餐休息', 'rest')));
+    [1, 3].forEach(i => d.tt.blocks.push(B(i, 27, 31, '家聚會', 'shepherding')));
+    d.tt.blocks.push(B(6, 8, 13, '主日聚會', 'meeting'));
+  }
+  const tt = d.tt, ok = () => ({ ok: true, tt: { mode: tt.mode, canEdit: true, ver: tt.ver, blocks: JSON.parse(JSON.stringify(tt.blocks)) } }), bump = () => { tt.ver = String(Date.now()); };
+  if (action === 'ttLink') return { ok: true, token: 'T' + '0'.repeat(40) };
+  if (action === 'ttSetMode') { tt.mode = p.mode === 'all' ? 'all' : 'lead'; bump(); }
+  if (action === 'ttSave') {
+    const b = p.block; if (!b.title) throw new Error('請填寫內容');
+    if (tt.blocks.some(x => x.id !== b.id && x.week === b.week && x.day === b.day && x.start < b.end && x.end > b.start)) throw new Error('時間重疊了');
+    const nb = { ...b, id: b.id || 'B' + Date.now(), by: d.people[me] || '', at: '剛剛' };
+    const i = tt.blocks.findIndex(x => x.id === b.id); if (i >= 0) tt.blocks[i] = nb; else tt.blocks.push(nb); bump();
+  }
+  if (action === 'ttDelete') { tt.blocks = tt.blocks.filter(x => x.id !== p.id); bump(); }
+  if (action === 'ttCopyWeek') { tt.blocks = tt.blocks.filter(x => x.week !== p.to).concat(tt.blocks.filter(x => x.week === p.from).map((x, i) => ({ ...x, id: 'C' + Date.now() + i, week: p.to }))); bump(); }
+  if (action === 'ttClearWeek') { tt.blocks = tt.blocks.filter(x => x.week !== p.week); bump(); }
+  return ok();
+}

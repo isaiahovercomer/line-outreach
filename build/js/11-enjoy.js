@@ -95,7 +95,7 @@ Object.assign(ACTS, {
 });
 /* 停在開展隊頁或享受材料頁時，每 20 秒問一次後端：有人選了新材料就跳出來 */
 setInterval(async () => {
-  if (!TEAM || document.visibilityState !== 'visible' || !(PAGE === 'team' || PAGE === 'enjoy')) return;
-  try { const tid = TEAM.team.id, r = await api('enjoyState', { teamId: tid }); if (TEAM && TEAM.team.id === tid) enjoyApply(r.enjoy); } catch (e) {}
+  if (!TEAM || document.visibilityState !== 'visible' || !(PAGE === 'team' || PAGE === 'enjoy' || PAGE === 'tt')) return;
+  try { const tid = TEAM.team.id, r = await api('enjoyState', { teamId: tid }); if (TEAM && TEAM.team.id === tid) { enjoyApply(r.enjoy); if (r.ttVer) ttRefresh(r.ttVer); } } catch (e) {} // 時間表有人改了也一起更新
 }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TEAM && PAGE === 'team') api('enjoyState', { teamId: TEAM.team.id }).then(r => enjoyApply(r.enjoy)).catch(() => {}); });
