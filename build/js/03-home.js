@@ -7,6 +7,8 @@ async function main() {
     // 從 liff.line.me 進來時，參數包在 liff.state 裡
     const st = PARAMS.get('liff.state');
     if (st) { const q = st.includes('?') ? st.slice(st.indexOf('?') + 1) : ''; new URLSearchParams(q).forEach((v, k) => PARAMS.set(k, v)); }
+    // 主畫面的 App 第一次打開、還沒有通行證：用「交接登入」，在瀏覽器登入完自動帶回 App，之後 60 天不用再登入
+    if (!DEMO && !getSession() && isStandalone() && !PARAMS.get('ho')) return appLoginFlow();
     if (!DEMO && !getSession()) {
       view(loading());
       await LIFF_READY;
@@ -14,6 +16,7 @@ async function main() {
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
       api('session').then(setSession).catch(() => {}); // 背景建立 60 天通行證
     }
+    if (PARAMS.get('ho') && !DEMO) return handoffFlow(PARAMS.get('ho'));
     if (PARAMS.get('fwd') || DEMO_MODE === 'fwd') return forwardFlow(PARAMS.get('fwd') || 'invite');
     if (PARAMS.get('impses')) return importSesFlow(PARAMS.get('impses'));
     if (PARAMS.has('mydata')) return myDataFlow();
@@ -29,6 +32,64 @@ async function main() {
     await homeFlow();
   } catch (e) { fatal(e); }
 }
+/* ================= 主畫面 App 的登入交接 =================
+   iPhone 主畫面的 App 和 Safari、LINE 的資料是分開的：在 App 裡登入 LINE 常常會跳到 Safari 或 LINE 完成，
+   App 拿不到通行證，下次打開又要登入。改成：App 產生一個交接碼、用瀏覽器登入，登入完通行證存在交接碼底下，App 自動領回來。 */
+const HO_KEY = 'outreach.handoff', HO_RE = /^[0-9a-f]{32}$/;
+const randHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+async function claimLogin(h) {
+  try {
+    const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'claimLogin', h }) }).then(x => x.json());
+    if (r.ok && r.session && r.session.token) {
+      setSession(r.session); try { localStorage.removeItem(HO_KEY); } catch (e) {}
+      location.reload(); return true;
+    }
+  } catch (e) {}
+  return false;
+}
+async function appLoginFlow() {
+  view(loading());
+  // App 自己還記得 LINE 登入：直接換一張 60 天通行證
+  try { await LIFF_READY; if (liff.isLoggedIn()) { setSession(await api('session')); return main(); } } catch (e) {}
+  let h = ''; try { h = localStorage.getItem(HO_KEY) || ''; } catch (e) {}
+  if (!HO_RE.test(h)) { h = randHex(); try { localStorage.setItem(HO_KEY, h); } catch (e) {} }
+  if (await claimLogin(h)) return; // 剛剛已經在瀏覽器登入好了
+  const tid = PARAMS.get('t') || '';
+  const url = `${location.origin}${location.pathname}?ho=${h}${tid ? `&t=${encodeURIComponent(tid)}` : ''}`;
+  view(`<section class="solo"><div class="ticket"><div class="main"><p class="kicker">${window.t('app')}</p><h2 class="title">${window.t('appLoginTitle')}</h2>
+      <p>${window.t('appLoginText')}</p></div><div class="perf"></div>
+      <div class="result-msg"><a class="btn send" id="al-go" href="${esc(url)}" target="_blank" rel="noopener">${window.t('appLoginBtn')}</a>
+        <p class="muted small" id="al-wait" hidden style="margin-top:12px">${window.t('appLoginWaiting')}</p>
+        <button class="btn plain" type="button" id="al-here" style="margin-top:12px">${window.t('appLoginHere')}</button></div></div></section>`);
+  let until = 0, timer = null;
+  const tick = async () => {
+    clearTimeout(timer);
+    if (Date.now() > until) { $('al-wait') && ($('al-wait').hidden = true); return; }
+    if (document.visibilityState === 'visible' && await claimLogin(h)) return;
+    timer = setTimeout(tick, 3000);
+  };
+  const start = () => { until = Date.now() + 15 * 60000; if ($('al-wait')) $('al-wait').hidden = false; timer = setTimeout(tick, 3000); };
+  $('al-go').onclick = start;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && until) tick(); });
+  $('al-here').onclick = async () => { try { await LIFF_READY; liff.login({ redirectUri: location.href }); } catch (e) { toast(e.message); } };
+}
+/** 瀏覽器這邊：登入好後把通行證交給主畫面的 App */
+async function handoffFlow(h) {
+  view(loading());
+  await api('handoff', { h });
+  const tid = PARAMS.get('t') || '', back = `${location.pathname}${tid ? `?t=${encodeURIComponent(tid)}` : ''}`;
+  setUrl(back);
+  view(`<section class="solo"><div class="ticket"><div class="main"><p class="kicker">${window.t('app')}</p><h2 class="title">${window.t('handoffDone')}</h2>
+      <p>${window.t('handoffDoneText')}</p></div><div class="perf"></div>
+      <div class="result-msg"><a class="btn plain" href="${esc(back)}">${window.t(tid ? 'goTeam' : 'goPlatform')}</a></div></div></section>`);
+}
+Object.assign(I18N.zh, { appLoginTitle: '登入一次，60 天不用再登入', appLoginText: '這是第一次從手機主畫面打開。按下面的按鈕會開瀏覽器登入 LINE，登入完回到這裡，就會自動進去，之後 60 天打開都不用再登入。',
+  appLoginBtn: '用 LINE 登入', appLoginWaiting: '登入完請回到這個 App，會自動進去…', appLoginHere: '在這個視窗登入',
+  handoffDone: '登入完成', handoffDoneText: '請回到手機主畫面的 App，它會自動進去，之後 60 天不用再登入。這個視窗可以關掉。' });
+Object.assign(I18N.en, { appLoginTitle: 'Sign in once for 60 days', appLoginText: 'This is the first time you opened the app from your home screen. Tap the button to sign in with LINE in your browser, then come back here: the app opens automatically and you won’t need to sign in again for 60 days.',
+  appLoginBtn: 'Sign in with LINE', appLoginWaiting: 'After signing in, come back to this app. It will open automatically…', appLoginHere: 'Sign in in this window',
+  handoffDone: 'Signed in', handoffDoneText: 'Go back to the app on your home screen. It will open automatically, and you won’t need to sign in again for 60 days. You can close this window.' });
+
 /* ================= 轉傳圖卡：從 LINE 圖卡上的「轉傳到其他群組或好友」進來 ================= */
 async function forwardFlow(kind) {
   view(loading());

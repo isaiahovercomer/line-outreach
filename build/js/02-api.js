@@ -150,14 +150,20 @@ const LIFF_READY = DEMO ? Promise.resolve() : new Promise((ok, bad) => {
 }).then(() => liff.init({ liffId: LIFF_ID })).then(() => { LIFF_OK = true; });
 LIFF_READY.catch(() => {});
 /** 改網址列：LINE 登入剛回來時網址上帶著登入碼（code、liffClientId…），要等 LINE 程式庫讀完才能改，否則登入會失敗 */
-let URL_WANT = null;
-const LOGIN_PARAMS = /[?&](code|state|liffClientId|liffRedirectUri|liff\.state|error)=/;
+/* LINE 程式庫是從網址讀登入資料的（網址的 ?liff.state、code…，以及 # 後面的 access_token、context_token）。
+   有 60 天通行證時畫面不等 LINE 程式庫就先顯示；這時若先改了網址（replaceState／pushState），LINE 讀不到登入資料，
+   會一直重新登入、重新導向，看起來就是「一直閃退」。所以網址上有這些登入資料時，所有改網址的動作都等 LINE 程式庫讀完再做。 */
+const LOGIN_PARAMS = /[?&#](code|state|liffClientId|liffRedirectUri|liff\.state|error|access_token|context_token|feature_token|liffIsEscapedFromApp)=/;
 let LAST_URL = '', BACK_PUSHED = false;
+let HIST_OK = DEMO || !LOGIN_PARAMS.test(location.search + location.hash);
+if (!HIST_OK) LIFF_READY.catch(() => {}).then(() => {
+  HIST_OK = true;
+  if (LAST_URL) history.replaceState(null, '', LAST_URL);
+  try { if (TEAM && (SUB || TAB !== 'rec' || PAGE === 'enjoy' || PAGE === 'tt')) pushBack(); } catch (e) {} // 在內頁：補上返回鍵用的那一筆
+});
 function setUrl(u) {
   LAST_URL = u;
-  if (!LOGIN_PARAMS.test(location.search)) { history.replaceState(history.state, '', u); return; }
-  const first = URL_WANT === null; URL_WANT = u;
-  if (first) LIFF_READY.catch(() => {}).then(() => { history.replaceState(null, '', URL_WANT); URL_WANT = null; });
+  if (HIST_OK) history.replaceState(history.state, '', u);
 }
 const inClient = () => DEMO ? false : LIFF_OK ? liff.isInClient() : /\bLine\//i.test(navigator.userAgent);
 async function closeLine() { await LIFF_READY.catch(() => {}); if (LIFF_OK) liff.closeWindow(); }
@@ -271,9 +277,16 @@ const liffUrl = q => DEMO ? `${location.origin}${location.pathname}?demo&${q}` :
 
 /* ---------- 手機的返回鍵：在開展隊裡面往內點（時段、彙整、代禱牆…）時，返回鍵先回到開展紀錄列表，再按一次才離開 ---------- */
 try { history.scrollRestoration = 'manual'; } catch (e) {} // 捲動位置自己管理，返回時不會被瀏覽器拉回頂端
-function pushBack() { if (BACK_PUSHED) return; BACK_PUSHED = true; history.pushState({ outreachBack: 1 }, '', LAST_URL || location.href); }
+function pushBack() { if (BACK_PUSHED || !HIST_OK) return; BACK_PUSHED = true; history.pushState({ outreachBack: 1 }, '', LAST_URL || location.href); }
+/** 回到列表時收回返回鍵那一筆：只收回自己加的（不然 LINE 會把它當成「離開」直接關掉視窗） */
+function popBack() {
+  if (!BACK_PUSHED) return;
+  BACK_PUSHED = false;
+  if (history.state && history.state.outreachBack) history.back();
+  else if (HIST_OK && LAST_URL) history.replaceState(null, '', LAST_URL);
+}
 window.addEventListener('popstate', () => {
-  if (!BACK_PUSHED) { if (LAST_URL) history.replaceState(null, '', LAST_URL); return; }
+  if (!BACK_PUSHED) { if (LAST_URL && HIST_OK) history.replaceState(null, '', LAST_URL); return; }
   BACK_PUSHED = false;
   const m = document.querySelector('.modal.on'); // 有開著的小視窗：先關小視窗
   if (m) { m.remove(); if (TEAM && (SUB || TAB !== 'rec' || (PAGE === 'enjoy' || PAGE === 'tt'))) pushBack(); return; }

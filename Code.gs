@@ -80,11 +80,14 @@ function doPost(e) {
     reqDebug = !!req.debug; PERF.log.push('start:' + (Date.now() - PERF.t0));
     // 開展隊時間表同步到 Full-time：用同步碼讀，不需要 LINE 登入（同步碼只有本人拿得到，退出開展隊就失效）
     if (req.action === 'ttFeed') return json(Object.assign({ ok: true }, ttFeed(req.token)));
+    // 主畫面 App 的登入交接：App 在瀏覽器登入完後，用自己產生的交接碼來領 60 天通行證（不需要 LINE 登入）
+    if (req.action === 'claimLogin') return json({ ok: true, session: claimLogin(req.h) });
     const user = req.session && req.action !== 'session' ? userFromSession(req.session) : verifyIdToken(req.idToken);
     PERF.log.push('auth:' + (Date.now() - PERF.t0));
     const T = () => requireMember(user, req.teamId);
     switch (req.action) {
       case 'session':       out = { ok: true, ...createSession(user) }; break;
+      case 'handoff':       handoffPut(req.h, createSession(user)); out = { ok: true }; break;
       case 'home':          out = { ok: true, me: meOf(user), teams: listTeams(user) }; break;
       case 'saveProfile':   out = { ok: true, profile: saveProfile(user, req.name) }; break;
       case 'enjoyState':    out = { ok: true, enjoy: enjoyState(T().tid), ttVer: ttVer(T().tid) }; break;
@@ -162,6 +165,21 @@ function createSession(user) {
     sh.appendRow([token, user.userId, user.displayName, exp, now]);
   });
   return { token, expires: exp.getTime() };
+}
+/* ---------- 主畫面 App 的登入交接 ----------
+   iPhone 主畫面的 App 和 Safari 的資料是分開的，在 App 裡按 LINE 登入常會跳到 Safari／LINE 完成登入，App 拿不到通行證，
+   下次打開又要登入。做法：App 產生一個隨機交接碼，開瀏覽器登入；瀏覽器登入完把新的通行證放在交接碼底下（15 分鐘），App 再用交接碼領走（只能領一次）。 */
+const HANDOFF_RE = /^[0-9a-f]{32}$/;
+function handoffPut(h, s) {
+  if (!HANDOFF_RE.test(String(h || ''))) throw new Error('交接碼不正確，請回到主畫面的 App 重新按「登入」');
+  CacheService.getScriptCache().put('ho:' + h, JSON.stringify({ token: s.token, expires: s.expires }), 900);
+}
+function claimLogin(h) {
+  if (!HANDOFF_RE.test(String(h || ''))) return null;
+  const cache = CacheService.getScriptCache(), key = 'ho:' + h, v = cache.get(key);
+  if (!v) return null;
+  cache.remove(key);
+  return JSON.parse(v);
 }
 function userFromSession(token) {
   const cache = CacheService.getScriptCache(), key = 'ss:' + String(token).slice(0, 60);

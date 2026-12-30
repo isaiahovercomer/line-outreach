@@ -94,7 +94,7 @@ function renderTeam(keepScroll) {
   PAGE = 'team';
   if (atList && LAST_VIEW && LAST_VIEW !== 'rec:' && !keepScroll && REC_Y) window.scrollTo(0, REC_Y); // 回到列表：回到原本捲到的位置
   LAST_VIEW = here;
-  if (!atList) pushBack(); else if (BACK_PUSHED) { BACK_PUSHED = false; history.back(); }
+  if (!atList) pushBack(); else popBack();
   setTimeout(checkCelebrate, 300); setTimeout(() => enjoyCheck(), 900);
   setNav(TAB);
   if (TAB === 'mem' && TEAM_EDIT) bindTeamForm(async team => { const r = await api('updateTeam', { teamId: t.id, team }); TEAM.team = { ...TEAM.team, ...r.team }; TEAM_EDIT = false; HOME = null; toast(window.t('ui56')); renderTeam(); });
