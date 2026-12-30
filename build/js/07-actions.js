@@ -102,6 +102,26 @@ const ACTS = {
     toast(t('toPrayCardOpening'));
     if (inClient()) location.href = url; else window.open(url, '_blank', 'noopener');
   },
+  // 自己勾選要加到代禱卡「馬路」的人
+  pickPray: b => {
+    const cards = (b.dataset.ids || '').split(',').map(id => TEAM.cards.find(c => c.id === id)).filter(c => c && c.name);
+    if (!cards.length) return toast(t('toPrayCardNone'));
+    const quick = [['all', t('selectAll')], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['urgent', t('urgentShort')], ['none', t('selectNone')]]
+      .filter(([k]) => ['all', 'none'].includes(k) || cards.some(c => k === 'urgent' ? c.urgent : c.open === k));
+    const box = sheetBox(`<h2>${t('pickPrayTitle')}</h2><p class="muted small">${t('toPrayCardHelp')}</p>
+      <div class="pp-quick">${quick.map(([k, l]) => `<button type="button" class="chip" data-q="${k}">${esc(l)}</button>`).join('')}</div>
+      <div class="pp-list">${cards.map(c => `<label class="pp-row"><input type="checkbox" value="${esc(c.id)}"><span class="pp-nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name)}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${flagCh(f)}</i>`).join('')}</span>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : ''}</label>`).join('')}</div>
+      <div class="btn-row"><button type="button" class="btn plain" data-close>${t('cancel')}</button><button type="button" class="btn send" id="pp-go" disabled>${t('addPickedToPray', { n: 0 })}</button></div>`);
+    const boxes = [...box.querySelectorAll('.pp-list input')], go = box.querySelector('#pp-go');
+    const upd = () => { const n = boxes.filter(x => x.checked).length; go.disabled = !n; go.textContent = t('addPickedToPray', { n }); };
+    box.querySelector('.pp-list').addEventListener('change', upd);
+    box.querySelectorAll('.pp-quick [data-q]').forEach(q => q.onclick = () => {
+      const k = q.dataset.q;
+      boxes.forEach((x, i) => { const c = cards[i]; if (k === 'all') x.checked = true; else if (k === 'none') x.checked = false; else if (k === 'urgent' ? c.urgent : c.open === k) x.checked = true; });
+      upd();
+    });
+    go.onclick = () => { const ids = boxes.filter(x => x.checked).map(x => x.value); box.remove(); ACTS.toPrayCard({ dataset: { ids: ids.join(',') } }); };
+  },
   claimForm: () => claimFormFlow(),
   toggleRow: b => { const id = b.dataset.id; OPEN_ROWS.has(id) ? OPEN_ROWS.delete(id) : OPEN_ROWS.add(id); renderTeam(true); },
   listFilter: b => { LIST_FILTER = b.dataset.k; renderTeam(true); },

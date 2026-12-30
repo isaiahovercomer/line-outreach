@@ -120,6 +120,8 @@ function prayCardUrl(names) {
   const code = btoa(o).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `https://liff.line.me/${PRAYCARD_LIFF}?import=GIA1.${code}&from=outreach`;
 }
+/** 「全部加到代禱卡」旁邊的「自己選人」：跳出名單勾選要加的人 */
+const prayPickBtn = ids => ids.length > 1 ? `<button class="pc-btn pray no-shot" type="button" data-act="pickPray" data-ids="${esc(ids.join(','))}" title="${t('toPrayCardHelp')}">${ICON.listCheck}${t('pickToPrayCard')}</button>` : '';
 const prayBtn = (ids, label, cls = '') => `<button class="pc-btn pray no-shot ${cls}" type="button" data-act="toPrayCard" data-ids="${esc(ids.join(','))}" title="${t('toPrayCardHelp')}">${ICON.pray}${label}</button>`;
 async function openUrl(url) {
   if (inClient()) { try { await LIFF_READY; liff.openWindow({ url, external: false }); return; } catch (e) {} }
@@ -362,7 +364,7 @@ function renderSession(s) {
       <div class="counters" id="counters">${s.items.map(k => counterHtml(s, part, k, editable)).join('')}</div>
       ${editable && missing.length ? `<div class="add-items no-shot"><span>${window.t('ui27')}</span>${missing.map(x => `<button class="chip" type="button" data-act="addItem" data-k="${x.k}">+ ${window.t(`count_${x.k}`)}</button>`).join('')}</div>` : ''}
       <p class="cnt-state no-shot" id="cnt-state" aria-live="polite">${CNT.msg || t('autoSaveCounts')}</p>
-      <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2>${mine.some(c => c.name) ? prayBtn(mine.filter(c => c.name).map(c => c.id), t('allToPrayCard')) : ''}</div>
+      <div class="sec-h cards-h"><h2>${t('contactCards')}<span class="n">${mine.length}</span></h2>${mine.some(c => c.name) ? `<span class="pray-btns">${prayPickBtn(mine.filter(c => c.name).map(c => c.id))}${prayBtn(mine.filter(c => c.name).map(c => c.id), t('allToPrayCard'))}</span>` : ''}</div>
       <div class="pcards" id="my-cards">${mine.map(c => EDIT[c.id] ? cardEditHtml(c.id, EDIT[c.id]) : cardHtml(c)).join('')}${others.map(c => cardEditHtml(c.id, EDIT[c.id])).join('')}${editing.map(([k, d]) => cardEditHtml(k, d)).join('')}
         ${!mine.length && !editing.length && !others.length ? `<p class="muted empty-cards">${window.t('ui25')}</p>` : ''}</div>
       <button class="btn plain add-card no-shot" type="button" id="new-card" data-act="newCard" data-id="${esc(s.id)}">${ICON.plus} ${t('newCard')}</button>

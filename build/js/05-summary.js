@@ -4,7 +4,7 @@ let LIST_FILTER = 'all';
 function listTable(cards, id, opt = {}) {
   if (!cards.length) return `<p class="muted empty-cards">${t('noContacts')}</p>`;
   const named = cards.filter(c => c.name);
-  return `${named.length ? `<div class="pray-bar">${prayBtn(named.map(c => c.id), t('allToPrayCard'))}</div>` : ''}<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>${t('nameColumn')}</th><th>${t('genderColumn')}</th><th>${t('ageColumn')}</th><th>${t('openColumn')}</th><th>${t('outreachWorker')}</th></tr></thead><tbody>
+  return `${named.length ? `<div class="pray-bar">${prayPickBtn(named.map(c => c.id))}${prayBtn(named.map(c => c.id), t('allToPrayCard'))}</div>` : ''}<div class="tbl-wrap"><table class="tbl names-tbl" id="${id}"><thead><tr><th>#</th><th>${t('nameColumn')}</th><th>${t('genderColumn')}</th><th>${t('ageColumn')}</th><th>${t('openColumn')}</th><th>${t('outreachWorker')}</th></tr></thead><tbody>
     ${cards.map((c, i) => `<tr class="row ${c.urgent ? 'urgent' : ''}" data-act="toggleRow" data-id="${esc(c.id)}" aria-expanded="${OPEN_ROWS.has(c.id)}" tabindex="0">
       <td>${i + 1}</td><td class="nm">${c.urgent ? `<span class="star-s">${ICON.star}</span>` : ''}${esc(c.name) || '—'}${FLAGS.filter(f => c[f.k]).map(f => `<i class="fl" style="--fc:${f.color}">${flagCh(f)}</i>`).join('')}</td>
       <td>${esc(choiceLabel(c.gender)) || '—'}</td><td>${esc(choiceLabel(c.age)) || '—'}</td><td>${c.open ? `<span class="tag open-${c.open}">${c.open}</span>` : '—'}</td><td>${esc(c.owner)}</td></tr>
